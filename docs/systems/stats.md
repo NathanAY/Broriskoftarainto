@@ -12,7 +12,7 @@ Data flow
 - Outputs: emits `on_stat_changes` and `on_condition_change` events via `event_manager` when stats or conditions change.
 
 Stats the damage pipeline reads
-- `critical_chance` / `critical_multiplier` and `armor` are plain numbers here; the damage pipeline reads them (`docs/systems/damage.md`). No item effect is needed to switch them on.
+- `critical_chance` / `critical_multiplier` and `armor` are plain numbers here; the damage pipeline reads them (`docs/systems/damage.md`). No item effect is needed to switch them on. `armor` is hidden from stat panels (`display_stat_names()`) while it is 0.
 
 Economy stats
 - `stock_investment`, `coin_gain`, `interest_rate`, `shop_discount`, `resale_value` are in `DEFAULT_STATS` at 0 but only the wallet reads them, and `display_stat_names()` hides them while they are 0. See `docs/systems/economy.md`.

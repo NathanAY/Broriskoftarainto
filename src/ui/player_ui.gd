@@ -104,11 +104,11 @@ func _on_stat_changed(event) -> void:
     var stat_name: String = event["stat_name"]
     var new_value: float = event["final_value"]
     var lbl = value_labels.get(stat_name, null)
-    if lbl and stats_node.stats.has(stat_name):
+    if lbl and stats_node.display_stat_names().has(stat_name):
         lbl.text = "%s: %.2f" % [stat_name, new_value]
     else:
-        # A stat that is not a base key (armor) appears and disappears with its
-        # value, so its row can only be added or removed by a full rebuild.
+        # A row that is hidden at 0 (armor) appears and disappears with its
+        # value, so it can only be added or removed by a full rebuild.
         _update_stats()
 
 # Called when EventManager emits on_stat_changes(stat_name, value)

@@ -87,9 +87,11 @@ func test_display_stat_names_omits_a_zero_modifier_only_stat() -> void:
 	assert_that(stats.display_stat_names()).not_contains(REGEN)
 
 
-func test_armor_is_always_listed_as_a_base_stat() -> void:
+func test_armor_is_a_base_stat_hidden_while_zero() -> void:
 	var stats := _lone_stats()
 	assert_bool(stats.stats.has("armor")).is_true()
+	assert_that(stats.display_stat_names()).not_contains("armor")
+	stats.add_modifier({"armor": {"flat": 3.0}})
 	assert_that(stats.display_stat_names()).contains("armor")
 
 
@@ -149,8 +151,8 @@ func test_character_ui_omits_a_zero_modifier_only_stat() -> void:
 	add_child(ui)
 	await get_tree().process_frame
 
-	# Every base stat except the economy ones, which are hidden while at 0.
-	assert_int(ui.stats_container.get_child_count()).is_equal(stats.stats.size() - Wallet.ECONOMY_STATS.size())
+	# Every base stat except the economy ones and armor, which are hidden while at 0.
+	assert_int(ui.stats_container.get_child_count()).is_equal(stats.stats.size() - Wallet.ECONOMY_STATS.size() - 1)
 	assert_that(_listed_stats(ui)).not_contains(REGEN)
 
 	GlobalGameState.current_character = prev_character if is_instance_valid(prev_character) else null
@@ -167,7 +169,7 @@ func test_character_ui_armor_row_tracks_an_armor_item() -> void:
 	var ui = load(CHARACTER_UI_SCENE).instantiate()
 	add_child(ui)
 	await get_tree().process_frame
-	assert_that(_listed_stats(ui)).contains("armor")
+	assert_that(_listed_stats(ui)).not_contains("armor")
 
 	var stats: Stats = character.get_node("Stats")
 	var item_holder: ItemHolder = character.get_node("ItemHolder")
@@ -179,11 +181,10 @@ func test_character_ui_armor_row_tracks_an_armor_item() -> void:
 	assert_float(stats.get_stat("armor")).is_not_zero()
 	assert_str(label.text).is_equal("Armor: %.2f" % stats.get_stat("armor"))
 
-	# Sold: the row stays, back at zero.
+	# Sold: back at zero, the row goes away again.
 	item_holder.remove_item(armor)
 	await get_tree().process_frame
-	assert_that(_listed_stats(ui)).contains("armor")
-	assert_str((_row_for(ui, "armor").get_child(1) as Label).text).is_equal("Armor: 0.00")
+	assert_that(_listed_stats(ui)).not_contains("armor")
 
 	GlobalGameState.current_character = prev_character if is_instance_valid(prev_character) else null
 	ui.free()
@@ -216,7 +217,7 @@ func test_shop_menu_shows_armor_bought_from_an_armor_item() -> void:
 	add_child(shop)
 	shop.character = character
 	shop._update_stats()
-	assert_that(_listed_stats(shop)).contains("armor")
+	assert_that(_listed_stats(shop)).not_contains("armor")
 
 	character.get_node("ItemHolder").add_item(load(ARMOR_ITEM))
 	shop._update_stats()

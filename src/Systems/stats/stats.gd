@@ -110,10 +110,10 @@ func get_stat(stat_name: String) -> float:
 ## iterating the base keys alone would hide them. They are listed while their
 ## value is non-zero.
 func display_stat_names() -> Array:
-    # Economy stats sit at 0 for any build that ignores them; five zero rows
-    # would crowd a combat build's panel.
+    # Economy stats and armor sit at 0 for any build that ignores them; the zero
+    # rows would crowd a combat build's panel.
     var names: Array = stats.keys().filter(
-        func(stat_name): return not (stat_name in Wallet.ECONOMY_STATS and get_stat(stat_name) == 0.0))
+        func(stat_name): return not ((stat_name in Wallet.ECONOMY_STATS or stat_name == "armor") and get_stat(stat_name) == 0.0))
     for mod in modifiers:
         if typeof(mod) != TYPE_DICTIONARY:
             continue

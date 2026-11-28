@@ -230,7 +230,7 @@ func test_hovering_the_whole_tile_opens_the_shared_tooltip_with_the_full_detail(
 
     # Body: the summed stat change, the stacks against the cap, the countdown,
     # the trigger and the effect's own sentence.
-    assert_str(tooltip.label.text).contains("+0.5")
+    assert_str(tooltip.label.text).contains("+50%")
     assert_str(tooltip.label.text).contains("3 stacks (max 10)")
     assert_str(tooltip.label.text).contains("2.4s of 3.0s left")
     assert_str(tooltip.label.text).contains("Triggers on hit")

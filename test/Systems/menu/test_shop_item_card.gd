@@ -274,7 +274,7 @@ func test_card_rows_map_positive_and_negative_tones() -> void:
     var stat_row: ItemCardRow = positive[1]
     assert_int(stat_row.kind).is_equal(ItemCardRow.Kind.STAT)
     assert_int(stat_row.tone).is_equal(ItemCardRow.Tone.POSITIVE)
-    assert_str(stat_row.value).is_equal("+5")
+    assert_str(stat_row.value).is_equal("+500%")
     assert_str(stat_row.label).is_equal("Damage")
     assert_that(stat_row.icon).is_not_null()
 
@@ -282,7 +282,7 @@ func test_card_rows_map_positive_and_negative_tones() -> void:
     var negative: Array = ItemTooltip.card_rows(load("res://src/Resources/items/ProjSlow.tres"))
     var negative_row: ItemCardRow = negative[1]
     assert_int(negative_row.tone).is_equal(ItemCardRow.Tone.NEGATIVE)
-    assert_str(negative_row.value).is_equal("-0.5")
+    assert_str(negative_row.value).is_equal("-50%")
 
     # Buff payload rows are always a gain, even when the effect is a slow.
     var buff: Array = ItemTooltip.card_rows(load("res://src/Resources/items/HealOnEvent.tres"))
@@ -296,7 +296,7 @@ func test_card_body_colors_by_tone() -> void:
 
     # The positive stat renders with the green tone color, not the neutral one.
     assert_str(card.info_label.text).contains(ShopItemCard.COLOR_POSITIVE.to_html(false))
-    assert_str(card.info_label.text).contains("+5 Damage")
+    assert_str(card.info_label.text).contains("+500% Damage")
 
     card.free()
 
@@ -316,7 +316,7 @@ func test_debuff_card_shows_its_payload_as_a_gain() -> void:
     card.set_item_display(item)
 
     var body: String = card.info_label.text
-    assert_str(body).contains("[color=#%s]-0.12 Critical Multiplier[/color]" % ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
+    assert_str(body).contains("[color=#%s]-12%% Critical Multiplier[/color]" % ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
     assert_str(body).contains(ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
 
     card.free()

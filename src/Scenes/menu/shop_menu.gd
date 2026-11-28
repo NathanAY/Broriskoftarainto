@@ -445,7 +445,7 @@ func _update_stats() -> void:
         var name_label = str(stat_name).capitalize()
 
         var val = stats_node.get_stat(stat_name)
-        value_label.text = "%s: %.2f" % [name_label, val]
+        ItemTooltip.show_stat_row(value_label, name_label, stat_name, val)
         value_label.name = "value_" + str(stat_name)
         hbox.add_child(value_label)
 

@@ -268,3 +268,33 @@ func test_character_ui_updates_a_base_stat_in_place() -> void:
 	GlobalGameState.current_character = prev_character if is_instance_valid(prev_character) else null
 	ui.free()
 	character.free()
+
+
+func test_multiplier_stats_show_as_a_percent_bonus_and_other_stats_do_not() -> void:
+	# Inputs are chosen here so a rebalance of the defaults cannot break this.
+	assert_str(ItemTooltip.format_stat_value("attack_speed", 1.0)).is_equal("0%")
+	assert_str(ItemTooltip.format_stat_value("attack_speed", 1.15)).is_equal("15%")
+	assert_str(ItemTooltip.format_stat_value("damage", 0.5)).is_equal("-50%")
+	assert_str(ItemTooltip.format_stat_value("armor", 3.0)).is_equal("3.00")
+	# A flat change to a multiplier stat reads as a change in its bonus.
+	var rows := ItemTooltip.stat_rows({"attack_speed": {"flat": 0.15}})
+	assert_str(rows[0].value).is_equal("+15%")
+
+
+func test_fraction_and_point_percent_stats_show_as_percent() -> void:
+	# life_leach is a fraction (0.05), critical_chance is already in points (10).
+	assert_str(ItemTooltip.format_stat_value("life_leach", 0.05)).is_equal("5%")
+	assert_str(ItemTooltip.format_stat_value("critical_chance", 12.5)).is_equal("12.5%")
+	assert_str(ItemTooltip.stat_rows({"life_leach": {"flat": 0.05}})[0].value).is_equal("+5%")
+	assert_str(ItemTooltip.stat_rows({"critical_chance": {"flat": 10.0}})[0].value).is_equal("+10%")
+
+
+func test_negative_stat_row_is_red_and_recovers() -> void:
+	var label := Label.new()
+	add_child(label)
+	ItemTooltip.show_stat_row(label, "Damage", "damage", 0.5)
+	assert_str(label.text).is_equal("Damage: -50%")
+	assert_that(label.get_theme_color("font_color")).is_equal(ItemDisplayPanel.COLOR_NEGATIVE)
+	ItemTooltip.show_stat_row(label, "Damage", "damage", 1.5)
+	assert_bool(label.has_theme_color_override("font_color")).is_false()
+	label.free()

@@ -13,6 +13,7 @@ Data flow
 
 Stats the damage pipeline reads
 - `critical_chance` / `critical_multiplier` and `armor` are plain numbers here; the damage pipeline reads them (`docs/systems/damage.md`). No item effect is needed to switch them on. Hidden at 0
+- **UI shows multiplier stats as a percent bonus.** `ItemTooltip.MULTIPLIER_STATS` (damage, attack speed, area radius, crit multiplier, area size, projectile speed) are stored around 1.0 but displayed as `value - 1` in percent (1.15 -> `15%`, 0.5 -> `-50%`) in the stat lists and character cards; a flat modifier on one reads `+15%`. Storage and maths are unchanged. Fraction stats (`ItemTooltip.PERCENT_STATS`: life leach, coin gain, interest rate, shop discount, resale value) show as value x 100, and `POINT_PERCENT_STATS` (crit chance, percent regen) already hold points so they just get a `%`. `movement_speed` stays a plain number because it is meters per second.
 - Every stat is hidden from the stat panels (`display_stat_names()`) while its value is 0, so `armor` and `energy_shield` (both in `DEFAULT_STATS` at 0) only get a row once something gives them a value.
 
 Economy stats

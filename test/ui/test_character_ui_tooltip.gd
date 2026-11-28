@@ -22,7 +22,7 @@ const SOLDIER_EYES := "res://src/Assets/character/soldier/soldier_eyes.png"
 ## the `.tres` does not touch this suite.
 func _plus_damage_text() -> String:
     var flat := float(load(PLUS_DAMAGE_ITEM).modifiers["damage"]["flat"])
-    return "+%s Damage" % ItemTooltip.format_value(flat)
+    return "+%d%% Damage" % roundi(flat * 100.0)
 
 
 func _build_character() -> Character:
@@ -808,7 +808,7 @@ func test_tooltip_renders_item_with_header_and_toned_body() -> void:
     # Name in the header, raw id humanized; stat rows in the body.
     assert_str(tooltip_ui.name_label.text).is_equal("Proj Slow")
     assert_bool(tooltip_ui.is_weapon).is_false()
-    assert_str(tooltip_ui.label.text).contains("-0.5 Projectile Speed Multiplier")
+    assert_str(tooltip_ui.label.text).contains("-50% Projectile Speed Multiplier")
     assert_str(tooltip_ui.label.text).contains(ItemDisplayPanel.COLOR_NEGATIVE.to_html(false))
     # Negative stat, so no name line repeated in the body.
     assert_bool(tooltip_ui.label.text.contains("Proj Slow")).is_false()

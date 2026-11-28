@@ -401,7 +401,7 @@ func test_tooltip_reports_the_summed_stat_change() -> void:
 
     # Three stacks of +0.5 read as +1.5, not +0.5. A per-stack number would
     # disagree with the stat the player is actually watching.
-    assert_str(grid.tooltip.label.text).contains("+1.5")
+    assert_str(grid.tooltip.label.text).contains("+150%")
     # The cap is a balance value (game_config.json), so read it from the buff.
     assert_str(grid.tooltip.label.text).contains("3 stacks (max %d)" % buff.max_stacks)
 

@@ -96,7 +96,7 @@ func _update_stats() -> void:
         var name_label = str(stat_name).capitalize()
 
         var val = stats_node.get_stat(stat_name)
-        value_label.text = "%s: %.2f" % [name_label, val]
+        ItemTooltip.show_stat_row(value_label, name_label, stat_name, val)
         value_label.name = "value_" + str(stat_name)
         hbox.add_child(value_label)
 
@@ -113,7 +113,7 @@ func _on_stat_changed(event) -> void:
     var new_value: float = event["final_value"]
     var lbl = value_labels.get(stat_name, null)
     if lbl and stats_node.display_stat_names().has(stat_name):
-        lbl.text = "%s: %.2f" % [str(stat_name).capitalize(), new_value]
+        ItemTooltip.show_stat_row(lbl, str(stat_name).capitalize(), stat_name, new_value)
     else:
         # A row that is hidden at 0 (armor) appears and disappears with its
         # value, so it can only be added or removed by a full rebuild.

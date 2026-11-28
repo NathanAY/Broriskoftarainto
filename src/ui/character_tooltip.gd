@@ -85,15 +85,17 @@ static func _append_base_stat_rows(rows: Array, character: CharacterData) -> voi
 		row.stat_name = key
 		row.icon = Stats.get_stat_icon(key)
 		row.label = ItemTooltip.humanize_effect_name(key)
-		row.value = ItemTooltip.format_value(value)
-		row.tone = _tone_vs_default(row.value, Stats.default_stat(key))
+		if key in ItemTooltip.MULTIPLIER_STATS:
+			row.value = ItemTooltip.format_stat_value(key, float(value))
+		else:
+			row.value = ItemTooltip.format_value(value)
+		row.tone = _tone_vs_default(float(value), Stats.default_stat(key))
 		rows.append(row)
 
 
 ## The value itself is a real stat value, not a modifier delta, so it carries no
 ## "+" prefix - the colour already carries the meaning.
-static func _tone_vs_default(shown: String, default_value: float) -> ItemCardRow.Tone:
-	var number := String(shown).to_float()
+static func _tone_vs_default(number: float, default_value: float) -> ItemCardRow.Tone:
 	if number > default_value:
 		return ItemCardRow.Tone.POSITIVE
 	if number < default_value:

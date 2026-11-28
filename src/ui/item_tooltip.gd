@@ -15,12 +15,49 @@ static var _effect_display_cache: Dictionary = {}
 ## Plain-text hints explaining what each stat does, shown in the Stats list tooltips.
 ## Multi-line strings render as separate lines inside the tooltip card.
 ## Stats stored as a fraction (0.08) but shown as a percent on every row.
-const PERCENT_STATS: Array[String] = ["shop_discount"]
+const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value"]
+
+## Stats already stored in percent points (10 = 10%), so only the sign is added.
+const POINT_PERCENT_STATS: Array[String] = ["critical_chance", "percent_regen_per_second"]
+
+## Stats stored as a multiplier around 1.0 (1.15 = +15%). Shown as the bonus over 1.
+const MULTIPLIER_STATS: Array[String] = [
+    "damage", "attack_speed", "area_radius", "critical_multiplier",
+    "area_size_multiplier", "projectile_speed_multiplier",
+]
+
+
+## A stat's current value as the UI shows it: a multiplier becomes its percent
+## bonus (1.15 -> "15%", 0.5 -> "-50%"), everything else keeps two decimals.
+static func format_stat_value(stat_name: String, value: float) -> String:
+    if stat_name in MULTIPLIER_STATS:
+        return _percent_text((value - 1.0) * 100.0)
+    if stat_name in PERCENT_STATS:
+        return _percent_text(value * 100.0)
+    if stat_name in POINT_PERCENT_STATS:
+        return _percent_text(value)
+    return "%.2f" % value
+
+
+## Fills a stat-list row: "Name: value", red while the shown value is negative.
+static func show_stat_row(label: Label, display_name: String, stat_name: String, value: float) -> void:
+    var shown := format_stat_value(stat_name, value)
+    label.text = "%s: %s" % [display_name, shown]
+    if shown.begins_with("-") and shown.to_float() != 0.0:
+        label.add_theme_color_override("font_color", ItemDisplayPanel.COLOR_NEGATIVE)
+    else:
+        label.remove_theme_color_override("font_color")
+
+
+## "15%" / "-50%" / "12.5%": one decimal at most, whole numbers without ".0".
+static func _percent_text(points: float) -> String:
+    return format_value(snappedf(points, 0.1)) + "%"
+
 
 const STAT_HINTS: Dictionary = {
     "health": "Maximum hit points. You die when it reaches 0.",
     "energy_shield": "Shield that absorbs incoming damage before health. Recharges over time.",
-    "damage": "Global damage multiplier for weapons and item damage.\n1 = 100% (no change), 1.7 = 170% damage.\nFormula: (weapon base damage + flat weapon damage) * damage.",
+    "damage": "Global damage multiplier for weapons and item damage.\nShown as a bonus: 0% = no change, 70% = 1.7x damage.\nFormula: (weapon base damage + flat weapon damage) * damage.",
     "item_base_damage": "Base damage that belongs to items rather than to a weapon.\nYour weapons ignore this - it only feeds item effects that deal their own damage.",
     "flat_weapon_damage": "Flat damage added to a weapon's own base damage before any multipliers.\nGreat for fast-attacking weapons with low base damage, since it scales with hits per second.",
     "attack_speed": "Attack speed multiplier. Higher = more attacks per second = more on-hit effects.",
@@ -31,7 +68,7 @@ const STAT_HINTS: Dictionary = {
     "flat_regen_per_second": "Health recovered each second, before damage.\nA life drain item subtracts from this, so a negative number means you are losing health faster than you regain it.",
     "percent_regen_per_second": "Percent of your MAX health recovered each second, before damage.\nA percent life drain item subtracts from this.",
     "critical_chance": "Chance per hit to land a critical strike (in percent, 0-100).",
-    "critical_multiplier": "Critical strikes multiply your damage by this value (1.5 = 150%%).",
+    "critical_multiplier": "Critical strikes multiply your damage by this value (shown as the bonus: 50% = 1.5x).",
     "area_size_multiplier": "Multiplier for the size of explosions and area effects.",
     "projectile_pierce": "Number of enemies a projectile can pass through before disappearing.",
     "projectile_speed_multiplier": "Multiplier for projectile travel speed.",
@@ -216,9 +253,12 @@ static func _append_stat_rows(rows: Array, modifiers: Dictionary, force_tone: in
             if mod_type != "flat":
                 row.label += " %s" % str(mod_type)
             # A fraction stat reads as a percent whatever its modifier kind.
-            if mod_type == "percent" or str(stat_name) in PERCENT_STATS:
-                var shown := "%d%%" % round(float(value) * 100.0)
-                row.value = _signed(shown)
+            # A flat change to a multiplier stat is a change in its bonus (+0.15 = +15%).
+            if mod_type == "flat" and str(stat_name) in POINT_PERCENT_STATS:
+                row.value = _signed(_percent_text(float(value)))
+                row.tone = _forced_tone(force_tone, _tone_for_number(float(value)))
+            elif mod_type == "percent" or str(stat_name) in PERCENT_STATS or (str(stat_name) in MULTIPLIER_STATS and mod_type == "flat"):
+                row.value = _signed(_percent_text(float(value) * 100.0))
                 row.tone = _forced_tone(force_tone, _tone_for_number(float(value)))
             else:
                 row.value = _signed(str(value))

@@ -6,6 +6,10 @@ const FOCUS_SOUND := "res://src/Assets/sounds/ui/button_focus.wav"
 const PRESS_SOUND := "res://src/Assets/sounds/ui/button_press.wav"
 
 
+func before_test() -> void:
+    SoundTestSupport.release_all_players()
+
+
 # A pitch_rand of 1.0 or more previously produced a zero/negative pitch_scale,
 # which made AudioStreamPlayer reject the sound outright.
 func test_pitch_scale_never_reaches_zero_or_below() -> void:

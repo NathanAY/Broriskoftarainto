@@ -47,6 +47,7 @@ Start here, then follow one system at a time. Every path below is repo-root-rela
 | `stage_manager.md` | Wave → boss → shop orchestration, stage progression, and the end-of-run final-boss / one-more-stage choice |
 | `run_history.md` | `RunHistory.record`: floating text over the player and the Run history tab for effects that pay out (bounty, dividend, stat on kill) |
 | `stats.md` | Stat storage, modifiers, conditions, modifier-owned (provided) stats |
+| `testing_speed.md` | Why the test runners use a fixed frame step, the parallel runner, and the state leaks that only show when suites run in another order |
 | `ui_shop_portal.md` | Shop, item cards, tooltips, the tone/colour system, the HUD's buff/debuff tiles |
 | `weapons.md` | `BaseWeapon`, weapon scripts, built-in weapon effects, weapon resources |
 

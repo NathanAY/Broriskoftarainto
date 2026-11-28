@@ -70,7 +70,10 @@ func before_test() -> void:
 func after_test() -> void:
     # A leaked pause would freeze every later test in the session.
     get_tree().paused = false
-    # The final boss's death slows time; a leaked slow-mo would slow later tests.
+    # The final boss's death slows time, and its tree-owned restore tween would
+    # later reset Engine.time_scale mid-way through another suite. Kill both.
+    for tween in get_tree().get_processed_tweens():
+        tween.kill()
     Engine.time_scale = 1.0
     get_tree().current_scene = _saved_scene
     collect_orphan_node_details()

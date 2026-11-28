@@ -1,7 +1,7 @@
 # Economy
 
 Purpose
-- Where money comes from, where it goes, the economy stats, and the one helper every change goes through. This is the implemented part of the economy build direction planned in `docs/plans/economy-build-direction.md` (Phases 0 and 1).
+- Where money comes from, where it goes, the economy stats, and the one helper every change goes through. This is the implemented part of the economy build direction planned in `docs/archive/economy-build-direction.md` (Phases 0 and 1).
 
 Key scripts / scenes
 - `src/Systems/Items/wallet.gd` (`Wallet`) — static helper: `balance()`, `earn()`, `spend()`, `payday()`, `income_for_stage()`, the capped stat readers (`stat()`, `coins_for()`, `discount()`, `sell_ratio()`) and `ECONOMY_STATS`.

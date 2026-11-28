@@ -23,6 +23,13 @@ REM on this machine's PowerShell 5.1), so the run step only distinguishes OK vs 
 REM To see other arguments \addons\gdUnit4\src\core\runners\GdUnitTestCIRunner.gd  
 
 set "GODOT_BIN=F:\programs\Godot_v4.6.1-stable_win64\Godot_v4.6.1-stable_win64.exe"
+REM Fixed time step, uncapped frame rate: each frame advances exactly 1/60 s of
+REM game time and renders as fast as the machine can, so simulate_frames() and
+REM create_timer() waits no longer cost real seconds. 60 is the rate the suites
+REM really ran at under vsync, which their frame budgets were tuned against. See
+REM docs/systems/testing_speed.md before changing it. Set GODOT_SPEED_ARGS in
+REM the environment to override (an empty value is not an override).
+if not defined GODOT_SPEED_ARGS set "GODOT_SPEED_ARGS=--fixed-fps 60 --disable-vsync --max-fps 0"
 set "TEST_ROOT=res://test"
 set "TEST_ROOT_FS=test"
 set "TIMEOUT_BASE=10"
@@ -112,7 +119,7 @@ REM polls the log and kills the process as soon as the tail of the file is the
 REM same block of lines repeated three times in a row, twice in a row (so a
 REM one-off coincidence cannot trip it). Exit code 125 = stalled loop.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$cmd = '""%GODOT_BIN%"" --path . -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd !GODOT_TEST_ARGS! < nul > ""%LOG_FILE%"" 2>&1';" ^
+  "$cmd = '""%GODOT_BIN%"" --path . %GODOT_SPEED_ARGS% -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd !GODOT_TEST_ARGS! < nul > ""%LOG_FILE%"" 2>&1';" ^
   "$log = '%LOG_FILE%'; $timeoutMs = %TIMEOUT_SECONDS% * 1000;" ^
   "$esc = [char]27;" ^
   "function Get-Tail([int]$max) { try { $raw = @(Get-Content -LiteralPath $log -Tail $max -ErrorAction Stop) } catch { return @() }; $out = @(); foreach ($l in $raw) { $c = ($l -replace ($esc + '\[[0-9;]*[mG]'), '').Trim(); if ($c -ne '') { $out += $c } }; return $out };" ^
@@ -214,7 +221,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$hits = @(); $hitLines = @();" ^
   "for ($i = 0; $i -lt $total; $i++) {" ^
   "    $c = StripAnsi($lines[$i]).Trim();" ^
-  "    if ($c -match $pat) {" ^
+  "    if ($c -cmatch $pat) {" ^
   "        $t = $c; if ($t.Length -gt 200) { $t = $t.Substring(0, 200); }" ^
   "        $hits += ('LOG:' + ($i + 1) + ': ' + $t);" ^
   "        $hitLines += ($i + 1);" ^

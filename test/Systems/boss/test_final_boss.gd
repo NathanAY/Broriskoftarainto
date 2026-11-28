@@ -15,7 +15,12 @@ var _coins: Array = []
 
 
 func after_test() -> void:
-    # The boss's death slows time; never leak that into the next test.
+    # The boss's death slows time; never leak that into the next test. Its
+    # restore tween is owned by the tree, so it outlives the boss and would set
+    # Engine.time_scale = 1.0 in the middle of a later suite, wiping that
+    # suite's scene_runner time factor. Kill it, not just the slow-mo.
+    for tween in get_tree().get_processed_tweens():
+        tween.kill()
     Engine.time_scale = 1.0
     for coin in _coins:
         if is_instance_valid(coin):
@@ -736,6 +741,7 @@ func test_a_telegraph_queues_its_sound() -> void:
     var ctx := _make_boss()
     var safe_drop := _attack(ctx, "SafeDrop")
     assert_object(safe_drop.telegraph_sound).is_not_null()
+    SoundTestSupport.release_all_players()
     SoundManager.sounds_to_play2d.clear()
 
     safe_drop.start(ctx["boss"], ctx["target"])

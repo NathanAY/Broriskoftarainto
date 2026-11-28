@@ -33,11 +33,11 @@ func _aura_range_px() -> float:
 
 ## Health every target in this suite is raised to.
 ##
-## It cannot be `WeaponTestSupport.ENEMY_HEALTH` (40), which is sized for a
-## weapon that lands one hit: the aura ticks twice a second, so a 240-frame
-## window at time factor 5 is ~10 ticks, and 8 of them are enough to kill a
-## 40-health target. A dead target frees its `Health` node, which turns every
-## following assertion into a read on a dangling object. The drop is still the
+## The aura ticks twice a second, so a 240-frame window at time factor 5 is ~10
+## ticks, and 8 of them were enough to kill the 40-health target this suite
+## used to share with `WeaponTestSupport.ENEMY_HEALTH`. A dead target frees its
+## `Health` node, which turns every following assertion into a read on a
+## dangling object. The drop is still the
 ## assertion, so the budget only has to be comfortably above the damage dealt.
 const TARGET_HEALTH := 1000.0
 

@@ -14,8 +14,11 @@ const ENEMY_SCENE := "res://src/Systems/enemies/Enemy.tscn"
 ## reading it raises a script error, and in a headless GdUnit run that error
 ## blocks on the debugger prompt until the run times out. The suites only need a
 ## target that outlives the window and shows the damage drop, so they give it
-## this much health and assert on the drop.
-const ENEMY_HEALTH := 40.0
+## this much health and assert on the drop. It is far above any weapon's output
+## over the window on purpose: at 40 a shotgun burst with explosions and lucky
+## crit rolls killed the target, depending on where the shared random generator
+## stood after the suites that ran before (so it failed only in some orders).
+const ENEMY_HEALTH := 1000.0
 
 ## Frames to simulate at time factor 5. Weapon cycles are driven by a `Timer`
 ## that counts down in unscaled time while `simulate_frames` advances frames, so
@@ -61,7 +64,9 @@ static func spawn_enemy_behind(test_scene: Node, near_enemy: Enemy, offset: Vect
 ## `assert_float(...).is_greater(0.0)`: a dead target then fails as a normal
 ## assertion (and fails the damage check too) instead of raising on a freed
 ## object and stalling the runner.
-static func health_left(health: Health) -> float:
+## The parameter is untyped on purpose: a `Health`-typed parameter rejects a
+## freed node at the call, before `is_instance_valid` ever runs.
+static func health_left(health: Variant) -> float:
 	if not is_instance_valid(health):
 		return -1.0
-	return health.current_health
+	return (health as Health).current_health

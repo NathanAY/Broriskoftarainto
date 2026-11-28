@@ -11,5 +11,6 @@ reports/
 # Single-run test wrapper working file (overwritten every test run)
 .gdunit_timeout.log
 .gdunit.log
+.gdunit_shard*.log
 
 .playwright-mcp/

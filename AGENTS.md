@@ -39,6 +39,9 @@
 ## Setup and run test
 - Example how to run GDUnit4 all tests: `.\run_tests_gdunit.bat`
 - Example how to run GDUnit4 specific tests: `.\run_tests_gdunit_custom.bat test_item_creation_stat.gd`
+- `.\run_tests_gdunit.bat` with no argument runs the full suite in parallel (3 Godot processes, ~36s; `$env:TEST_SHARDS` changes the count). Its suite order differs from a single process, which is what catches state leaking between suites.
+- `.\run_tests_gdunit.bat --serial` runs the full suite in one process (~79s): one plain `.gdunit.log` whose `LOG:` lines point straight at the failure, so use it to debug.
+- All runners use a fixed frame step (`--fixed-fps 60`), so a frame or timer wait costs no real time. `docs/systems/testing_speed.md` says why it is 60 and lists the cross-suite leaks a test must avoid (tree-owned tweens, the `SoundManager` player pool, the shared random generator).
 
 ### `run_tests_gdunit_custom.bat` uses fuzzy test lookup
 The argument is matched case-insensitively against test suite paths under `test/`; `.gd`, folders and slashes/backslashes are optional, so all of these run the same suite:

@@ -6,6 +6,10 @@ extends GdUnitTestSuite
 const LIGHTNING := "res://src/Systems/weapon/LightningProjectile.tscn"
 
 
+func before_test() -> void:
+    SoundTestSupport.release_all_players()
+
+
 func test_scene_has_every_cut_clip() -> void:
     var projectile: Projectile = load(LIGHTNING).instantiate()
     var clips := 0

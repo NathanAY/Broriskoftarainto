@@ -36,10 +36,13 @@ func test_bouncing_modifier() -> void:
     # enemy1 must be hit by the single pistol projectile (Fist was removed, so the
     # exact HP is one 35 damage hit; assert the hit landed at all instead of the
     # timing-fragile exact value).
-    assert_float(e1_health.current_health).is_less(40.0)
+    # Both enemies run on the default 10 health, so a hit can kill one and its
+    # death animation then frees the node. health_left() reads a freed target as
+    # -1, which still passes: it only died because it was hit.
+    assert_float(WeaponTestSupport.health_left(e1_health)).is_less(40.0)
     # enemy2 is off the straight firing line, so damage there can only come from
     # the bounced projectile. Any amount below 40 proves the bounce reached it.
-    assert_float(e2_health.current_health).is_less(40.0)
+    assert_float(WeaponTestSupport.health_left(e2_health)).is_less(40.0)
     test_scene.free()
 
 

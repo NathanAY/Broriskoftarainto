@@ -61,6 +61,10 @@ Armor is not a listener: it runs inside `Health.apply_damage()` before every `be
 - `fraction_of_max_health` — set by `Health` after the hit lands; hit particles and death bursts scale by it.
 - Damage events carry only `{"damage_context": ctx}`. Read the target, source and weapon from the context, not from extra payload keys.
 
+## Death report
+When the player dies, `Character._die` builds a `DeathReport` (`src/Systems/damage/death_report.gd`) from the killing blow's `DamageContext` and emits it with `character_died(report)`; `StageManager` hands it to `RunEndScreen.show_death_report()`. It must be built inside the `on_death` event: it copies the killer's sprite texture, the weapon name and `final_amount` (after armor), because the projectile or enemy is gone by the time the screen is read. A hit with no weapon (explosion, boss bullet) falls back to its first tag as the weapon name.
+
 Tests
+- `test/Systems/damage/test_death_report.gd` — the report's fields, the weaponless fallback, a freed attacker, the `character_died` payload, and the run-end screen row.
 - `test/Systems/damage/test_damage_pipeline.gd` — event order, direct vs secondary hits, crit, poison not critting, armor from the stat alone, listener phases, and a real player critting from the stat with no item.
 - `test/Systems/damage/test_dead_target_damage.gd` — a corpse rejects every later hit.

@@ -274,7 +274,7 @@ func _show_win_screen():
     run_end.label.text = "YOU WIN!"
     phase_active = false
 
-func _on_character_died():
+func _on_character_died(report: DeathReport = null):
     print("YOU LOOSE!")
     # A death during the choice is still a death, and the portals would
     # otherwise sit over the run-end screen offering a fight to a player who no
@@ -283,4 +283,5 @@ func _on_character_died():
     var run_end: RunEndScreen = run_end_screen.instantiate()
     get_tree().current_scene.get_node("UI").add_child(run_end)
     run_end.label.text = "D.E.F.E.T.E.D"
+    run_end.show_death_report(report)
     phase_active = false

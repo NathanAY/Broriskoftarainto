@@ -112,7 +112,7 @@ static func _enemy_entry(path: String, enemy: Enemy) -> Dictionary:
 		for weapon in holder.weapons:
 			weapons.append(_weapon_entry(weapon))
 	return {
-		"name": _enemy_name(path),
+		"name": enemy_name(path),
 		"description": enemy.description.strip_edges(),
 		"rows": [
 			["Health", ItemTooltip.format_value(float(stats["health"]))],
@@ -140,7 +140,7 @@ static func _tres_files_recursive(dir_path: String) -> PackedStringArray:
 
 
 ## `EnemyBulwark.tscn` -> "Bulwark"; the bare `Enemy.tscn` is the grunt.
-static func _enemy_name(path: String) -> String:
+static func enemy_name(path: String) -> String:
 	var base := path.get_file().get_basename().trim_prefix("Enemy")
 	return BASE_ENEMY_NAME if base.is_empty() else base
 

@@ -43,6 +43,21 @@ alignment = 1
 layout_mode = 2
 text = "You Win!"
 
+[node name="ReportRow" type="HBoxContainer" parent="Control/VBoxContainer"]
+visible = false
+layout_mode = 2
+alignment = 1
+
+[node name="EnemyIcon" type="TextureRect" parent="Control/VBoxContainer/ReportRow"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ReportLabel" type="Label" parent="Control/VBoxContainer/ReportRow"]
+layout_mode = 2
+vertical_alignment = 1
+
 [node name="NewRunButton" type="Button" parent="Control/VBoxContainer"]
 layout_mode = 2
 text = "New run"

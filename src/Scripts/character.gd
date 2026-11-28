@@ -38,7 +38,7 @@ var run_history: Array[Dictionary] = []
 var current_target = null
 var fire_timer = 0.0
 
-signal character_died
+signal character_died(report: DeathReport)
 
 func _ready():
     add_to_group("character")
@@ -70,8 +70,8 @@ func _on_area_2d_area_entered(area: Area2D) -> void:
         area.get_parent().queue_free()
         print("Enemy destroyed!")  
 
-func _die(_event: Dictionary):
-    emit_signal("character_died")
+func _die(event: Dictionary):
+    character_died.emit(DeathReport.from_context(event.get("damage_context")))
     queue_free()
 
 func _exit_tree() -> void:

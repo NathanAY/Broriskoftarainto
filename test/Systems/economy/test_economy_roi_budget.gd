@@ -45,7 +45,8 @@ func _deflator(stage: int) -> float:
 
 
 func _price(type: String) -> float:
-	return float(GameConfig.section("economy").get("type_prices", {}).get(type, 1))
+	var economy := GameConfig.section("economy")
+	return float(economy.get("min_item_price", 0)) * float(economy.get("type_price_multipliers", {}).get(type, 1.0))
 
 
 func _build_character() -> Character:

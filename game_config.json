@@ -2,11 +2,14 @@
 	"item_generation": {
 		"negative_modifier_chance": 0.2,
 		"repeat_item_chance_scale": 0.1,
+		"type_weights": {"stat": 0.55, "effect": 0.3, "buff": 0.05, "debuff": 0.05},
 		"stat_overrides": {
 			"health": {
 				"min_roll": 3.0,
 				"pick_weight": 3
 			},
+			"critical_chance": {"min_roll": 6.0},
+				"life_leach": {"roll": 0.05},
 			"stock_investment": {"roll": 4.0},
 			"coin_gain": {"roll": 0.05},
 			"interest_rate": {"roll": 0.25},
@@ -25,7 +28,6 @@
 			"HomingRocketFromTargetModifier": 1.0,
 			"HomingRocketModifier": 1.0,
 			"KnockbackModifier": 1.0,
-			"LifeLeachModifier": 1.0,
 			"PercentLifeDrainModifier": 0.25,
 			"PercentRegenModifier": 1.0,
 			"PlusDamageToHealthyTargetModifier": 1.0,
@@ -61,7 +63,8 @@
 		"reroll_base_cost": 2,
 		"reroll_stage_step": 2,
 		"reroll_step": 1,
-		"type_prices": {"stat": 2, "buff": 3, "effect": 4, "weapon": 5},
+		"min_item_price": 8,
+		"type_price_multipliers": {"stat": 1.0, "buff": 2.5, "effect": 1.5, "weapon": 3.0},
 		"item_price_growth_per_stage": 0.5,
 		"boss_coins_base": 5,
 		"boss_coins_per_stage": 5,
@@ -73,16 +76,17 @@
 		"shop_discount_cap": 0.4,
 		"resale_value_cap": 0.4
 	},
+	"enemy_variety": {"stage_1_max_types": 2, "max_types": 4},
 	"enemy_rarity": {
 		"Enemy": {"weight": 1.0},
-		"EnemySlimeling": {"weight": 0.4},
-		"EnemySwarmer": {"weight": 0.3},
-		"EnemyBulwark": {"weight": 0.16, "base_health": 30.0},
-		"EnemyLancer": {"weight": 0.16, "base_health": 16.0},
-		"EnemyToadstinker": {"weight": 0.16, "base_health": 10.0},
-		"EnemyBlink": {"weight": 0.14, "base_health": 16.0},
-		"EnemyGunner": {"weight": 0.08, "base_health": 16.0},
-		"EnemyShieldbearer": {"weight": 0.14, "base_health": 21.0}
+		"EnemySlimeling": {"weight": 0.6},
+		"EnemySwarmer": {"weight": 0.5},
+		"EnemyBulwark": {"weight": 0.1, "base_health": 30.0},
+		"EnemyLancer": {"weight": 0.1, "base_health": 16.0},
+		"EnemyToadstinker": {"weight": 0.1, "base_health": 10.0},
+		"EnemyBlink": {"weight": 0.08, "base_health": 16.0},
+		"EnemyGunner": {"weight": 0.05, "base_health": 16.0},
+		"EnemyShieldbearer": {"weight": 0.08, "base_health": 21.0}
 	},
 	"economy_modifiers": {
 		"GildedEdgeModifier": {"per_unit": 0.003, "cap": 0.15, "cap_per_extra_stack": 0.05},

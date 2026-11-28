@@ -12,16 +12,16 @@ Data flow
 - Outputs: emits `on_stat_changes` and `on_condition_change` events via `event_manager` when stats or conditions change.
 
 Stats the damage pipeline reads
-- `critical_chance` / `critical_multiplier` and `armor` are plain numbers here; the damage pipeline reads them (`docs/systems/damage.md`). No item effect is needed to switch them on. `armor` is hidden from stat panels (`display_stat_names()`) while it is 0.
+- `critical_chance` / `critical_multiplier` and `armor` are plain numbers here; the damage pipeline reads them (`docs/systems/damage.md`). No item effect is needed to switch them on. Hidden at 0
+- Every stat is hidden from the stat panels (`display_stat_names()`) while its value is 0, so `armor` and `energy_shield` (both in `DEFAULT_STATS` at 0) only get a row once something gives them a value.
 
 Economy stats
-- `stock_investment`, `coin_gain`, `interest_rate`, `shop_discount`, `resale_value` are in `DEFAULT_STATS` at 0 but only the wallet reads them, and `display_stat_names()` hides them while they are 0. See `docs/systems/economy.md`.
+- `stock_investment`, `coin_gain`, `interest_rate`, `shop_discount`, `resale_value` are in `DEFAULT_STATS` at 0 but only the wallet reads them. They are hidden while 0 like every other stat. See `docs/systems/economy.md`.
 
 Provided (dynamic) stats
 - A behavior modifier can OWN a stat on the holder via `BaseModifier.provided_stat`. The stat is dynamic: it only exists while at least one such modifier is attached.
 - `claim_provided_stat(stat_name, default_value)` installs the base value on first claim and bumps a reference count; `release_provided_stat(stat_name)` decrements and erases the stat key at zero. Both emit `on_stat_changes`.
-- The modifier READS the stat (never writes it), so stat items/buffs/debuffs compose with its base and can drive the value negative. Semantics:
-  - Multiplier (e.g. `life_leach_multiplier`, base `1.0`): stacks drive the power, the stat scales it.
+- The modifier READS the stat (never writes it), so stat items/buffs/debuffs compose with its base and can drive the value negative.
 
 Stats a modifier PUBLISHES
 - Not owning a stat does not mean never writing one. A modifier that grants a per-stack amount nobody declares - the regen modifiers' per-second rate - pushes it into the shared stat through `BaseModifier._publish_stat_value()`, which adds an ordinary modifier and takes it off again in `detach()`. This is what makes the amount visible: the stat panels list the stat, so an amount kept inside the modifier is one the player cannot see.

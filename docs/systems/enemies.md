@@ -151,6 +151,8 @@ Both are spawner rows rather than enemy scripts, so they apply to any scene:
 ## Common vs special
 The arena is meant to feel full of common enemies (Grunt, Slimeling, Swarmer) with a few special ones. The `enemy_rarity` block of `game_config.json` is the single source of spawn weights: commons weigh a lot, specials (Bulwark, Lancer, Toadstinker, Blink, Gunner, Shieldbearer) weigh little and carry a `base_health` that overrides their scene health. Keys and meaning are in `docs/systems/game_config.md`.
 
+To keep the arena from feeling like a zoo, each stage fields only a few types: `enemy_variety` caps it (2 on stage 1, 4 after). The spawner rolls the roster in `start_wave()` — the heaviest open row (Grunt) is always in, other slots are drawn by weight, so commons usually appear and specials seldom do.
+
 ## Dependencies
 - `Stats` (child), `Health`, `WeaponHolder`, `ItemHolder`, `EventManager`, MovementBehaviour.
 

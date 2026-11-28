@@ -46,6 +46,7 @@ const DEFAULT_STATS := {
     "critical_chance": 0.0,
     "critical_multiplier": 1.5,
     "armor": 0.0,
+    "life_leach": 0.0,
     "area_size_multiplier": 1.0,
     "projectile_pierce": 0.0,
     "projectile_speed_multiplier": 1.0,
@@ -104,16 +105,14 @@ func get_stat(stat_name: String) -> float:
     return final_value
 
 ## The stat names a stats panel should list: every base stat, plus any stat that
-## exists only because a modifier provides it.
+## exists only because a modifier provides it. A stat is listed only while its
+## value is non-zero, so a build that ignores one (energy shield, armor, the
+## economy stats) does not fill the panel with zero rows.
 ##
 ## Modifier-only stats (the regen rates) are not in [constant DEFAULT_STATS], so
-## iterating the base keys alone would hide them. They are listed while their
-## value is non-zero.
+## iterating the base keys alone would hide them.
 func display_stat_names() -> Array:
-    # Economy stats and armor sit at 0 for any build that ignores them; the zero
-    # rows would crowd a combat build's panel.
-    var names: Array = stats.keys().filter(
-        func(stat_name): return not ((stat_name in Wallet.ECONOMY_STATS or stat_name == "armor") and get_stat(stat_name) == 0.0))
+    var names: Array = stats.keys().filter(func(stat_name): return get_stat(stat_name) != 0.0)
     for mod in modifiers:
         if typeof(mod) != TYPE_DICTIONARY:
             continue

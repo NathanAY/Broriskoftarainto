@@ -107,7 +107,7 @@ func _on_stat_changed(event) -> void:
     if lbl and stats_node.display_stat_names().has(stat_name):
         lbl.text = "%s: %.2f" % [stat_name, new_value]
     else:
-        # A row that is hidden at 0 (armor) appears and disappears with its
+        # A row that is hidden at 0 (armor, energy shield) appears and disappears with its
         # value, so it can only be added or removed by a full rebuild.
         _update_stats()
 

@@ -19,9 +19,9 @@ func get_price(resource: Resource, stage: int = 0, discount: float = 0.0) -> int
     return maxi(1, roundi(price * (1.0 - discount)))
 
 
-## The price by type alone; `get_price` scales it by rarity and stage.
+## The price by type alone: `min_item_price` times the type's multiplier. `get_price` scales it by rarity and stage.
 func _type_price(resource: Resource) -> int:
-    var prices: Dictionary = Wallet.config().get("type_prices", {})
+    var multipliers: Dictionary = Wallet.config().get("type_price_multipliers", {})
     var type := "stat"
     if resource is BaseWeapon:
         type = "weapon"
@@ -31,7 +31,7 @@ func _type_price(resource: Resource) -> int:
             type = "buff"
         elif ItemTooltip.has_effect_scene(item):
             type = "effect"
-    return int(prices.get(type, {"stat": 1, "buff": 2, "effect": 3, "weapon": 5}[type]))
+    return roundi(float(Wallet.config().get("min_item_price", 0)) * float(multipliers.get(type, 1.0)))
 
 
 func _stage_growth(stage: int) -> float:

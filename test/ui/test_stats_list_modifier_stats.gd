@@ -151,13 +151,26 @@ func test_character_ui_omits_a_zero_modifier_only_stat() -> void:
 	add_child(ui)
 	await get_tree().process_frame
 
-	# Every base stat except the economy ones and armor, which are hidden while at 0.
-	assert_int(ui.stats_container.get_child_count()).is_equal(stats.stats.size() - Wallet.ECONOMY_STATS.size() - 1)
+	# Every base stat that is non-zero; zero ones (energy shield, armor, economy) are hidden.
+	var non_zero := 0
+	for stat_name in stats.stats.keys():
+		if stats.get_stat(stat_name) != 0.0:
+			non_zero += 1
+	assert_int(ui.stats_container.get_child_count()).is_equal(non_zero)
 	assert_that(_listed_stats(ui)).not_contains(REGEN)
+	assert_that(_listed_stats(ui)).not_contains("energy_shield")
 
 	GlobalGameState.current_character = prev_character if is_instance_valid(prev_character) else null
 	ui.free()
 	character.free()
+
+
+func test_display_stat_names_hides_energy_shield_while_zero() -> void:
+	var stats := _lone_stats()
+	assert_bool(stats.stats.has("energy_shield")).is_true()
+	assert_that(stats.display_stat_names()).not_contains("energy_shield")
+	stats.add_modifier({"energy_shield": {"flat": 10.0}})
+	assert_that(stats.display_stat_names()).contains("energy_shield")
 
 
 ## Picking up an armor item updates the armor row that was already there.

@@ -5,7 +5,7 @@ Purpose
 
 Location and files
 - Base class: `src/Systems/Items/modifiers/base_modifier.gd` (`class_name BaseModifier`) — owns the stack state, `EventManager`/holder/Stats caching, and `get_health()`.
-- Scripts: `Systems/Items/modifiers/*_modifier.gd` (e.g. `life_leach_modifier.gd`).
+- Scripts: `Systems/Items/modifiers/*_modifier.gd` (e.g. `credit_line_modifier.gd`).
 - Scenes: `Systems/Items/modifiers/*Modifier.tscn` (one per script that ships as an item effect).
 - Item data: `Resources/items/*.tres` reference a modifier scene via `effect_scene`.
 
@@ -37,12 +37,10 @@ Every modifier `extends BaseModifier`, which provides the shared scaffolding so 
    - `static instantiate_attached(scene, parent) -> Node` — the one place an effect scene becomes a live node (`instantiate()` + `add_child()`). Wiring is left to the caller because the effect kinds differ: modifiers go through `attachEventManager`, while buffs / poison effects wire themselves in their own `_ready()` from their `ItemHolder` parent.
    - `static attach(scene, parent, em) -> BaseModifier` — the full contract for a `BaseModifier` scene: `instantiate_attached` + `attachEventManager(em)` + one `add_stack(true)`. Used by hosts that merely declare a modifier scene (a character's `CharacterData.modifiers`); warns and returns `null` when the scene is not a `BaseModifier` or `em` is null, so a misconfigured declaration never silently does nothing.
 3. Owning a stat (implemented in `BaseModifier`)
-   - A modifier can OWN a stat on the holder's `Stats` node by setting `provided_stat` (e.g. `LifeLeach` owns `life_leach_multiplier`). The stat is **dynamic**: it exists while at least one claiming modifier is attached (reference-counted) and is erased when the last one detaches.
-   - Contract fields: `provided_stat` (name, `""` = none), `provided_stat_default` (base installed on first claim, e.g. `1.0`), `provided_stat_owned` (`true` = claim/release dynamic presence; `false` = the stat already exists and the modifier is a pure consumer).
+   - A modifier can OWN a stat on the holder's `Stats` node by setting `provided_stat` (e.g. `CreditLine` owns `credit_limit`). The stat is **dynamic**: it exists while at least one claiming modifier is attached (reference-counted) and is erased when the last one detaches.
+   - Contract fields: `provided_stat` (name, `""` = none), `provided_stat_default` (base installed on first claim), `provided_stat_owned` (`true` = claim/release dynamic presence; `false` = the stat already exists and the modifier is a pure consumer).
    - `_cache_holder(em)` calls `claim_provided_stat` on first attach. `detach()` (called by `remove_stack` on the last stack, or directly before freeing) releases the claim and unsubscribes all recorded subscriptions.
    - **The modifier never writes the stat.** Behavior handlers read the live value through `get_provided_stat()`. Stat items/buffs/debuffs compose with the installed base via the normal `add_modifier` pipeline and can drive the value negative.
-   - Semantics:
-     - Multiplier (LifeLeach): stat base is `1.0`; stacks drive the power, the stat scales it — `heal = LIFESTEAL_PER_STACK * _active_stacks() * get_provided_stat()` (1 item = 5%, 2 = 10%; a stat item `flat -2` makes the multiplier `-1.0` → negative leach).
    - Stack changes (`add_stack`/`remove_stack`/`set_stack_active`) never touch an **owned** stat — stacks combine inside the subclass behavior. A modifier that publishes into a *shared* stat does republish on a stack change, which is the one case where a stack writes a value (the regen modifiers' `_publish_rate`).
    - `_publish_stat_value(stat_name, value)` / `_unpublish_stat_value()` on the base are that write path, keyed in `_published_values` and cleared by `detach()`. Any modifier that grants a per-stack amount nobody declares uses it, so the amount shows up in the stat panels instead of living only inside the modifier (see `docs/systems/stats.md`).
 
@@ -91,7 +89,6 @@ Losing health over time
 
 Scaling models (how per-stack growth is implemented)
 - Multiplicative growth: `value = base * (1.0 + bonus_per_stack * (_active_stacks() - 1))` — bomb detonation, explosive shot, poison tick base.
-- Owned-stat multiplier: `value = per_stack * _active_stacks() * stats.get_stat(provided_stat)` — life leach (`0.05` per stack, stat base `1.0`); the stat scales power and can go negative.
 - Flat-per-stack: `value * (1.0 + bonus * _active_stacks())` — plus-damage-to-healthy.
 - Count-per-stack: `for i in range(_active_stacks())` spawn/attach N copies — homing (projectile steering modules), homing rockets, spread (left+right pair per stack = "2 extra projectiles per stack"), projectile bounce attachment count, knockback strength scaling, reflect volley `volley + (active - 1)`, spinning orbs `ORB_COUNT + (active - 1)`, chain bounce count `max_bounces * active`.
 - Linear-with-stacks: `value * _active_stacks()` — regen heal amount, stat-on-kill gain, heal-on-event; emergency heal shortens its cooldown `COOLDOWN / _active_stacks()`.
@@ -119,7 +116,6 @@ Catalog
 | HomingRocketModifier | `homing_rocket_modifier.gd` | `before_take_damage` | Launches a homing rocket dealing 100% of hit damage; +1 rocket per stack. |
 | HomingRocketFromTargetModifier | `homing_rocket_from_target_modifier.gd` (extends the homing rocket script) | `on_hit` | Same rocket, but resolves the target from the hit (`target`/`source`), searches the next enemy within `homing_range`, and spawns the rocket from the target. +1 rocket per stack. |
 | KnockbackModifier | `knockback_modifier.gd` | `on_hit` (also listens `on_attack`) | Knocks enemies back; strength × stacks. |
-| LifeLeachModifier | `life_leach_modifier.gd` | `on_hit` | Heals 5% of dealt damage per item; the `life_leach_multiplier` stat (base `1.0`, multiplier, owned) scales it — stat items can drive it negative. |
 | PlusDamageToHealthyTargetModifier | `plus_damage_to_healthy_target_modifier.gd` | `before_deal_damage` | +30% damage vs targets above 90% HP; × active stacks. |
 | PoisonModifier | `poison_modifier.gd` | `on_hit` | Applies `PoisonEffect` (100% of hit damage per tick); +50% tick damage per stack. |
 | ProjectileBounceModifier | `projectile_bounce_modifier.gd` | `on_attack` | Projectiles bounce to 3 extra targets per stack. |

@@ -130,8 +130,8 @@ func _pick_weighted_scene(scenes: Array[PackedScene]) -> PackedScene:
 
 ## Candidate stat names for generated stat/buff/debuff items: the static base
 ## stats plus every `provided_stat` advertised by the modifier scenes. A dynamic
-## stat like `life_leach_multiplier` is therefore targetable even when no character owns its
-## modifier yet (the flat modifier activates once the modifier is attached).
+## stat is therefore targetable even when no character owns its modifier yet (the
+## flat modifier activates once the modifier is attached).
 var _candidate_stats: Array = []
 
 func _candidate_stat_names() -> Array:
@@ -223,18 +223,26 @@ func generate_random_item() -> Item:
         push_warning("ItemFactory: no sources to generate items!")
         return null
 
-    var roll := rng.randf()
-    var item: Item
-    if roll < 0.4:
-        item = _generate_stat_item()
-    elif roll < 0.7:
-        item = _generate_effect_item()
-    elif roll < 0.85:
-        item = _generate_buff_item()
-    else:
-        item = _generate_debuff_item()
+    var item: Item = get_item_by_type(_pick_item_type())
     apply_rarity(item, roll_rarity(_current_stage()))
     return item
+
+## The item kinds in the order `_pick_item_type` walks them.
+const ITEM_TYPES: Array[String] = ["stat", "effect", "buff", "debuff"]
+
+## Relative chance of each item kind, from `item_generation.type_weights`.
+var type_weights: Dictionary = GameConfig.section("item_generation").get("type_weights", {"stat": 0.55, "effect": 0.3, "buff": 0.075, "debuff": 0.075})
+
+func _pick_item_type() -> String:
+    var total := 0.0
+    for type_name in ITEM_TYPES:
+        total += float(type_weights.get(type_name, 0.0))
+    var roll := rng.randf() * total
+    for type_name in ITEM_TYPES:
+        roll -= float(type_weights.get(type_name, 0.0))
+        if roll < 0.0:
+            return type_name
+    return ITEM_TYPES[ITEM_TYPES.size() - 1]
 
 # -------------------
 # Rarity

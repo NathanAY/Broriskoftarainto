@@ -54,6 +54,10 @@ var enemiesNode: Node = null
 ## taken, so the telegraph delay cannot cause overshoot or overlapping spawns.
 var _pending_spawns: Array[Vector2] = []
 var modifiers: Array = []
+## The stage's rolled roster (see `_stage_roster()`) and what it was rolled for.
+var _roster: Array[EnemySpawnEntry] = []
+var _roster_stage: int = -1
+var _roster_table_size: int = -1
 var target_enemy_count: int
 var spawn_timer: Timer = null
 
@@ -208,25 +212,70 @@ func pick_enemy_scene() -> PackedScene:
 ## `fallback_enemy_scene`. The scene-only wrapper above is what most callers
 ## want; this one is for the pack and elite fields, which live on the row.
 func pick_spawn_entry() -> EnemySpawnEntry:
-    var open: Array[EnemySpawnEntry] = []
-    var total := 0.0
-    for entry in spawn_table:
-        if entry == null or entry.scene == null:
-            continue
-        if current_stage < entry.min_stage:
-            continue
-        if _entry_weight(entry) <= 0.0:
-            continue
-        open.append(entry)
-        total += _entry_weight(entry)
+    var open := _stage_roster()
     if open.is_empty():
         return null
+    return _weighted_draw(open)
+
+
+## One weighted draw from `rows`, which must not be empty.
+func _weighted_draw(rows: Array[EnemySpawnEntry]) -> EnemySpawnEntry:
+    var total := 0.0
+    for entry in rows:
+        total += _entry_weight(entry)
     var roll := randf() * total
-    for entry in open:
+    for entry in rows:
         roll -= _entry_weight(entry)
         if roll <= 0.0:
             return entry
-    return open[open.size() - 1]
+    return rows[rows.size() - 1]
+
+
+## Rows that are unlocked and weigh something at the current stage.
+func _open_rows() -> Array[EnemySpawnEntry]:
+    var open: Array[EnemySpawnEntry] = []
+    for entry in spawn_table:
+        if entry == null or entry.scene == null:
+            continue
+        if current_stage < entry.min_stage or _entry_weight(entry) <= 0.0:
+            continue
+        open.append(entry)
+    return open
+
+
+## Most distinct enemy types a stage may field (`enemy_variety` in the config).
+func max_types_for_stage() -> int:
+    var variety := GameConfig.section("enemy_variety")
+    var key := "stage_1_max_types" if current_stage <= 1 else "max_types"
+    return maxi(1, int(variety.get(key, 4)))
+
+
+## The rows this stage draws from, rolled once per stage so the arena is not a
+## zoo. The heaviest open row (the common enemy) is always in; the remaining
+## slots are drawn by weight, so commons usually make it and specials seldom do.
+func _stage_roster() -> Array[EnemySpawnEntry]:
+    var open := _open_rows()
+    if _roster_stage == current_stage and _roster_table_size == spawn_table.size() and not _roster.is_empty():
+        return _roster
+    var limit := max_types_for_stage()
+    var roster: Array[EnemySpawnEntry] = []
+    if open.size() <= limit:
+        roster = open
+    else:
+        var heaviest := open[0]
+        for entry in open:
+            if _entry_weight(entry) > _entry_weight(heaviest):
+                heaviest = entry
+        roster.append(heaviest)
+        open.erase(heaviest)
+        while roster.size() < limit and not open.is_empty():
+            var drawn := _weighted_draw(open)
+            roster.append(drawn)
+            open.erase(drawn)
+    _roster = roster
+    _roster_stage = current_stage
+    _roster_table_size = spawn_table.size()
+    return _roster
 
 ## The `enemy_rarity` block of `game_config.json` for a row's scene, keyed by the
 ## scene's file name. An unlisted scene is a common enemy: nothing changes.
@@ -438,6 +487,7 @@ func get_empty_refill_delay() -> float:
 ## stale long wait or a stopped timer. First tick lands ~spawn_interval (1s).
 func start_wave() -> void:
     spawn_active = true
+    _roster.clear() # re-roll the roster for this stage
     # Scaled, because a debug multiplier can land either side of this call:
     # the picker applies one before this node exists, and a scenario can change
     # one after (which goes through `set_spawn_multiplier()`).

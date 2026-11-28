@@ -246,3 +246,43 @@ func test_player_crits_from_stat_alone() -> void:
 	assert_bool(crits.is_empty()).override_failure_message(
 		"a hit landed with 100% critical_chance but did not crit").is_false()
 	test_scene.free()
+
+
+# ---------------- life leach ----------------
+
+## Life leach is a plain stat: a direct hit heals the attacker by `life_leach` x the
+## damage the hit dealt, derived here from the stat rather than pinned to a literal.
+func test_direct_hit_heals_attacker_by_life_leach_stat() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).add_modifier({"life_leach": {"flat": 0.1}})
+	_health(attacker).current_health = BIG_HEALTH / 2.0
+	var ctx := _hit(target, 20.0, BaseWeapon.new())
+
+	Damage.deal(ctx, _bus(attacker))
+
+	var expected: float = BIG_HEALTH / 2.0 + ctx.final_amount * _stats(attacker).get_stat("life_leach")
+	assert_float(_health(attacker).current_health).is_equal_approx(expected, 0.001)
+
+
+func test_no_life_leach_without_a_weapon_or_a_stat() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_health(attacker).current_health = BIG_HEALTH / 2.0
+
+	Damage.deal(_hit(target, 20.0, BaseWeapon.new()), _bus(attacker))
+	assert_float(_health(attacker).current_health).is_equal(BIG_HEALTH / 2.0)
+
+	_stats(attacker).add_modifier({"life_leach": {"flat": 0.5}})
+	Damage.deal(_hit(target, 20.0), _bus(attacker))
+	assert_float(_health(attacker).current_health).is_equal(BIG_HEALTH / 2.0)
+
+
+func test_negative_life_leach_hurts_the_attacker() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).add_modifier({"life_leach": {"flat": -0.1}})
+
+	Damage.deal(_hit(target, 20.0, BaseWeapon.new()), _bus(attacker))
+
+	assert_float(_health(attacker).current_health).is_less(BIG_HEALTH)

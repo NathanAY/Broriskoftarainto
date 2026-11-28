@@ -26,7 +26,7 @@ Data flow
 - Outputs: Events emitted like `on_item_added`/`on_item_removed`; effects may attach to `EventManager`.
 
 Pricing (items.md, catalog `ItemPriceAnalyzer`)
-- `ItemPriceAnalyzer.get_price(resource, stage = 0)` classifies an offer and returns its shop cost. The type prices are `economy.type_prices` in `game_config.json` (shipped: stat 1, buff/debuff 2, effect 3, weapon 5):
+- `ItemPriceAnalyzer.get_price(resource, stage = 0)` classifies an offer and returns its shop cost. The type price is `economy.min_item_price` times the offer type's entry in `economy.type_price_multipliers` in `game_config.json` (shipped: stat 8, buff/debuff 20, effect 12, weapon 24):
   - stat item (no effect scene, no buff/debuff meta type) = `stat`
   - buff or debuff (`meta("type")` = `buff`/`debuff`) = `buff`
   - modifier (has an `effect_scene`) = `effect`

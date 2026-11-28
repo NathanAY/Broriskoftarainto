@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://de6ogvrjir1vd"]
+
+[ext_resource type="Script" uid="uid://bi8j7om4juysb" path="res://src/Systems/Items/Item.gd" id="2_05jwy"]
+
+[resource]
+script = ExtResource("2_05jwy")
+name = "Life leach"
+description = "Life leach +5%"
+modifiers = {
+"life_leach": {
+"flat": 0.05
+}
+}
+metadata/_custom_type_script = "uid://bi8j7om4juysb"

@@ -11,10 +11,12 @@ const DEBUFF_SCENE := "res://src/Systems/Items/Buffs/DebuffSource.tscn"
 var _analyzer: ItemPriceAnalyzer = null
 
 
-## Type prices live in the `economy` block of game_config.json; the suite reads
-## them rather than pinning them, so a price rebalance keeps it green.
+## `min_item_price` and the type multipliers live in the `economy` block of
+## game_config.json; the suite reads them rather than pinning them, so a price
+## rebalance keeps it green.
 func _type_price(type: String) -> int:
-    return int(GameConfig.section("economy").get("type_prices", {}).get(type, 0))
+    var economy := GameConfig.section("economy")
+    return roundi(float(economy.get("min_item_price", 0)) * float(economy.get("type_price_multipliers", {}).get(type, 1.0)))
 
 
 func _half(price: int) -> int:
@@ -37,6 +39,12 @@ func test_shop_price_stat_item_is_the_stat_price() -> void:
 func test_shop_price_modifier_is_the_effect_price() -> void:
     var item: Item = load(MODIFIER_ITEM)
     assert_int(_analyzer.get_price(item)).is_equal(_type_price("effect"))
+
+
+func test_shop_price_is_never_below_the_minimum_item_price() -> void:
+    var floor_price := int(GameConfig.section("economy").get("min_item_price", 0))
+    assert_int(_analyzer.get_price(load(STAT_ITEM))).is_greater_equal(floor_price)
+    assert_int(_analyzer.get_price(load(WEAPON))).is_greater_equal(floor_price)
 
 
 func test_shop_price_buff_or_debuff_is_the_buff_price() -> void:

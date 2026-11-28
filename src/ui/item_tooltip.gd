@@ -32,7 +32,7 @@ const STAT_HINTS: Dictionary = {
     "area_size_multiplier": "Multiplier for the size of explosions and area effects.",
     "projectile_pierce": "Number of enemies a projectile can pass through before disappearing.",
     "projectile_speed_multiplier": "Multiplier for projectile travel speed.",
-    "life_leach_multiplier": "Life leech: heals you for a share of the damage you deal, on every hit.\nEach life leech item heals 5% of the final damage of each hit.\nThe stat multiplies that heal: 1 = 100% (no change), 1.5 = 150%.\nFormula: damage dealt x 5% x items x life leach multiplier.\nExample: 1 item, life leach multiplier 1, a 40 damage hit heals 2 HP.",
+    "life_leach": "Heals you for a share of the damage you deal, on every hit.\nFormula: damage dealt x life leach.\nExample: 0.05 life leach (5%) and a 40 damage hit heals 2 HP.",
     "money": "Currency used to buy and reroll items in the shop.",
     "stock_investment": "Pays this many coins (rounded down) every time you enter the shop, then grows by a share of itself, so it pays more every stage.",
     "coin_gain": "Extra coins from every kill and boss bounty.\n0.03 = 3 percent more coins.",

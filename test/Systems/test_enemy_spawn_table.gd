@@ -227,3 +227,24 @@ func test_a_special_enemy_health_comes_from_the_config() -> void:
     var spawned := enemies.get_child(0) as Enemy
     assert_float(spawned.stats.get_stat("health")).is_equal_approx(
         float(_rarity(LANCER_SCENE)["base_health"]), 0.0001)
+
+
+## A stage fields at most `enemy_variety` distinct types: the stage-1 cap on stage 1,
+## `max_types` after. Derived from the config, not pinned.
+func test_a_stage_fields_no_more_types_than_the_variety_cap() -> void:
+    var spawner: EnemySpawner = _build_tree()["spawner"]
+    var rows: Array[EnemySpawnEntry] = []
+    for path in [ENEMY_SCENE, BOSS_SCENE, "res://src/Systems/enemies/EnemyBulwark.tscn",
+            "res://src/Systems/enemies/EnemyGunner.tscn", "res://src/Systems/enemies/EnemyLancer.tscn",
+            "res://src/Systems/enemies/EnemySwarmer.tscn", "res://src/Systems/enemies/EnemyBlink.tscn"]:
+        rows.append(_entry(path))
+    spawner.spawn_table = rows
+    for stage in [1, 2]:
+        spawner.current_stage = stage
+        spawner.start_wave()
+        var seen := {}
+        for i in 300:
+            seen[spawner.pick_enemy_scene().resource_path] = true
+        assert_int(seen.size()).is_less_equal(spawner.max_types_for_stage())
+    spawner.current_stage = 1
+    assert_int(spawner.max_types_for_stage()).is_less_equal(GameConfig.section("enemy_variety").get("max_types", 4))

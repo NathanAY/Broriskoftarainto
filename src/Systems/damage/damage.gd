@@ -40,6 +40,7 @@ static func deal(ctx: DamageContext, bus: EventManager) -> bool:
 		# on-hit effects and cannot chain into more of themselves.
 		if ctx.weapon != null:
 			bus.emit_event("on_hit", {"damage_context": ctx})
+			_apply_life_leach(ctx)
 		if health.is_dead:
 			bus.emit_event("on_kill", {"damage_context": ctx})
 	return true
@@ -59,6 +60,20 @@ static func apply_armor(ctx: DamageContext, stats: Stats) -> void:
 	if stats == null:
 		return
 	ctx.final_amount *= armor_multiplier(stats.get_stat("armor"))
+
+
+## Life leach: the attacker heals `life_leach` (a fraction, 0.05 = 5%) of the final
+## damage of a direct hit. Negative leach hurts the attacker, like a drain.
+static func _apply_life_leach(ctx: DamageContext) -> void:
+	if not is_instance_valid(ctx.attacker):
+		return
+	var stats := ctx.attacker.get_node_or_null("Stats") as Stats
+	var health := _health_of(ctx.attacker)
+	if stats == null or health == null:
+		return
+	var leach := stats.get_stat("life_leach")
+	if leach != 0.0:
+		health.heal(ctx.final_amount * leach)
 
 
 static func _roll_crit(ctx: DamageContext, bus: EventManager) -> void:

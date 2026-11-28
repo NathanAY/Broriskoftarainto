@@ -125,11 +125,11 @@ Rules that keep this the only correct way:
   behavior change to the modifier automatically.
 
 ## Where armor shows up during a run
-`armor` is a base stat, so every stat panel lists it (`Stats.display_stat_names()`,
-read by `src/ui/character_ui.gd`, `src/ui/player_ui.gd` and the shop's
-`src/Scenes/menu/shop_menu.gd`). Brawler shows `Armor: 4.00`, a character with
-none shows `Armor: 0.00`, and the row tracks armor items as they are picked up
-and sold. That number is the one the damage formula reads.
+`armor` is a base stat, and every stat panel lists it while it is non-zero
+(`Stats.display_stat_names()`, read by `src/ui/character_ui.gd`,
+`src/ui/player_ui.gd` and the shop's `src/Scenes/menu/shop_menu.gd`). Brawler
+shows `Armor: 4.00`, a character with none shows no armor row, and the row
+appears and disappears as armor items are picked up and sold. That number is the one the damage formula reads.
 `test/Systems/Items/test_armor_stat_visibility.gd` pins it.
 
 `src/Scenes/menu/configure_panel.gd` walks `DEFAULT_STATS` to build its editor

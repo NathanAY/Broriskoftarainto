@@ -43,7 +43,8 @@ func test_buy_weapon_equips_in_weapon_holder() -> void:
     add_child(shop)
     var character := _build_character()
     shop.character = character
-    character.stats.set_base_stat("money", 5)
+    # Enough money for any shop price; the price itself comes from the config floor and type prices.
+    character.stats.set_base_stat("money", 100)
     # The character stays off-tree, and needs no wiring: `weapon_holder` and the
     # holder's own `hold_owner` resolve on access.
     var weapon_holder: WeaponHolder = character.weapon_holder
@@ -51,11 +52,11 @@ func test_buy_weapon_equips_in_weapon_holder() -> void:
     var weapon: BaseWeapon = load(PISTOL_WEAPON)
     shop._add_shop_item_entry(weapon)
     var card: ShopItemCard = shop.items_container.get_child(0)
-    assert_str(card.primary_button.text).is_equal("Buy (5)")
+    assert_str(card.primary_button.text).is_equal("Buy (%d)" % card.price)
     card.primary_button.pressed.emit()
 
     assert_int(weapon_holder.weapons.size()).is_equal(1)
-    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(0.0)
+    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(100.0 - card.price)
 
     weapon_holder.weapons = []
     character.free()

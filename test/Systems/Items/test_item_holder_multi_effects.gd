@@ -10,7 +10,7 @@ class_name ItemHolderMultiEffectsTest
 extends GdUnitTestSuite
 
 const SHIELD_SCENE := "res://src/Systems/Items/modifiers/EnergyShieldModifier.tscn"
-const LIFE_LEACH_SCENE := "res://src/Systems/Items/modifiers/LifeLeachModifier.tscn"
+const HEAL_EFFECT_SCENE := "res://src/Systems/Items/modifiers/HealOnEventModifier.tscn"
 
 
 func _build_holder() -> Node:
@@ -62,22 +62,22 @@ func _effect_node_count(holder: Node, scene_path: String) -> int:
 func test_every_effect_scene_gets_its_own_node() -> void:
     var holder := _build_holder()
 
-    holder.get_node("ItemHolder").add_item(_multi_effect_item([load(SHIELD_SCENE), load(LIFE_LEACH_SCENE)]))
+    holder.get_node("ItemHolder").add_item(_multi_effect_item([load(SHIELD_SCENE), load(HEAL_EFFECT_SCENE)]))
 
     var shield := _expect_effect_node(holder, SHIELD_SCENE)
-    var life_leach := _expect_effect_node(holder, LIFE_LEACH_SCENE)
-    if shield == null or life_leach == null:
+    var heal_effect := _expect_effect_node(holder, HEAL_EFFECT_SCENE)
+    if shield == null or heal_effect == null:
         holder.free()
         return
-    assert_that(shield).is_not_same(life_leach)
+    assert_that(shield).is_not_same(heal_effect)
     # both are live nodes of the ItemHolder, not orphaned copies
     assert_that(shield.get_parent()).is_same(holder.get_node("ItemHolder"))
-    assert_that(life_leach.get_parent()).is_same(holder.get_node("ItemHolder"))
+    assert_that(heal_effect.get_parent()).is_same(holder.get_node("ItemHolder"))
     # every effect is wired to the EventManager, not just the first one
     assert_that(shield.event_manager).is_not_null()
-    assert_that(life_leach.event_manager).is_not_null()
+    assert_that(heal_effect.event_manager).is_not_null()
     assert_int(shield.stacks.size()).is_equal(1)
-    assert_int(life_leach.stacks.size()).is_equal(1)
+    assert_int(heal_effect.stacks.size()).is_equal(1)
 
     holder.free()
 
@@ -85,29 +85,29 @@ func test_every_effect_scene_gets_its_own_node() -> void:
 func test_each_effect_gets_one_stack_per_copy() -> void:
     var holder := _build_holder()
     var item_holder: ItemHolder = holder.get_node("ItemHolder")
-    var item := _multi_effect_item([load(SHIELD_SCENE), load(LIFE_LEACH_SCENE)])
+    var item := _multi_effect_item([load(SHIELD_SCENE), load(HEAL_EFFECT_SCENE)])
 
     item_holder.add_item(item)
     var first_shield := _expect_effect_node(holder, SHIELD_SCENE)
-    var first_life_leach := _expect_effect_node(holder, LIFE_LEACH_SCENE)
-    if first_shield == null or first_life_leach == null:
+    var first_heal_effect := _expect_effect_node(holder, HEAL_EFFECT_SCENE)
+    if first_shield == null or first_heal_effect == null:
         holder.free()
         return
     assert_int(first_shield.stacks.size()).is_equal(1)
-    assert_int(first_life_leach.stacks.size()).is_equal(1)
+    assert_int(first_heal_effect.stacks.size()).is_equal(1)
 
     item_holder.add_item(item)
 
     # deduplication still holds: one node per scene, not one per copy
     assert_int(_effect_node_count(holder, SHIELD_SCENE)).is_equal(1)
-    assert_int(_effect_node_count(holder, LIFE_LEACH_SCENE)).is_equal(1)
+    assert_int(_effect_node_count(holder, HEAL_EFFECT_SCENE)).is_equal(1)
     var shield := _expect_effect_node(holder, SHIELD_SCENE)
-    var life_leach := _expect_effect_node(holder, LIFE_LEACH_SCENE)
-    if shield == null or life_leach == null:
+    var heal_effect := _expect_effect_node(holder, HEAL_EFFECT_SCENE)
+    if shield == null or heal_effect == null:
         holder.free()
         return
     assert_int(shield.stacks.size()).is_equal(2)
-    assert_int(life_leach.stacks.size()).is_equal(2)
+    assert_int(heal_effect.stacks.size()).is_equal(2)
 
     holder.free()
 
@@ -116,7 +116,7 @@ func test_stat_modifiers_are_applied_once_not_once_per_effect() -> void:
     var holder := _build_holder()
     var stats: Stats = holder.get_node("Stats")
 
-    var item := _multi_effect_item([load(SHIELD_SCENE), load(LIFE_LEACH_SCENE)], {"damage": {"flat": 5.0}})
+    var item := _multi_effect_item([load(SHIELD_SCENE), load(HEAL_EFFECT_SCENE)], {"damage": {"flat": 5.0}})
     holder.get_node("ItemHolder").add_item(item)
 
     # The item's own dict lands on Stats exactly once, however many effects it
@@ -132,25 +132,25 @@ func test_stat_modifiers_are_applied_once_not_once_per_effect() -> void:
 func test_condition_is_matched_to_its_own_effect_index() -> void:
     var holder := _build_holder()
     var stats: Stats = holder.get_node("Stats")
-    var item := _multi_effect_item([load(SHIELD_SCENE), load(LIFE_LEACH_SCENE)])
+    var item := _multi_effect_item([load(SHIELD_SCENE), load(HEAL_EFFECT_SCENE)])
     item.effect_scene_condition = ["", "poisoned"]
 
     holder.get_node("ItemHolder").add_item(item)
 
     var shield := _expect_effect_node(holder, SHIELD_SCENE)
-    var life_leach := _expect_effect_node(holder, LIFE_LEACH_SCENE)
-    if shield == null or life_leach == null:
+    var heal_effect := _expect_effect_node(holder, HEAL_EFFECT_SCENE)
+    if shield == null or heal_effect == null:
         holder.free()
         return
     # "poisoned" is 0, so only the second effect starts with an inactive stack
     assert_bool(shield.stacks[0]).is_true()
-    assert_bool(life_leach.stacks[0]).is_false()
+    assert_bool(heal_effect.stacks[0]).is_false()
 
     stats.set_condition("poisoned", 1.0)
 
     # the condition only wakes the effect it was declared for
     assert_bool(shield.stacks[0]).is_true()
-    assert_bool(life_leach.stacks[0]).is_true()
+    assert_bool(heal_effect.stacks[0]).is_true()
 
     holder.free()
 
@@ -158,24 +158,24 @@ func test_condition_is_matched_to_its_own_effect_index() -> void:
 func test_removing_the_item_pops_one_stack_from_every_effect() -> void:
     var holder := _build_holder()
     var item_holder: ItemHolder = holder.get_node("ItemHolder")
-    var item := _multi_effect_item([load(SHIELD_SCENE), load(LIFE_LEACH_SCENE)])
+    var item := _multi_effect_item([load(SHIELD_SCENE), load(HEAL_EFFECT_SCENE)])
     item_holder.add_item(item)
     item_holder.add_item(item)
     var shield := _expect_effect_node(holder, SHIELD_SCENE)
-    var life_leach := _expect_effect_node(holder, LIFE_LEACH_SCENE)
-    if shield == null or life_leach == null:
+    var heal_effect := _expect_effect_node(holder, HEAL_EFFECT_SCENE)
+    if shield == null or heal_effect == null:
         holder.free()
         return
 
     item_holder.remove_item(item)
 
     assert_int(shield.stacks.size()).is_equal(1)
-    assert_int(life_leach.stacks.size()).is_equal(1)
+    assert_int(heal_effect.stacks.size()).is_equal(1)
 
     item_holder.remove_item(item)
 
     # last copy gone: both effect nodes are released
     assert_bool(shield.is_queued_for_deletion()).is_true()
-    assert_bool(life_leach.is_queued_for_deletion()).is_true()
+    assert_bool(heal_effect.is_queued_for_deletion()).is_true()
 
     holder.free()

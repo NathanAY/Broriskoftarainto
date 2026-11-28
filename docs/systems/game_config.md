@@ -13,6 +13,7 @@ Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 | `negative_modifier_chance` | 0-1. How often a generated item's downside is a harmful **modifier** (a life drain) instead of a negated stat. `0` switches harmful modifiers off. |
 | `repeat_item_chance_scale` | 0-1. Scales how often the shop / a drop re-offers an item generated earlier this run. The raw chance is `N / (N + 1)` for a pool of `N` items; this multiplies it. `1` is the old behaviour (almost always a repeat), `0.25` caps repeats at 25%, `0` is a new item every time. |
 | `stat_overrides` | Per-stat tweaks, keyed by stat name (any stat in `stats.gd` or a modifier's `provided_stat`). Each entry may set `roll`, `min_roll` and/or `pick_weight`, see below. |
+| `type_weights` | Relative chance of each generated item kind (`stat`, `effect`, `buff`, `debuff`). Default shares: stat 55%, effect 30%, buff 7.5%, debuff 7.5%. Weights are relative, not required to sum to 1. |
 | `modifier_weights` | Drop weight per modifier, keyed by the scene's file name in `src/Systems/Items/modifiers/` without `.tscn`. A modifier that is not listed weighs `1`. `0` means never. |
 
 `stat_overrides` entries (all optional; the script holds no default for any stat):
@@ -20,7 +21,7 @@ Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 - `min_roll`: smallest flat amount a rolled line for that stat can give (the roll is raised to it; a loss is negated afterwards).
 - `pick_weight`: relative chance the stat is picked when a stat item or an extra stat line is rolled. Unlisted stats weigh `1`; `0` means never.
 
-Example: `"stat_overrides": {"health": {"min_roll": 3.0, "pick_weight": 3}}`. Add another stat by adding another key.
+Example: `"stat_overrides": {"health": {"min_roll": 3.0, "pick_weight": 3}}`. Add another stat by adding another key. `life_leach` uses `"roll": 0.05` (5% of damage dealt). `critical_chance` uses `"min_roll": 6.0`, so a generated crit line is never below 6 pp.
 
 How the weights behave:
 - **They are relative within one pool.** Benefits compete with benefits (the effect item's upside) and costs with costs (the downside). Halving `PoisonModifier` makes poison items rarer and every other benefit slightly more common.
@@ -59,7 +60,8 @@ Read through `Wallet.config()` by `src/Systems/Items/wallet.gd`, `src/Systems/It
 | `reroll_base_cost` | Price of the first reroll on stage 1. |
 | `reroll_stage_step` | Added to the reroll base for every stage past the first. |
 | `reroll_step` | Added for every reroll already made in this shop visit. |
-| `type_prices` | Shop price per offer type before rarity and stage scaling: `stat`, `buff` (buffs and debuffs), `effect`, `weapon`. |
+| `min_item_price` | Base shop price. Each offer's type price is this times its `type_price_multipliers` entry. |
+| `type_price_multipliers` | Multiplier on `min_item_price` per offer type: `stat`, `buff` (buffs and debuffs), `effect`, `weapon`. Shipped: stat 1, buff 2.5, effect 1.5, weapon 3. Missing type = 1. |
 | `item_price_growth_per_stage` | Every price is multiplied by `1 + growth × (stage − 1)`. `0` keeps prices flat. |
 | `boss_coins_base` | Coins the stage-1 boss pays on death. The final boss pays nothing. |
 | `boss_coins_per_stage` | Added to the boss bounty for every stage past the first. |
@@ -72,6 +74,15 @@ Read through `Wallet.config()` by `src/Systems/Items/wallet.gd`, `src/Systems/It
 | `resale_value_cap` | Highest `resale_value` that counts; added to `sell_ratio`. |
 
 The per-item amount of each economy stat is its `roll` in `item_generation.stat_overrides`.
+
+## `enemy_variety`
+
+Read by `EnemySpawner.max_types_for_stage()`. Caps how many distinct enemy types a stage fields; the spawner rolls that roster once per stage (the heaviest open row always, the rest drawn by `enemy_rarity` weight).
+
+| Key | Meaning |
+|---|---|
+| `stage_1_max_types` | Max distinct types on stage 1. |
+| `max_types` | Max distinct types on every later stage. |
 
 ## `enemy_rarity`
 

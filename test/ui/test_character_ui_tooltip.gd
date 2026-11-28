@@ -386,13 +386,6 @@ func test_heal_on_event_tooltip_follows_configured_values() -> void:
     assert_that(lines).contains("effect: Heal On Event — Heals 2 HP (Triggers on hit)")
 
 
-func test_life_leach_tooltip_shows_trigger_and_percent() -> void:
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/LifeLeachModifier.tscn")
-    var item: Item = ItemBuilder.make_effect_item("life leach", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("effect: Life Leach — Heals 5% of dealt damage per item (Triggers on hit)")
-
-
 func test_spinning_orbs_tooltip_shows_trigger_and_damage() -> void:
     var scene: PackedScene = load("res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn")
     var item: Item = ItemBuilder.make_effect_item("Spinning Orbs Modifier", "flavor", scene, {})

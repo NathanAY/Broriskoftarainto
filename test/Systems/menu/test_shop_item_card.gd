@@ -77,7 +77,8 @@ func test_shop_items_are_horizontal_cards() -> void:
         assert_that(child is ShopItemCard).is_true()
 
     var shop_card: ShopItemCard = shop.items_container.get_child(0)
-    var stat_price := int(GameConfig.section("economy").get("type_prices", {}).get("stat", 1))
+    var economy := GameConfig.section("economy")
+    var stat_price := roundi(float(economy.get("min_item_price", 0)) * float(economy.get("type_price_multipliers", {}).get("stat", 1.0)))
     assert_str(shop_card.primary_button.text).is_equal("Buy (%d)" % stat_price)
     assert_str(shop_card.secondary_button.text).is_equal("Lock")
     assert_str(shop_card.name_label.text).is_equal(item.name)
@@ -86,7 +87,8 @@ func test_shop_items_are_horizontal_cards() -> void:
 
     var pickup_card: ShopItemCard = shop.items_container.get_child(1)
     assert_str(pickup_card.primary_button.text).is_equal("Take")
-    assert_str(pickup_card.secondary_button.text).is_equal("Sell (+1)")
+    var sell_ratio := float(economy.get("sell_ratio", 0.5))
+    assert_str(pickup_card.secondary_button.text).is_equal("Sell (+%d)" % maxi(1, roundi(stat_price * sell_ratio)))
     assert_str(pickup_card.name_label.text).is_equal(item.name)
 
     shop.character.free()
@@ -167,7 +169,7 @@ func test_buy_button_uses_card() -> void:
     var character := _build_character()
     shop.character = character
     # Hand-built Character never enters the tree, so wire the @onready shortcut manually.
-    character.get_node("Stats").set_base_stat("money", 5)
+    character.get_node("Stats").set_base_stat("money", 100)
 
     var item: Item = load(PLUS_DAMAGE_ITEM)
     shop._add_shop_item_entry(item)
@@ -176,7 +178,7 @@ func test_buy_button_uses_card() -> void:
 
     var holder: ItemHolder = character.get_node("ItemHolder")
     assert_int(holder.items.size()).is_equal(1)
-    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(5.0 - card.price)
+    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(100.0 - card.price)
 
     character.free()
     shop.free()
@@ -192,10 +194,12 @@ func test_sell_button_uses_analyzer_price() -> void:
     var modifier: Item = load("res://src/Resources/items/Knockback.tres")
     shop._add_item_entry(modifier)
     var card: ShopItemCard = shop.items_container.get_child(0)
-    assert_str(card.secondary_button.text).is_equal("Sell (+2)")
+    var analyzer: ItemPriceAnalyzer = auto_free(ItemPriceAnalyzer.new())
+    var sell := analyzer.get_sell_price(modifier)
+    assert_str(card.secondary_button.text).is_equal("Sell (+%d)" % sell)
     card.secondary_button.pressed.emit()
 
-    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(2.0)
+    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(float(sell))
 
     character.free()
     shop.free()
@@ -401,10 +405,12 @@ func test_shop_disables_buy_when_money_is_short() -> void:
     shop.character = character
     character.get_node("Stats").set_base_stat("money", 0)
 
-    # Weapons cost 5, so with 0 money the card must be unbuyable.
-    shop._add_shop_item_entry(load("res://src/Resources/weapons/Pistol.tres"))
+    # With 0 money any priced weapon must be unbuyable.
+    var weapon: BaseWeapon = load("res://src/Resources/weapons/Pistol.tres")
+    var analyzer: ItemPriceAnalyzer = auto_free(ItemPriceAnalyzer.new())
+    shop._add_shop_item_entry(weapon)
     var card: ShopItemCard = shop.items_container.get_child(0)
-    assert_int(card.price).is_equal(5)
+    assert_int(card.price).is_equal(analyzer.get_price(weapon))
     assert_bool(card.primary_button.disabled).is_true()
 
     # A disabled card must not spend money when pressed anyway.
@@ -413,7 +419,8 @@ func test_shop_disables_buy_when_money_is_short() -> void:
 
     # With the weapon's price plus a stat item's price in hand, the stat item is
     # affordable and buying it leaves exactly the weapon's price.
-    var stat_price := int(GameConfig.section("economy").get("type_prices", {}).get("stat", 1))
+    var economy := GameConfig.section("economy")
+    var stat_price := roundi(float(economy.get("min_item_price", 0)) * float(economy.get("type_price_multipliers", {}).get("stat", 1.0)))
     character.get_node("Stats").set_base_stat("money", card.price + stat_price)
     shop._add_shop_item_entry(load(PLUS_DAMAGE_ITEM))
     var cheap: ShopItemCard = shop.items_container.get_child(1)
@@ -437,35 +444,26 @@ func test_selling_pickup_refreshes_other_cards_affordability() -> void:
     shop.character = character
     character.get_node("Stats").set_base_stat("money", 0)
 
-    # A 5-cost weapon the player cannot afford yet.
-    shop._add_shop_item_entry(load("res://src/Resources/weapons/Pistol.tres"))
+    # A weapon the player cannot afford yet.
+    var weapon: BaseWeapon = load("res://src/Resources/weapons/Pistol.tres")
+    var knockback: Item = load("res://src/Resources/items/Knockback.tres")
+    var analyzer: ItemPriceAnalyzer = auto_free(ItemPriceAnalyzer.new())
+    var weapon_price := analyzer.get_price(weapon)
+    var sell := analyzer.get_sell_price(knockback)
+    shop._add_shop_item_entry(weapon)
     var weapon_card: ShopItemCard = shop.items_container.get_child(0)
     assert_bool(weapon_card.primary_button.disabled).is_true()
 
-    # Selling a pickup worth 2 still leaves the 5-cost weapon unaffordable.
-    shop._add_item_entry(load("res://src/Resources/items/Knockback.tres"))
-    var first_pickup: ShopItemCard = shop.items_container.get_child(1)
-    first_pickup.secondary_button.pressed.emit()
-    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(2.0)
-    assert_bool(weapon_card.primary_button.disabled).is_true()
-
-    # Sold cards free on a tween, so look the new pickup up by identity rather
-    # than by index.
-    shop._add_item_entry(load("res://src/Resources/items/Knockback.tres"))
-    for child in shop.items_container.get_children():
-        if child != first_pickup and child is ShopItemCard and not child.has_meta("id"):
-            (child as ShopItemCard).secondary_button.pressed.emit()
-            break
-    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(4.0)
-    assert_bool(weapon_card.primary_button.disabled).is_true()
-
-    # One more sale crosses the 5 coin threshold and re-enables the weapon.
-    shop._add_item_entry(load("res://src/Resources/items/Knockback.tres"))
-    for child in shop.items_container.get_children():
-        if child is ShopItemCard and not child.has_meta("id") and not child.is_queued_for_deletion():
-            (child as ShopItemCard).secondary_button.pressed.emit()
-            break
-    assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(6.0)
+    # Each pickup sale adds to the money; the weapon becomes buyable once the
+    # money reaches its price, and not before.
+    var money := 0.0
+    while money < weapon_price:
+        assert_bool(weapon_card.primary_button.disabled).is_true()
+        shop._add_item_entry(knockback)
+        var pickup: ShopItemCard = shop.items_container.get_child(shop.items_container.get_child_count() - 1)
+        pickup.secondary_button.pressed.emit()
+        money += sell
+        assert_float(character.get_node("Stats").stats.get("money", 0.0)).is_equal(money)
     assert_bool(weapon_card.primary_button.disabled).is_false()
 
     character.free()

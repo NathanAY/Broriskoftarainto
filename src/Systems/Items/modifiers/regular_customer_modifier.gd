@@ -1,5 +1,5 @@
 extends BaseModifier
-## Free rerolls in every shop visit: one per stack, up to `max_free_rerolls`.
+## Free rerolls in every shop visit: one per stack, no cap.
 ## Published as the `free_rerolls` stat, which the shop reads; a free reroll does
 ## not raise the reroll surcharge.
 
@@ -8,7 +8,7 @@ extends BaseModifier
 
 
 func get_tooltip_stats() -> String:
-    return "One free reroll per shop per stack (max %d)" % int(_economy_config().get("max_free_rerolls", 1))
+    return "One free reroll per shop per stack"
 
 
 func attachEventManager(em: Node):
@@ -21,4 +21,4 @@ func _on_stacks_changed() -> void:
 
 
 func _refresh() -> void:
-    _publish_stat_value("free_rerolls", float(mini(_active_stacks(), int(_economy_config().get("max_free_rerolls", 1)))))
+    _publish_stat_value("free_rerolls", float(_active_stacks()))

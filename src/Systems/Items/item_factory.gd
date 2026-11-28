@@ -614,7 +614,12 @@ func _pick_weight(stat_name: String) -> float:
 func _generate_stat_modifiers(chosen_stat, base_value) -> Dictionary:
     var modifier_value = {}
     if base_value == 0:
-        modifier_value["flat"] = float(stat_overrides.get(str(chosen_stat), {}).get("roll", 1.0))
+        var override: Dictionary = stat_overrides.get(str(chosen_stat), {})
+        if override.has("max_roll"):
+            # A range: `min_roll` (or 0) up to `max_roll`.
+            modifier_value["flat"] = rng.randf_range(float(override.get("min_roll", 0.0)), float(override["max_roll"]))
+        else:
+            modifier_value["flat"] = float(override.get("roll", 1.0))
     else:
         modifier_value["flat"] = float("%.2f" % [base_value * rng.randf_range(0.05, 0.1)])
     var min_roll = stat_overrides.get(str(chosen_stat), {}).get("min_roll")

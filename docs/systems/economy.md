@@ -28,7 +28,7 @@ Economy stats
 | `stock_investment` | Pays `floor(stock)` coins, then grows by `stock × stock_growth` up to `stock_investment_cap`. Growth goes to the base stat, so stock that came from an item keeps its growth after the item is sold. Negative stock pays nothing. | payday |
 | `coin_gain` | Kill coins and the boss bounty × `(1 + coin_gain)`, never below 0. | kill, boss death |
 | `interest_rate` | Pays `floor(rate × balance)` on the whole balance held at payday (carried coins and this stage's income alike), at most `interest_cap`. Interest on carried coins alone could not pay an item back, because players spend most of what they carry; the cap is what holds it in its budget. | payday |
-| `shop_discount` | Offer price × `(1 − discount)`, rounded, never below 1. Rerolls are not discounted. Negative is a surcharge. | shop prices |
+| `shop_discount` | Discount power `P` (a sum, shown as a percent). Offer price ÷ `(1 + P)`, rounded, never below 1, so 100% halves it and each extra point buys less. Uncapped. Rerolls are not discounted. Negative is a surcharge. | shop prices |
 | `resale_value` | Added to `sell_ratio` (result clamped to 0-1). | sell prices |
 
 - **Selling cannot be farmed.** A weapon's sell price is a ratio of its *discounted* price and never exceeds it, so a discount plus resale never makes buy-then-sell a profit. A pickup was never bought, so it sells at the ratio of the full price.
@@ -45,7 +45,7 @@ Economy modifiers
 | `MarketRallyModifier` | `economy_scaling_modifier.gd` | +`attack_speed` per point of `stock_investment`, capped. |
 | `InsurancePolicyModifier` | `insurance_policy_modifier.gd` | A lethal hit instead leaves `survive_health` HP and costs a premium that grows per stage. One claim per stack per stage (reset by `on_shop_enter`); nothing happens if the premium cannot be paid. Runs at `Damage.PHASE_ABSORB + 1`, after the energy shield. |
 | `BountyMarkModifier` | `bounty_mark_modifier.gd` | Every `interval` s marks a random enemy with a gold ring; killing it pays a bounty (source `bounty`) scaled by `coin_gain`. |
-| `RegularCustomerModifier` | `regular_customer_modifier.gd` | Publishes `free_rerolls` (one per stack, capped). The shop's first rerolls each visit are free and do not raise the surcharge. |
+| `RegularCustomerModifier` | `regular_customer_modifier.gd` | Publishes `free_rerolls` (one per stack, no cap). The shop's first rerolls each visit are free and do not raise the surcharge. |
 | `FireSaleModifier` | `fire_sale_modifier.gd` | Each sale adds `price × stock_per_coin` to base `stock_investment`. |
 | `TaxCollectorModifier` | `tax_collector_modifier.gd` | `COST`: after payday, lose `tax_rate` of the money held. The third cost modifier in the curse pool. |
 

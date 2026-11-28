@@ -14,6 +14,9 @@ static var _effect_display_cache: Dictionary = {}
 
 ## Plain-text hints explaining what each stat does, shown in the Stats list tooltips.
 ## Multi-line strings render as separate lines inside the tooltip card.
+## Stats stored as a fraction (0.08) but shown as a percent on every row.
+const PERCENT_STATS: Array[String] = ["shop_discount"]
+
 const STAT_HINTS: Dictionary = {
     "health": "Maximum hit points. You die when it reaches 0.",
     "energy_shield": "Shield that absorbs incoming damage before health. Recharges over time.",
@@ -37,7 +40,7 @@ const STAT_HINTS: Dictionary = {
     "stock_investment": "Pays this many coins (rounded down) every time you enter the shop, then grows by a share of itself, so it pays more every stage.",
     "coin_gain": "Extra coins from every kill and boss bounty.\n0.03 = 3 percent more coins.",
     "interest_rate": "When you enter the shop, pays this share of all the money you hold, coins earned this wave included.\nCapped per shop.\n0.1 = 10 percent.",
-    "shop_discount": "Takes this share off every item price in the shop. Rerolls are not discounted.\n0.03 = 3 percent off.",
+    "shop_discount": "Divides every item price in the shop by 1 + this. Rerolls are not discounted.\n100% = half price. Each extra point buys less than the last.",
     "resale_value": "Added to the share of an item's price you get back when you sell it.\n0.05 = 5 percent more.",
     "free_rerolls": "Rerolls you get for free in every shop visit. Free rerolls do not make the next paid reroll more expensive.",
     "credit_limit": "How far your money may go below zero. You can spend into debt up to this amount in the shop.\nDebt grows every time you enter the shop and lowers your damage while you owe money.",
@@ -212,7 +215,8 @@ static func _append_stat_rows(rows: Array, modifiers: Dictionary, force_tone: in
             row.label = humanize_effect_name(str(stat_name))
             if mod_type != "flat":
                 row.label += " %s" % str(mod_type)
-            if mod_type == "percent":
+            # A fraction stat reads as a percent whatever its modifier kind.
+            if mod_type == "percent" or str(stat_name) in PERCENT_STATS:
                 var shown := "%d%%" % round(float(value) * 100.0)
                 row.value = _signed(shown)
                 row.tone = _forced_tone(force_tone, _tone_for_number(float(value)))

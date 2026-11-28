@@ -13,7 +13,7 @@
 			"stock_investment": {"roll": 16.0},
 			"coin_gain": {"roll": 0.22},
 			"interest_rate": {"roll": 0.25},
-			"shop_discount": {"roll": 0.24},
+			"shop_discount": {"min_roll": 0.08, "max_roll": 0.4},
 			"resale_value": {"roll": 0.05}
 		},
 		"modifier_weights": {
@@ -73,7 +73,6 @@
 		"coin_gain_cap": 1.0,
 		"interest_rate_cap": 0.3,
 		"interest_cap": 15,
-		"shop_discount_cap": 0.4,
 		"resale_value_cap": 0.4
 	},
 	"enemy_variety": {"stage_1_max_types": 2, "max_types": 4},
@@ -93,7 +92,6 @@
 		"MarketRallyModifier": {"per_unit": 0.01, "cap": 0.15, "cap_per_extra_stack": 0.05},
 		"InsurancePolicyModifier": {"premium_base": 10, "premium_per_stage": 10, "survive_health": 1},
 		"BountyMarkModifier": {"interval": 10.0, "coins_base": 7, "coins_per_stage": 4, "bonus_per_extra_stack": 0.5},
-		"RegularCustomerModifier": {"max_free_rerolls": 3},
 		"FireSaleModifier": {"stock_per_coin": 0.5, "bonus_per_extra_stack": 0.5},
 		"TaxCollectorModifier": {"tax_rate": 0.1, "tax_rate_per_extra_stack": 0.05},
 		"CreditLineModifier": {"credit_limit": 15, "debt_interest": 0.25, "debt_damage_penalty": 0.2}

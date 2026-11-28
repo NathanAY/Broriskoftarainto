@@ -225,6 +225,13 @@ func test_regular_customer_makes_the_first_reroll_free() -> void:
 	get_tree().paused = false
 
 
+func test_regular_customer_gives_one_free_reroll_per_stack_without_a_cap() -> void:
+	var character := _build_character()
+	var stacks := 5  # past any old ceiling: each stack must still add one free reroll
+	_attach(character, "RegularCustomerModifier", stacks)
+	assert_float(character.stats.get_stat("free_rerolls")).is_equal(float(stacks))
+
+
 func _named(node: Node, node_name: String) -> Node:
 	node.name = node_name
 	return node
@@ -262,6 +269,6 @@ func test_tax_collector_takes_a_share_after_payday() -> void:
 func test_every_economy_modifier_has_a_config_block() -> void:
 	var block: Dictionary = GameConfig.section("economy_modifiers")
 	for scene_name in ["GildedEdgeModifier", "MarketRallyModifier", "InsurancePolicyModifier",
-			"BountyMarkModifier", "RegularCustomerModifier", "FireSaleModifier", "TaxCollectorModifier"]:
+			"BountyMarkModifier", "FireSaleModifier", "TaxCollectorModifier"]:
 		assert_bool(ResourceLoader.exists(DIR + scene_name + ".tscn")).override_failure_message(scene_name).is_true()
 		assert_bool(block.has(scene_name)).override_failure_message(scene_name).is_true()

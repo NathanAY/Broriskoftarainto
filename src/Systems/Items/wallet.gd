@@ -35,7 +35,7 @@ static func coins_for(character: Character, base: float) -> float:
     return base * maxf(0.0, 1.0 + stat(character, "coin_gain"))
 
 
-## Share of an item's price the shop takes off (negative is a surcharge).
+## Discount power: the shop divides item prices by `1 + power` (negative is a surcharge). Uncapped.
 static func discount(character: Character) -> float:
     return stat(character, "shop_discount")
 

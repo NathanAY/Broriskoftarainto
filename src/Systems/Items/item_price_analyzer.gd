@@ -8,7 +8,9 @@ class_name ItemPriceAnalyzer
 
 
 ## `stage` 0 means the stage of the running game. `discount` is the buyer's
-## `shop_discount` (`Wallet.discount()`); a discounted price never drops below 1.
+## `shop_discount` power (`Wallet.discount()`): the price is divided by
+## `1 + discount`, so 1.0 halves it and each extra point buys less. A discounted
+## price never drops below 1.
 func get_price(resource: Resource, stage: int = 0, discount: float = 0.0) -> int:
     var price := float(_type_price(resource))
     if resource is Item:
@@ -16,7 +18,7 @@ func get_price(resource: Resource, stage: int = 0, discount: float = 0.0) -> int
     price = roundi(price * _stage_growth(stage))
     if discount == 0.0:
         return int(price)
-    return maxi(1, roundi(price * (1.0 - discount)))
+    return maxi(1, roundi(price / (1.0 + discount)))
 
 
 ## The price by type alone: `min_item_price` times the type's multiplier. `get_price` scales it by rarity and stage.

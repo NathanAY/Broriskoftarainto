@@ -31,8 +31,13 @@ func _economy(key: String, fallback: Variant) -> float:
 	return float(GameConfig.section("economy").get(key, fallback))
 
 
+## The average amount an item of this stat gives: its `roll`, or the middle of its
+## `min_roll`..`max_roll` range when it rolls one.
 func _roll(stat_name: String) -> float:
-	return float(GameConfig.section("item_generation").get("stat_overrides", {}).get(stat_name, {}).get("roll", 1.0))
+	var override: Dictionary = GameConfig.section("item_generation").get("stat_overrides", {}).get(stat_name, {})
+	if override.has("max_roll"):
+		return (float(override.get("min_roll", 0.0)) + float(override["max_roll"])) / 2.0
+	return float(override.get("roll", 1.0))
 
 
 func _modifier(scene_name: String, key: String) -> float:

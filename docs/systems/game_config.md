@@ -18,6 +18,7 @@ Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 
 `stat_overrides` entries (all optional; the script holds no default for any stat):
 - `roll`: the flat amount a rolled line gives for a stat whose base value is 0 (the economy stats). Default `1`. A stat with a non-zero base rolls 5-10% of it instead.
+- `max_roll`: when set, a base-0 stat rolls a random amount from `min_roll` (or 0) up to `max_roll` instead of `roll`. `shop_discount` uses `8%`..`40%`, so its payback band is checked at the average.
 - `min_roll`: smallest flat amount a rolled line for that stat can give (the roll is raised to it; a loss is negated afterwards).
 - `pick_weight`: relative chance the stat is picked when a stat item or an extra stat line is rolled. Unlisted stats weigh `1`; `0` means never.
 
@@ -70,7 +71,6 @@ Read through `Wallet.config()` by `src/Systems/Items/wallet.gd`, `src/Systems/It
 | `coin_gain_cap` | Highest `coin_gain` that counts. |
 | `interest_rate_cap` | Highest `interest_rate` that counts. |
 | `interest_cap` | Most coins interest can pay in one payday. |
-| `shop_discount_cap` | Highest `shop_discount` that counts. |
 | `resale_value_cap` | Highest `resale_value` that counts; added to `sell_ratio`. |
 
 The per-item amount of each economy stat is its `roll` in `item_generation.stat_overrides`.
@@ -103,7 +103,6 @@ One block per economy modifier, keyed by its scene name in `src/Systems/Items/mo
 | `MarketRallyModifier` | `per_unit` (attack speed per point of stock), `cap`, `cap_per_extra_stack` |
 | `InsurancePolicyModifier` | `premium_base` (coins on stage 1), `premium_per_stage`, `survive_health` (HP left after a saved hit) |
 | `BountyMarkModifier` | `interval` (seconds between marks), `coins_base`, `coins_per_stage`, `bonus_per_extra_stack` |
-| `RegularCustomerModifier` | `max_free_rerolls` |
 | `FireSaleModifier` | `stock_per_coin` (stock per coin of sale price), `bonus_per_extra_stack` |
 | `TaxCollectorModifier` | `tax_rate` (share of money taken), `tax_rate_per_extra_stack` |
 | `CreditLineModifier` | `credit_limit` (coins of debt allowed), `debt_interest` (share a debt grows by each shop), `debt_damage_penalty` (damage lost while in debt) |

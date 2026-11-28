@@ -197,18 +197,34 @@ func test_coin_gain_never_makes_a_kill_cost_money() -> void:
 # --- Discount and resale ------------------------------------------------------
 
 
-func test_discount_lowers_the_price_but_never_below_one() -> void:
+## Hyperbolic: the price is divided by (1 + discount power), so 100% halves it
+## and each extra point of power buys less than the one before.
+func test_discount_divides_the_price_with_diminishing_returns() -> void:
 	var analyzer: ItemPriceAnalyzer = auto_free(ItemPriceAnalyzer.new())
 	var weapon: BaseWeapon = load(WEAPON)
 	var full := analyzer.get_price(weapon, 1)
-	assert_int(analyzer.get_price(weapon, 1, 0.4)).is_equal(maxi(1, roundi(full * 0.6)))
-	assert_int(analyzer.get_price(load(STAT_ITEM), 1, 0.99)).is_equal(1)
+	assert_int(analyzer.get_price(weapon, 1, 1.0)).is_equal(maxi(1, roundi(full / 2.0)))
+	assert_int(analyzer.get_price(weapon, 1, 0.5)).is_equal(maxi(1, roundi(full / 1.5)))
+	var saved_by_first_half := full - analyzer.get_price(weapon, 1, 0.5)
+	var saved_by_second_half := analyzer.get_price(weapon, 1, 0.5) - analyzer.get_price(weapon, 1, 1.0)
+	assert_bool(saved_by_second_half < saved_by_first_half).is_true()
 
 
-func test_shop_discount_is_capped() -> void:
+func test_discount_never_takes_a_price_below_one() -> void:
+	var analyzer: ItemPriceAnalyzer = auto_free(ItemPriceAnalyzer.new())
+	assert_int(analyzer.get_price(load(STAT_ITEM), 1, 1000.0)).is_equal(1)
+
+
+func test_shop_discount_is_not_capped() -> void:
 	var character := _build_character()
 	character.stats.set_base_stat("shop_discount", 5.0)
-	assert_float(Wallet.stat(character, "shop_discount")).is_equal(_economy("shop_discount_cap", 0.4))
+	assert_float(Wallet.discount(character)).is_equal(5.0)
+
+
+## Published as a percent, so the item reads "8%" rather than "0.08".
+func test_shop_discount_row_reads_as_a_percent() -> void:
+	var rows := ItemTooltip.stat_rows({"shop_discount": {"flat": 0.08}})
+	assert_str(rows[0].value).is_equal("+8%")
 
 
 func test_resale_raises_the_sell_ratio_up_to_its_cap() -> void:
@@ -224,11 +240,11 @@ func test_resale_raises_the_sell_ratio_up_to_its_cap() -> void:
 func test_selling_a_discounted_buy_never_profits() -> void:
 	var analyzer: ItemPriceAnalyzer = auto_free(ItemPriceAnalyzer.new())
 	var weapon: BaseWeapon = load(WEAPON)
-	var discount := _economy("shop_discount_cap", 0.4)
 	var ratio := _economy("sell_ratio", 0.5) + _economy("resale_value_cap", 0.4)
-	for stage in [1, 2, 3, 6]:
-		assert_int(analyzer.get_sell_price(weapon, ratio, stage, discount)).is_less_equal(
-			analyzer.get_price(weapon, stage, discount))
+	for discount in [0.0, 0.5, 3.0]:
+		for stage in [1, 2, 3, 6]:
+			assert_int(analyzer.get_sell_price(weapon, ratio, stage, discount)).is_less_equal(
+				analyzer.get_price(weapon, stage, discount))
 
 
 # --- Generation and display ---------------------------------------------------
@@ -253,10 +269,15 @@ func test_economy_stats_never_roll_as_buffs_or_debuffs() -> void:
 func test_zero_base_economy_stat_rolls_its_configured_amount() -> void:
 	var factory: ItemFactory = auto_free(load("res://src/Systems/Items/ItemFactory.tscn").instantiate())
 	add_child(factory)
+	factory.rng.seed = 7
 	var overrides: Dictionary = GameConfig.section("item_generation").get("stat_overrides", {})
 	for stat_name in Wallet.ECONOMY_STATS:
-		var expected := float(overrides.get(stat_name, {}).get("roll", 1.0))
-		assert_float(float(factory._generate_stat_modifiers(stat_name, 0.0)["flat"])).is_equal(expected)
+		var override: Dictionary = overrides.get(stat_name, {})
+		var low := float(override.get("min_roll", override.get("roll", 1.0)))
+		var high := float(override.get("max_roll", override.get("roll", 1.0)))
+		for i in range(20):
+			var rolled := float(factory._generate_stat_modifiers(stat_name, 0.0)["flat"])
+			assert_bool(rolled >= low and rolled <= high).override_failure_message(stat_name).is_true()
 
 
 func test_zero_economy_stats_are_hidden_from_stat_lists() -> void:

@@ -44,7 +44,6 @@ Ordered by how much they break the game.
 ### 1.2 Two smaller ones, not balance
 
 - `src/Systems/Items/modifiers/PercentRegenModifier.tscn` used to reference its script with a capital-`M` `Modifiers/` path against a lowercase folder. It worked on NTFS and would break on export. **Fixed** — the folder is now `modifiers/` throughout the project, so the mismatch is no longer possible.
-- `test/Systems/test_enemy_health_gut.gd:11` asserts `"Enemy health should be 40"` against a `res://test/TestScene.tscn` that no longer exists.
 
 ## 2. Known gaps / TODOs
 

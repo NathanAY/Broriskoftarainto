@@ -153,7 +153,7 @@ The per-system docs live in `docs/systems/` and are indexed, with one-line descr
 - `test/tools/configure_enemy_panel_preview.tscn` — the weapons & items panel pointed at an enemy, for the same reason.
 
 - The shop fixture pins its offers: it builds its own `ItemFactory` (which needs a `Stats` child), seeds `drop_pool` with a fixed `rng.seed`, and calls `load_items([])` to jump from phase 1 (icon tiles) to phase 2 (the card row whose `InfoLabel` carries the tone-coloured stat body). Phase 1 shows icons only, so it cannot show card colours. The offer pool is small and weighted (`_offer_items()`) because `get_item_from_pool_or_generate()` picks *with* replacement, so a big pool would leave the items you care about off the 4-card row. The character menu only renders icon tiles, so card-body checks must go through the shop fixture.
-- `SAMPLE_ITEMS` in the character fixture is the place to add an item you want to see rendered. Neither preview is named `test_*.gd`, so the gdUnit and GUT runners skip them.
+- `SAMPLE_ITEMS` in the character fixture is the place to add an item you want to see rendered. Neither preview is named `test_*.gd`, so the gdUnit runner skips them.
 
 ## Debug menus shipped in `src/`
 The pause menu carries three dev panels, all added as buttons in `pause_menu.gd::_ready` rather than in `PauseMenu.tscn`:

@@ -27,7 +27,7 @@ Economy stats
 |---|---|---|
 | `stock_investment` | Pays `floor(stock)` coins, then grows by `stock × stock_growth` up to `stock_investment_cap`. Growth goes to the base stat, so stock that came from an item keeps its growth after the item is sold. Negative stock pays nothing. | payday |
 | `coin_gain` | Kill coins and the boss bounty × `(1 + coin_gain)`, never below 0. | kill, boss death |
-| `interest_rate` | Pays `floor(rate × carried)`, at most `interest_cap`. `carried` is the balance minus this stage's income, i.e. the money kept from the previous shop, so the rate rewards saving instead of multiplying kills. | payday |
+| `interest_rate` | Pays `floor(rate × balance)` on the whole balance held at payday (carried coins and this stage's income alike), at most `interest_cap`. Interest on carried coins alone could not pay an item back, because players spend most of what they carry; the cap is what holds it in its budget. | payday |
 | `shop_discount` | Offer price × `(1 − discount)`, rounded, never below 1. Rerolls are not discounted. Negative is a surcharge. | shop prices |
 | `resale_value` | Added to `sell_ratio` (result clamped to 0-1). | sell prices |
 

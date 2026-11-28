@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the item-generation knobs in `res://game_config.json`:
+# the item-generation knobs in `res://game_config.json`:
 # per-modifier drop weights, and how often an already generated item is
 # re-offered. The suite sets the knobs on the factory itself, so it pins the
 # mechanic and not whatever numbers the config file holds today.

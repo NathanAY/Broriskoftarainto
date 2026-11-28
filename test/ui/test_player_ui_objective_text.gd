@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the HUD objective line in PlayerUI.
+# the HUD objective line in PlayerUI.
 #
 # The line tells the player what the current phase wants: survive the timer, kill
 # what is left once it runs out, or kill the boss. These tests pin the wording and

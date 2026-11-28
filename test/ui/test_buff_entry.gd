@@ -1,4 +1,4 @@
-# GdUnit TestSuite for `BuffEntry`, the presentation model behind one buff /
+# `BuffEntry`, the presentation model behind one buff /
 # debuff tile. Pure data: every test here runs without a scene tree, which is the
 # reason this class exists separately from the `Control` that draws it.
 class_name BuffEntryTest

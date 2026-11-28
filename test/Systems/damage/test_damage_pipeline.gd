@@ -1,4 +1,4 @@
-# GdUnit TestSuite for `Damage.deal()`, the one entry point every damage source
+# `Damage.deal()`, the one entry point every damage source
 # uses, and the rules it owns: crit, armor, listener phases, and which hits
 # count as a direct hit (`on_hit`).
 class_name DamagePipelineTest

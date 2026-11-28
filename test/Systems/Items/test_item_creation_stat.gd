@@ -1,4 +1,3 @@
-# GdUnit generated TestSuite
 class_name ItemCreationStatTest
 extends GdUnitTestSuite
 

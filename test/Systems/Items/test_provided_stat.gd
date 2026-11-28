@@ -1,4 +1,4 @@
-# GdUnit TestSuite for modifiers owning a stat via `provided_stat`
+# modifiers owning a stat via `provided_stat`
 # (claim/release presence; see docs/plans/dynamic-provided-stats.md).
 class_name ProvidedStatTest
 extends GdUnitTestSuite

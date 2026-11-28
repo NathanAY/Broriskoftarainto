@@ -104,9 +104,9 @@ func test_negative_stock_pays_nothing() -> void:
 # --- Interest -----------------------------------------------------------------
 
 
-## Interest rewards money *carried over* from the last shop, not this stage's
-## kills, so the same rate cannot double as an income multiplier.
-func test_interest_is_paid_on_carried_over_money_only() -> void:
+## Interest is paid on everything held at payday: carried coins and this stage's
+## income alike.
+func test_interest_is_paid_on_the_whole_balance() -> void:
 	var character := _build_character()
 	var rate := 0.1
 	character.stats.set_base_stat("interest_rate", rate)
@@ -115,7 +115,7 @@ func test_interest_is_paid_on_carried_over_money_only() -> void:
 
 	var breakdown := Wallet.payday(character, 1)
 
-	assert_float(breakdown.get("interest", 0.0)).is_equal(float(mini(floori(rate * 30.0), int(_economy("interest_cap", 10)))))
+	assert_float(breakdown.get("interest", 0.0)).is_equal(float(mini(floori(rate * 80.0), int(_economy("interest_cap", 10)))))
 
 
 func test_interest_is_capped_per_payday() -> void:

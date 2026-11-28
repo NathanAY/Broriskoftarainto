@@ -1,4 +1,4 @@
-# GdUnit TestSuite for regen rates being visible in the stat panel.
+# regen rates being visible in the stat panel.
 #
 # The four regen_modifier.gd subclasses (flat / percent regen, flat / percent
 # life drain) kept their amount in an `@export` and applied it from a timer, so

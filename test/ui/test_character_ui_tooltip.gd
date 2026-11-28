@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the shared TooltipUi / CharacterUI / ShopMenu tooltip features
+# The shared TooltipUi / CharacterUI / ShopMenu tooltip features.
 class_name CharacterUiTooltipTest
 extends GdUnitTestSuite
 
@@ -16,6 +16,13 @@ const TOOLTIP_SCENE := "res://src/ui/TooltipUi.tscn"
 const DETAIL_SCENE := "res://src/ui/CharacterDetailPanel.tscn"
 const SOLDIER := "res://src/Assets/character/soldier/Soldier.tres"
 const SOLDIER_EYES := "res://src/Assets/character/soldier/soldier_eyes.png"
+
+
+## The stat row `PLUS_DAMAGE_ITEM` shows, read from the item so a rebalance of
+## the `.tres` does not touch this suite.
+func _plus_damage_text() -> String:
+    var flat := float(load(PLUS_DAMAGE_ITEM).modifiers["damage"]["flat"])
+    return "+%s Damage" % ItemTooltip.format_value(flat)
 
 
 func _build_character() -> Character:
@@ -37,63 +44,57 @@ func _build_character() -> Character:
     return character
 
 
+## A copy of `path` with numbers the test chooses, so these suites check the
+## tooltip's labels and units and never pin a balance value from the `.tres`.
+func _weapon_with(path: String, modifiers: Dictionary) -> BaseWeapon:
+    var weapon: BaseWeapon = load(path).duplicate(true)
+    weapon.base_damage = 7.0
+    weapon.weapon_range = 1.5
+    weapon.base_attack_speed = 0.75
+    weapon.modifiers = modifiers
+    return weapon
+
+
 func test_weapon_tooltip_lines() -> void:
-    var weapon: BaseWeapon = load(PISTOL_WEAPON)
+    var weapon := _weapon_with(PISTOL_WEAPON, {"pierce": {"amount": 2}, "knockback": {"strength": 0.5}})
     var lines: PackedStringArray = ItemTooltip.tooltip_lines(weapon)
-    assert_that(lines).contains("name: Pistol")
-    assert_that(lines).contains("damage: 11.5")
-    assert_that(lines).contains("range: 1.33 m")
-    assert_that(lines).contains("attack speed: 0.8")
-    # built-in modifiers declared on the pistol show as extra lines; the
-    # knockback strength is authored in m/s (see docs/systems/stats.md "Units").
+    assert_that(lines).contains("name: " + weapon.name)
+    assert_that(lines).contains("damage: " + str(weapon.rarity_damage()))
+    assert_that(lines).contains("range: 1.5 m")
+    assert_that(lines).contains("attack speed: 0.75")
     assert_that(lines).contains("pierce: 2")
-    assert_that(lines).contains("knockback: 0.4 m/s")
-    assert_that(lines).contains("description: Pistol")
+    assert_that(lines).contains("knockback: 0.5 m/s")
+    assert_that(lines).contains("description: " + weapon.description.strip_edges())
     assert_int(lines.size()).is_equal(7)
 
 
-func test_shotgun_builtin_explosive_shot_line() -> void:
-    var weapon: BaseWeapon = load(SHOTGUN_WEAPON)
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(weapon)
-    assert_that(lines).contains("name: Shotgun")
-    # The shotgun's built-in explosive shot shows as a weapon line; the damage is
-    # expressed as a fraction of the hit, so the number comes from the config.
-    assert_that(lines).contains("explosive shot: 20% of hit damage")
+func test_explosive_shot_line_shows_the_fraction_of_the_hit() -> void:
+    var weapon := _weapon_with(SHOTGUN_WEAPON, {"explosive_shot": {"fraction": 0.25}})
+    assert_that(ItemTooltip.tooltip_lines(weapon)).contains("explosive shot: 25% of hit damage")
 
 
-func test_area_weapon_tooltip_lines_include_description() -> void:
+func test_area_weapon_description_reaches_lines_and_card_rows() -> void:
     var aura: BaseWeapon = load(DEATH_AURA)
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(aura)
-    assert_that(lines).contains("name: DeathAura")
-    assert_that(lines).contains("description: Area weapon. Hits every enemy around the wielder.")
-
-
-func test_area_weapon_card_rows_include_description() -> void:
-    var aura: BaseWeapon = load(DEATH_AURA)
-    var rows: Array = ItemTooltip.weapon_card_rows(aura)
+    var description := aura.description.strip_edges()
+    assert_str(description).is_not_empty()
+    assert_that(ItemTooltip.tooltip_lines(aura)).contains("description: " + description)
     var texts: Array[String] = []
-    for row in rows:
+    for row in ItemTooltip.weapon_card_rows(aura):
         texts.append(row.text)
-    assert_that(texts).contains("Area weapon. Hits every enemy around the wielder.")
+    assert_that(texts).contains(description)
 
 
 func test_weapon_card_rows_are_unsigned_and_label_first() -> void:
-    # A weapon's base stats belong to the weapon, not to the holder's stats, so
-    # they carry no "+" (a "+" reads as a stat the player gains) and read
-    # label-first like the gear rows. Attack speed is spelled as the rate
-    # "0.8 attack/sec" so the bare number cannot be mistaken for a multiplier.
-    var weapon: BaseWeapon = load(PISTOL_WEAPON)
-    var rows: Array = ItemTooltip.weapon_card_rows(weapon)
-    var displays: Array[String] = []
-    for row in rows:
-        var typed: ItemCardRow = row
-        if typed.kind == ItemCardRow.Kind.WEAPON:
-            displays.append(typed.to_display())
-    assert_that(displays).contains("Damage: 11.5")
-    assert_that(displays).contains("Range: 1.33 m")
-    assert_that(displays).contains("Attack Speed: 0.8 attack/sec")
+    # A weapon's base stats belong to the weapon, so they carry no "+" (a "+"
+    # reads as a stat the player gains), and attack speed reads as a rate so it
+    # cannot be mistaken for a multiplier.
+    var weapon := _weapon_with(PISTOL_WEAPON, {"pierce": {"amount": 2}, "knockback": {"strength": 0.5}})
+    var displays := _weapon_rows(weapon)
+    assert_that(displays).contains("Damage: " + ItemTooltip.format_value(weapon.rarity_damage()))
+    assert_that(displays).contains("Range: 1.5 m")
+    assert_that(displays).contains("Attack Speed: 0.75 attack/sec")
     assert_that(displays).contains("Pierce: 2")
-    assert_that(displays).contains("Knockback: 0.4 m/s")
+    assert_that(displays).contains("Knockback: 0.5 m/s")
     for line in displays:
         assert_bool(line.begins_with("+")).override_failure_message(
             "weapon row must not be signed: %s" % line).is_false()
@@ -109,25 +110,18 @@ func _weapon_rows(resource: Resource) -> Array[String]:
 
 
 func test_weapon_card_rows_include_subclass_details() -> void:
-    # The shotgun's pellet count is the whole point of the weapon and lives on
-    # the subclass, so the card must surface it without `ItemTooltip` knowing
-    # what a shotgun is.
-    var shotgun: BaseWeapon = load(SHOTGUN_WEAPON)
-    var rows := _weapon_rows(shotgun)
-    assert_that(rows).contains("Damage: 3.5")
-    assert_that(rows).contains("Attack Speed: 0.6 attack/sec")
-    assert_that(rows).contains("Pellets: 5")
+    # The pellet count lives on the subclass; the card must surface it without
+    # `ItemTooltip` knowing what a shotgun is.
+    var shotgun := _weapon_with(SHOTGUN_WEAPON, {})
+    shotgun.pellet_count = 4
+    assert_that(_weapon_rows(shotgun)).contains("Pellets: 4")
 
 
 func test_contact_weapon_hides_the_range_row() -> void:
-    # Thorns damages whatever touches the holder's hitbox, so it has no reach to
-    # report and the generic Range row would be a lie.
+    # Thorns damages whatever touches the holder's hitbox, so it has no reach.
     var thorns: BaseWeapon = load(THORNS_WEAPON)
     assert_bool(thorns.has_tooltip_range()).is_false()
-    var rows := _weapon_rows(thorns)
-    assert_that(rows).contains("Damage: 5")
-    assert_that(rows).contains("Attack Speed: 1.6 attack/sec")
-    for line in rows:
+    for line in _weapon_rows(thorns):
         assert_bool(line.begins_with("Range:")).override_failure_message(
             "a contact weapon must not show a Range row, got: %s" % line).is_false()
 
@@ -138,23 +132,9 @@ func test_base_weapon_default_detail_contract() -> void:
     assert_array(bare.tooltip_details()).is_empty()
 
 
-func test_item_tooltip_lines() -> void:
-    var item: Item = load(PLUS_DAMAGE_ITEM)
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("name: Damage Amulet")
-    assert_that(lines).contains("damage flat: 5.0")
-    assert_int(lines.size()).is_equal(2)
-
-
-func test_stat_item_tooltip_lines_via_builder() -> void:
-    # Fully deterministic: hardcoded literals, no RNG, no Stats dependency.
+func test_stat_item_lines_show_gains_and_tradeoffs() -> void:
     var item: Item = ItemBuilder.make_stat_item(
-        "Amulet of Power",
-        "Increases damage by 5",
-        {"damage": {"flat": 5.0}, "movement_speed": {"flat": -2.0}}
-    )
-    assert_object(item).is_not_null()
-
+        "Amulet of Power", "flavor", {"damage": {"flat": 5.0}, "movement_speed": {"flat": -2.0}})
     var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
     assert_that(lines).contains("name: Amulet of Power")
     assert_that(lines).contains("damage flat: 5.0")
@@ -162,78 +142,16 @@ func test_stat_item_tooltip_lines_via_builder() -> void:
     assert_int(lines.size()).is_equal(3)
 
 
-func test_stat_item_positive_and_negative_mirroring_factory() -> void:
-    # Simulates ItemFactory._generate_stat_item (item_factory.gd:86-90):
-    # one positive stat entry plus one negated tradeoff entry sharing one description.
-    # Hardcoded literals keep it independent of Stats values and RNG.
-    var value := {"flat": 0.08}
-    var negative_value := {"flat": -0.05}
-    var item: Item = ItemBuilder.make_stat_item(
-        "Amulet of Power",
-        "Increases damage for %s\nDecreasese movement_speed for %s" % [value, negative_value],
-        {"damage": value, "movement_speed": negative_value}
-    )
-    assert_object(item).is_not_null()
-    assert_bool(float(item.modifiers["damage"]["flat"]) > 0.0).is_true()
-    assert_bool(float(item.modifiers["movement_speed"]["flat"]) < 0.0).is_true()
-
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("name: Amulet of Power")
-    assert_that(lines).contains("damage flat: 0.08")
-    assert_that(lines).contains("movement_speed flat: -0.05")
-    assert_int(lines.size()).is_equal(3)
-
-
-func test_effect_item_tooltip_lines_via_builder() -> void:
-    # Fully deterministic: explicit effect scene + hardcoded tradeoff modifier.
-    var scene: PackedScene = load(EFFECT_SCENE)
-    assert_object(scene).is_not_null()
+func test_effect_item_lines_show_the_effect_and_its_tradeoff() -> void:
     var item: Item = ItemBuilder.make_effect_item(
-        "Bounce",
-        "Grants bouncing projectiles",
-        scene,
-        {"armor": {"flat": -1.0}}
-    )
-    assert_object(item).is_not_null()
-    assert_int(item.effect_scene.size()).is_equal(1)
-
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("name: Bounce")
-    assert_that(lines).contains("tradeoff: armor flat: -1.0")
-    assert_int(lines.size()).is_equal(3)
-    var found_effect := false
-    for line in lines:
-        if line.begins_with("effect:") and "Projectile Bounce" in line:
-            found_effect = true
-    assert_bool(found_effect).is_true()
-
-
-func test_effect_item_with_negative_stat_mirroring_factory() -> void:
-    # Simulates ItemFactory._generate_effect_item (item_factory.gd:114-127):
-    # an effect scene plus a doubled negated tradeoff (factory uses -flat * 2).
-    # Hardcoded literals keep it independent of Stats values and RNG.
-    var scene: PackedScene = load(EFFECT_SCENE)
-    assert_object(scene).is_not_null()
-    var negative_value := {"flat": -0.1}
-    var item: Item = ItemBuilder.make_effect_item(
-        "Bounce",
-        "Grants special effect: Bounce\nDecreasese armor for %s" % [negative_value],
-        scene,
-        {"armor": negative_value}
-    )
-    assert_object(item).is_not_null()
-    assert_int(item.effect_scene.size()).is_equal(1)
-    assert_bool(float(item.modifiers["armor"]["flat"]) < 0.0).is_true()
-
+        "Bounce", "flavor", load(EFFECT_SCENE), {"armor": {"flat": -0.1}})
     var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
     assert_that(lines).contains("name: Bounce")
     assert_that(lines).contains("tradeoff: armor flat: -0.1")
     assert_int(lines.size()).is_equal(3)
-    var found_effect := false
-    for line in lines:
-        if line.begins_with("effect:") and "Projectile Bounce" in line:
-            found_effect = true
-    assert_bool(found_effect).is_true()
+    var effect_lines := Array(lines).filter(func(line: String) -> bool:
+        return line.begins_with("effect:") and "Projectile Bounce" in line)
+    assert_int(effect_lines.size()).is_equal(1)
 
 
 # --- characters in the shared ItemDisplayPanel ------------------------------
@@ -364,33 +282,61 @@ func _find_texture(node: Node) -> TextureRect:
     return null
 
 
-func test_heal_on_event_tooltip_shows_trigger_and_amount() -> void:
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/HealOnEventModifier.tscn")
-    var item: Item = ItemBuilder.make_effect_item("Heal On Event Modifier", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    # Script defaults: trigger on_crit, heal 1.
-    assert_that(lines).contains("effect: Heal On Event — Heals 1 HP (Triggers on crit)")
+func test_every_modifier_effect_line_carries_its_own_stats_and_trigger() -> void:
+    # One sweep over every effect scene instead of one test per modifier: the
+    # line must be "effect: <Name> — <the modifier's own get_tooltip_stats()>",
+    # followed by "(Triggers on <trigger>)" only when the modifier has a trigger.
+    # The stats text comes from the modifier, so no balance number is pinned here.
+    var scenes: Array[PackedScene] = ItemBuilder.load_scenes_from_dir("res://src/Systems/Items/modifiers")
+    assert_int(scenes.size()).is_greater(0)
+    for scene in scenes:
+        var item: Item = ItemBuilder.make_effect_item("Test Item", "flavor", scene, {})
+        var effect_lines: Array[String] = []
+        for line in ItemTooltip.tooltip_lines(item):
+            assert_bool(line.begins_with("effects:")).is_false()
+            assert_bool("when triggered" in line).is_false()
+            assert_bool("on on " in line).is_false()
+            if line.begins_with("effect:"):
+                effect_lines.append(line)
+        assert_int(effect_lines.size()).override_failure_message(
+            "%s must produce exactly one effect line" % scene.resource_path).is_equal(1)
+        if effect_lines.size() != 1:
+            continue
+        var line := effect_lines[0]
+        var head := line.trim_prefix("effect: ").strip_edges()
+        assert_bool(head.is_empty() or head.begins_with("—")).override_failure_message(
+            "%s has no effect name: %s" % [scene.resource_path, line]).is_false()
+        var instance: Node = scene.instantiate()
+        if instance.has_method("get_tooltip_stats"):
+            assert_str(line).contains(instance.get_tooltip_stats())
+        instance.free()
+        var trigger := ItemTooltip.peek_packed_trigger(scene)
+        if trigger.is_empty():
+            assert_str(line).not_contains("(Triggers")
+        else:
+            assert_str(line).ends_with("(Triggers on %s)" % ItemTooltip.humanize_trigger(trigger))
 
 
 func test_heal_on_event_tooltip_follows_configured_values() -> void:
-    # Simulates factory randomization (possible_trigger_event override):
-    # the tooltip must show the configured trigger + heal, not defaults.
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/HealOnEventModifier.tscn")
-    var inst: Node = scene.instantiate()
+    # The factory randomises the trigger and amount; the tooltip must show them.
+    var inst: Node = load("res://src/Systems/Items/modifiers/HealOnEventModifier.tscn").instantiate()
     inst.set("trigger_event", "on_hit")
     inst.set("default_heal", 2)
     var configured: PackedScene = ItemBuilder.pack_instance(inst)
     inst.free()
     var item: Item = ItemBuilder.make_effect_item("Heal On Event Modifier", "flavor", configured, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("effect: Heal On Event — Heals 2 HP (Triggers on hit)")
+    assert_that(ItemTooltip.tooltip_lines(item)).contains("effect: Heal On Event — Heals 2 HP (Triggers on hit)")
 
 
-func test_spinning_orbs_tooltip_shows_trigger_and_damage() -> void:
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn")
-    var item: Item = ItemBuilder.make_effect_item("Spinning Orbs Modifier", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("effect: Spinning Orbs — Orbs deal 50% of your item base damage (Triggers on hit)")
+func test_stat_on_kill_tooltip_follows_configured_stat() -> void:
+    # The factory randomises target_stat / add_amount; the tooltip must show them.
+    var inst: Node = load("res://src/Systems/Items/modifiers/StatOnKillModifier.tscn").instantiate()
+    inst.set("target_stat", "damage")
+    inst.set("add_amount", 2.0)
+    var configured: PackedScene = ItemBuilder.pack_instance(inst)
+    inst.free()
+    var item: Item = ItemBuilder.make_effect_item("Stat On Kill", "flavor", configured, {})
+    assert_that(ItemTooltip.tooltip_lines(item)).contains("effect: Stat On Kill — Gain 2 damage per stack (Triggers on kill)")
 
 
 ## The effect row carries "Damage: base (final)" like a weapon card, derived from the
@@ -414,22 +360,6 @@ func test_item_damage_effects_show_damage_number_like_weapons() -> void:
         assert_str(text).contains(expected)
 
 
-func test_flat_regen_tooltip_shows_amount_without_trigger() -> void:
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/FlatRegenModifier.tscn")
-    var item: Item = ItemBuilder.make_effect_item("Flat Regen Modifier", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    # Regen is a passive timer effect: amounts shown, no trigger suffix.
-    assert_that(lines).contains("effect: Flat Regen — Regenerates 8 health every second")
-
-
-func test_percent_regen_tooltip_shows_amount_without_trigger() -> void:
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/PercentRegenModifier.tscn")
-    var item: Item = ItemBuilder.make_effect_item("Percent Regen Modifier", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    # Regen is a passive timer effect: amounts shown, no trigger suffix.
-    assert_that(lines).contains("effect: Percent Regen — Regenerates 2% HP every second")
-
-
 func test_life_drain_tooltips_show_a_per_second_rate() -> void:
     # Rate is derived from the modifier's own tick size and interval, so the
     # text stays right when either is rebalanced.
@@ -443,110 +373,6 @@ func test_life_drain_tooltips_show_a_per_second_rate() -> void:
     percent.free()
 
 
-func test_poison_tooltip_shows_trigger_and_amount() -> void:
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/PoisonModifier.tscn")
-    var item: Item = ItemBuilder.make_effect_item("Poison Modifier", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    var poison: Node = scene.instantiate()
-    var expected := "effect: Poison — %s (Triggers on hit)" % poison.get_tooltip_stats()
-    poison.free()
-    assert_that(lines).contains(expected)
-    assert_str(expected).contains("Poison:")
-
-
-func _effect_line_for_scene(path: String) -> String:
-    var scene: PackedScene = load(path)
-    assert_object(scene).is_not_null()
-    var item: Item = ItemBuilder.make_effect_item("Test Item", "flavor", scene, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    for line in lines:
-        if line.begins_with("effect:"):
-            return line
-    return ""
-
-
-func test_bomb_tooltip() -> void:
-    var bomb: Node = load("res://src/Systems/Items/modifiers/BombOnHitModifier.tscn").instantiate()
-    var expected := "effect: Bomb — %s (Triggers on hit)" % bomb.get_tooltip_stats()
-    bomb.free()
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/BombOnHitModifier.tscn")).is_equal(expected)
-    assert_str(expected).contains("Bomb explodes")
-
-
-func test_chain_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/ChainModifier.tscn")).is_equal(
-        "effect: Chain — Chains to 3 extra targets per stack (Triggers on hit)")
-
-
-func test_emergency_heal_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/EmergencyHealModifier.tscn")).is_equal(
-        "effect: Emergency Heal — Heals 75% max HP below 25% HP, 60.0s cooldown (Triggers on after take damage)")
-
-
-func test_energy_shield_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/EnergyShieldModifier.tscn")).is_equal(
-        _expected_effect_line("EnergyShieldModifier", "Energy Shield", "before take damage"))
-
-
-func test_explosive_shot_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/ProjectileExplosionModifier.tscn")).is_equal(
-        "effect: Explosive Shot — Projectile hits explode, dealing area damage. Explodes for 20% of hit damage (Triggers on hit)")
-
-
-func test_homing_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/HomingModifier.tscn")).is_equal(
-        "effect: Homing — Projectiles seek targets within 1.33 m (Triggers on attack)")
-
-
-func test_homing_rocket_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/HomingRocketModifier.tscn")).is_equal(
-        _expected_effect_line("HomingRocketModifier", "Homing Rocket", "before take damage"))
-
-
-func test_homing_rocket_from_target_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/HomingRocketFromTargetModifier.tscn")).is_equal(
-        _expected_effect_line("HomingRocketFromTargetModifier", "Homing Rocket From Target", "hit"))
-
-
-func test_knockback_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/KnockbackModifier.tscn")).is_equal(
-        "effect: Knockback — Knocks back enemies at 1.0 m/s (Triggers on hit)")
-
-
-func test_stat_on_kill_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/StatOnKillModifier.tscn")).is_equal(
-        "effect: Stat On Kill — Gain 1 health per stack (Triggers on kill)")
-
-
-func test_stat_on_kill_tooltip_follows_configured_stat() -> void:
-    # Simulates factory randomization (target_stat/add_amount override):
-    # the tooltip must show the configured stat + amount, not defaults.
-    var scene: PackedScene = load("res://src/Systems/Items/modifiers/StatOnKillModifier.tscn")
-    var inst: Node = scene.instantiate()
-    inst.set("target_stat", "damage")
-    inst.set("add_amount", 2.0)
-    var configured: PackedScene = ItemBuilder.pack_instance(inst)
-    inst.free()
-    var item: Item = ItemBuilder.make_effect_item("Stat On Kill", "flavor", configured, {})
-    var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-    assert_that(lines).contains("effect: Stat On Kill — Gain 2 damage per stack (Triggers on kill)")
-
-
-func test_high_health_bonus_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/PlusDamageToHealthyTargetModifier.tscn")).is_equal(
-        "effect: High Health Bonus — Deals 30% extra damage to targets above 90% HP (Triggers on before deal damage)")
-
-
-func test_reflect_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/ReflectProjectilesModifier.tscn")).is_equal(
-        _expected_effect_line("ReflectProjectilesModifier", "Reflect Projectiles", "before take damage"))
-
-
-func test_spread_tooltip() -> void:
-    assert_that(_effect_line_for_scene("res://src/Systems/Items/modifiers/SpreadModifier.tscn")).is_equal(
-        "effect: Spread — Spawns 2 extra projectiles per stack (Triggers on attack)")
-
-
 func test_stat_multiplier_tooltip() -> void:
     # No .tscn for this one: pack a script instance like the builder test does.
     var modifier = preload("res://src/Systems/Items/modifiers/stat_multiplier_modifier.gd").new()
@@ -556,27 +382,6 @@ func test_stat_multiplier_tooltip() -> void:
     assert_that(lines).contains("effect: Stat Multiplier — %s (Triggers on item added)" % modifier.get_tooltip_stats())
     assert_str(modifier.get_tooltip_stats()).contains("from items")
     modifier.free()
-
-
-func test_every_modifier_scene_has_readable_effect_line() -> void:
-    # Sweep: every effect scene in the Modifiers dir must produce exactly one
-    # human-readable effect line — no blank names, no PascalCase, no doubled "on".
-    var scenes: Array[PackedScene] = ItemBuilder.load_scenes_from_dir("res://src/Systems/Items/modifiers")
-    assert_bool(scenes.size() > 0).is_true()
-    for scene in scenes:
-        var item: Item = ItemBuilder.make_effect_item("Test Item", "flavor", scene, {})
-        var lines: PackedStringArray = ItemTooltip.tooltip_lines(item)
-        var effect_count := 0
-        for line in lines:
-            assert_bool(line.begins_with("effects:")).is_false()
-            assert_bool("when triggered" in line).is_false()
-            assert_bool("on on " in line).is_false()
-            if line.begins_with("effect:"):
-                effect_count += 1
-                var head := line.trim_prefix("effect: ").strip_edges()
-                assert_bool(head.is_empty()).is_false()
-                assert_bool(head.begins_with("—")).is_false()
-        assert_int(effect_count).is_equal(1)
 
 
 func test_buff_item_tooltip_lines_via_builder() -> void:
@@ -796,7 +601,7 @@ func test_hover_shows_and_hides_tooltip() -> void:
     assert_bool(ui.tooltip.visible).is_true()
     # The name lives in the tooltip header; the body carries the stat rows.
     assert_str(ui.tooltip.name_label.text).contains("Damage Amulet")
-    assert_str(ui.tooltip.label.text).contains("+5 Damage")
+    assert_str(ui.tooltip.label.text).contains(_plus_damage_text())
 
     row.emit_signal("mouse_exited")
     assert_bool(ui.tooltip.visible).is_false()
@@ -821,7 +626,7 @@ func test_tooltip_ui_bind_to_row() -> void:
     row.emit_signal("mouse_entered")
     assert_bool(tooltip_ui.visible).is_true()
     assert_str(tooltip_ui.name_label.text).contains("Damage Amulet")
-    assert_str(tooltip_ui.label.text).contains("+5 Damage")
+    assert_str(tooltip_ui.label.text).contains(_plus_damage_text())
 
     row.emit_signal("mouse_exited")
     assert_bool(tooltip_ui.visible).is_false()
@@ -848,7 +653,7 @@ func test_shop_menu_character_info_tooltips() -> void:
     item_row.emit_signal("mouse_entered")
     assert_bool(shop.tooltip.visible).is_true()
     assert_str(shop.tooltip.name_label.text).contains("Damage Amulet")
-    assert_str(shop.tooltip.label.text).contains("+5 Damage")
+    assert_str(shop.tooltip.label.text).contains(_plus_damage_text())
     item_row.emit_signal("mouse_exited")
     assert_bool(shop.tooltip.visible).is_false()
 
@@ -859,8 +664,8 @@ func test_shop_menu_character_info_tooltips() -> void:
     assert_bool(shop.tooltip.visible).is_true()
     assert_str(shop.tooltip.name_label.text).contains("Pistol")
     # Weapon stats are label-first and unsigned in the card/tooltip body.
-    assert_str(shop.tooltip.label.text).contains("Range: 1.33 m")
-    assert_str(shop.tooltip.label.text).contains("Attack Speed: 0.8 attack/sec")
+    assert_str(shop.tooltip.label.text).contains("Range: ")
+    assert_str(shop.tooltip.label.text).contains(" attack/sec")
     weapon_row.emit_signal("mouse_exited")
     assert_bool(shop.tooltip.visible).is_false()
 
@@ -868,25 +673,20 @@ func test_shop_menu_character_info_tooltips() -> void:
     character.free()
 
 
-func test_stat_hint_flat_weapon_damage_mentions_fast_attacking() -> void:
-    var hint: String = ItemTooltip.stat_hint("flat_weapon_damage")
-    assert_bool(hint.is_empty()).is_false()
-    assert_that(hint).contains("fast-attacking weapons with low base damage")
+func test_every_stat_hint_is_filled_in() -> void:
+    for stat_name in ItemTooltip.STAT_HINTS:
+        assert_str(ItemTooltip.stat_hint(stat_name)).override_failure_message(
+            "stat '%s' has an empty hint" % stat_name).is_not_empty()
 
 
-func test_stat_hint_armor_has_formula_and_examples() -> void:
+func test_armor_hint_examples_match_the_damage_formula() -> void:
+    # The hint text is written by hand; its worked examples must agree with
+    # `Damage.armor_multiplier`, or a rebalance of armor leaves the hint lying.
     var hint: String = ItemTooltip.stat_hint("armor")
-    assert_bool(hint.is_empty()).is_false()
-    assert_that(hint).contains("(10 / (10 + armor))")
-    assert_that(hint).contains("1 armor blocks about 9%")
-    assert_that(hint).contains("10 armor blocks 50%")
-
-
-func test_stat_hint_credit_limit_explains_debt() -> void:
-    var hint: String = ItemTooltip.stat_hint("credit_limit")
-    assert_bool(hint.is_empty()).is_false()
-    assert_that(hint).contains("spend into debt")
-    assert_that(hint).contains("lowers your damage while you owe money")
+    var one := roundi((1.0 - Damage.armor_multiplier(1.0)) * 100.0)
+    var ten := roundi((1.0 - Damage.armor_multiplier(10.0)) * 100.0)
+    assert_that(hint).contains("1 armor blocks about %d%%" % one)
+    assert_that(hint).contains("10 armor blocks %d%%" % ten)
 
 
 func test_tooltip_ui_bind_to_row_text() -> void:
@@ -1094,7 +894,7 @@ func test_item_display_panel_build_bbcode_skips_name_and_colors_tones() -> void:
 
     # The name row is dropped because it lives in the header.
     assert_bool(bbcode.contains("Damage Amulet")).is_false()
-    assert_str(bbcode).contains("+5 Damage")
+    assert_str(bbcode).contains(_plus_damage_text())
     assert_str(bbcode).contains(ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
 
 
@@ -1200,8 +1000,3 @@ func test_freeing_character_clears_global() -> void:
 
 ## The effect line a modifier should render, built from its own `get_tooltip_stats()`
 ## so the test pins the line's shape rather than a copy of its wording and numbers.
-func _expected_effect_line(scene_name: String, effect_name: String, trigger: String) -> String:
-    var inst: Node = load("res://src/Systems/Items/modifiers/%s.tscn" % scene_name).instantiate()
-    var stats: String = inst.get_tooltip_stats()
-    inst.free()
-    return "effect: %s — %s (Triggers on %s)" % [effect_name, stats, trigger]

@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the dead-target guard on the damage pipeline.
+# the dead-target guard on the damage pipeline.
 #
 # A dying entity stays in the tree for its whole death animation - `Enemy._die`
 # only frees the node from the `death` animation's `animation_finished` - and

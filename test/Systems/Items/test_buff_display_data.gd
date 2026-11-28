@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the display data a buff / debuff carries for the UI.
+# the display data a buff / debuff carries for the UI.
 # Pure data plumbing: identity, the read-only stack / remaining-time accessors,
 # and the `DebuffSource` -> `Debuff` back-reference the tile grid groups on.
 class_name BuffDisplayDataTest

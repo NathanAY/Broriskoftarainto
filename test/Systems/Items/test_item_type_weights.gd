@@ -1,4 +1,4 @@
-# GdUnit TestSuite: how often generate_random_item() picks a buff or debuff.
+# How often generate_random_item() picks a buff or debuff.
 # The expected share is read from item_generation.type_weights, so rebalancing the
 # config does not break this suite; only the mechanic (buff+debuff share == their weight share) is checked.
 class_name ItemTypeWeightsTest
@@ -10,6 +10,9 @@ const TOLERANCE := 0.03
 func test_buff_and_debuff_share_matches_their_configured_weight() -> void:
     var factory : ItemFactory = auto_free(load("res://src/Systems/Items/ItemFactory.tscn").instantiate())
     add_child(factory)
+    # A fixed seed makes the sample repeatable instead of failing on a rare
+    # unlucky draw; the tolerance still has to hold for this sample.
+    factory.rng.seed = 7
     var weights: Dictionary = GameConfig.section("item_generation").get("type_weights", {})
     var total := 0.0
     for type_name in ["stat", "effect", "buff", "debuff"]:

@@ -1,4 +1,4 @@
-# GdUnit TestSuite for armor being ONE plain stat.
+# armor being ONE plain stat.
 #
 # Armor used to need an ArmorModifier item effect to do anything. It is now an
 # ordinary stat like crit: the damage pipeline reads it (`Damage.apply_armor`),

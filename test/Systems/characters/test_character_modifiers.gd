@@ -1,4 +1,4 @@
-# GdUnit TestSuite for CharacterData.modifiers - the single, universal way a
+# CharacterData.modifiers - the single, universal way a
 # character declares the behaviors that make it different from the default
 # Stats. Plain numbers, armor included, live in `base_stats`.
 #

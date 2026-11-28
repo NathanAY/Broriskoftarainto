@@ -1,4 +1,4 @@
-# GdUnit TestSuite for generated item rarity (`ItemFactory.roll_rarity` /
+# generated item rarity (`ItemFactory.roll_rarity` /
 # `apply_rarity`). Every expectation is derived from `Item.rarity_value`, so the
 # suite pins the mechanic and not the numbers in `game_config.json`.
 class_name ItemRarityTest

@@ -1,4 +1,4 @@
-# GdUnit TestSuite for shop selling weapons (10% chance per offer).
+# shop selling weapons (10% chance per offer).
 class_name ShopWeaponsTest
 extends GdUnitTestSuite
 

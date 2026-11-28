@@ -1,4 +1,3 @@
-# GdUnit generated TestSuite
 class_name BuffInCombatTest
 extends GdUnitTestSuite
 
@@ -10,17 +9,17 @@ func test_add_buff_item_to_character_in_combat() -> void:
 
     var character: Character = test_scene.get_node("Character")
     
-    var buff_item: Item = _create_buff_item("attack_speed", 2.5)
+    var amount := 2.5
+    var buff_item: Item = _create_buff_item("attack_speed", amount)
     character.item_holder.add_item(buff_item)
     
     var initial_attack_speed: float  = character.stats.get_stat("attack_speed")
-    assert_float(initial_attack_speed).is_equal(1.0)
-    
     @warning_ignore("redundant_await")
     await runner.simulate_frames(int(60 * 2.2))
 
     var next_attack_speed: float  = character.stats.get_stat("attack_speed")
-    assert_float(next_attack_speed).is_greater(3.0)
+    # At least one stack of the on-hit buff is active.
+    assert_float(next_attack_speed).is_greater_equal(initial_attack_speed + amount - 0.001)
     test_scene.free()
 
 

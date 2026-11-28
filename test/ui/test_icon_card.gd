@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the shared IconCard tile: the compact icon + name card the
+# the shared IconCard tile: the compact icon + name card the
 # character select grid and the character menu's Items grid are both built from.
 class_name IconCardTest
 extends GdUnitTestSuite

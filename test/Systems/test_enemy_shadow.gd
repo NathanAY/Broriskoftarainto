@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the ground shadow under every roster enemy. The shadow is a
+# the ground shadow under every roster enemy. The shadow is a
 # child of the rig `Node2D/Sprite2D`, the node the idle and move animations scale,
 # so it grows with the body. The roster fit scale sits on the `Node2D` container
 # above it, so the shadow follows the fitted size too.

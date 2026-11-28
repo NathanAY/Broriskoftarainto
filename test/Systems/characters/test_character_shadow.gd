@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the ground shadow under the Character. The shadow is a child
+# the ground shadow under the Character. The shadow is a child
 # of the rig `Node2D/Sprite2D`, the node the idle and move animations scale, so it
 # grows and shrinks with the body. `show_behind_parent` keeps it under the body.
 class_name CharacterShadowTest

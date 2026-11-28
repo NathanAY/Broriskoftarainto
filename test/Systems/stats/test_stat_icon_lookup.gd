@@ -1,4 +1,4 @@
-# GdUnit TestSuite for which art `Stats.get_stat_icon()` picks.
+# which art `Stats.get_stat_icon()` picks.
 #
 # `get_stat_icon()` is the single funnel every stat row, item card and buff tile
 # draws through, and it used to know about one folder. The stats that only exist

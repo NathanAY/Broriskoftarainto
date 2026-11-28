@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the character menu's Modifiers tab (ModifierSummary + CharacterUI)
+# the character menu's Modifiers tab (ModifierSummary + CharacterUI)
 class_name ModifiersTabTest
 extends GdUnitTestSuite
 

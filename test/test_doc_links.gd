@@ -1,4 +1,4 @@
-# GdUnit TestSuite that keeps the documentation mechanically honest.
+# Keeps the documentation mechanically honest.
 #
 # Docs drift silently: a script gets renamed, the prose keeps describing the old
 # path, and an agent following the docs reads a fiction and edits the wrong file.

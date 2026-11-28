@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the shared BaseModifier stack contract and holder plumbing.
+# the shared BaseModifier stack contract and holder plumbing.
 class_name BaseModifierTest
 extends GdUnitTestSuite
 

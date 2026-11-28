@@ -60,7 +60,7 @@ for ($i = 0; $i -lt $Shards; $i++) {
     $env:APPDATA = Join-Path $PWD ".godot\gdunit_shards\$n"
     New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
     $suiteArgs = ($groups[$i].Suites | ForEach-Object { "-a ""$_""" }) -join ' '
-    $cmd = """$godot"" --path . $speedArgs -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd -rd reports/shard$n -rc 1 $suiteArgs < nul > ""$log"" 2>&1"
+    $cmd = """$godot"" --path . $speedArgs -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd -c -rd reports/shard$n -rc 1 $suiteArgs < nul > ""$log"" 2>&1"
     # Outer quotes: cmd /c strips the first and last quote of a line that holds
     # more than two, which would otherwise eat the exe path's opening quote.
     $p = Start-Process -FilePath 'cmd.exe' -ArgumentList "/c ""$cmd""" -NoNewWindow -PassThru

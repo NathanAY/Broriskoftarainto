@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the `projectile_pierce` stat path.
+# the `projectile_pierce` stat path.
 #
 # A/B on the stat alone: both cases equip a Pistol with its built-in `pierce`
 # and `knockback` stripped, because `projectile_weapon.shoot_projectile` builds

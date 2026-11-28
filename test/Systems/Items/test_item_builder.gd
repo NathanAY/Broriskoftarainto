@@ -1,4 +1,3 @@
-# GdUnit generated TestSuite
 class_name ItemBuilderTest
 extends GdUnitTestSuite
 

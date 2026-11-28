@@ -1,6 +1,5 @@
 # Main rules if changing project
-- After new feature implementation: 1. Create a test 2. Read failures 3. Fix the test/code 4. Run test again
-- Task -> Read relevant code -> Read testing rules/docs -> Write test -> RUN TEST -> Read error -> Fix -> RUN TEST again -> Done
+- Task -> read the relevant code -> read **Writing tests** below -> write or extend a test that fails without the change -> RUN it -> read the failure -> fix -> RUN again -> done. A pure data change (a `.tres` or `game_config.json` number) needs no new test.
 - If you have questions or options for some implementation than ask about it.
 
 # No hardcoded tunables
@@ -36,66 +35,71 @@
 
 # Testing
 
-## Setup and run test
-- Example how to run GDUnit4 all tests: `.\run_tests_gdunit.bat`
-- Example how to run GDUnit4 specific tests: `.\run_tests_gdunit_custom.bat test_item_creation_stat.gd`
-- `.\run_tests_gdunit.bat` with no argument runs the full suite in parallel (3 Godot processes, ~36s; `$env:TEST_SHARDS` changes the count). Its suite order differs from a single process, which is what catches state leaking between suites.
-- `.\run_tests_gdunit.bat --serial` runs the full suite in one process (~79s): one plain `.gdunit.log` whose `LOG:` lines point straight at the failure, so use it to debug.
-- All runners use a fixed frame step (`--fixed-fps 60`), so a frame or timer wait costs no real time. `docs/systems/testing_speed.md` says why it is 60 and lists the cross-suite leaks a test must avoid (tree-owned tweens, the `SoundManager` player pool, the shared random generator).
+## Running tests
+Run every command from the repository root (`F:\programs\Godot projects\BRT\Broriskoftarainto`): `--path .`, `.gdunit.log` and the `test\` lookup all resolve against the current directory.
+- `.\run_tests_gdunit.bat`: the full suite on 3 Godot processes (~36s; `$env:TEST_SHARDS` changes the count). Its suite order differs from a single process, which is what catches state leaking between suites, so run it before committing.
+- `.\run_tests_gdunit.bat --serial`: the full suite in one process (~79s). One plain `.gdunit.log` whose `LOG:` lines point straight at the failure, so use it to debug.
+- `.\run_tests_gdunit_custom.bat <name>`: one suite or folder, fuzzy-matched case-insensitively against paths under `test/` (`.gd`, folders and slash direction optional): `pierce_stat`, `Systems/Items/test_pierce_stat.gd` and `Systems\Items` all work, and a partial word runs every suite it matches.
+- All runners use a fixed frame step (`--fixed-fps 60`), so a frame or timer wait costs no real time. `docs/systems/testing_speed.md` says why it is 60.
+- All runners pass `-c`, which turns off gdUnit's fail-fast. Its command-line default skips the rest of a suite after the first failing test, so a second failure in the same suite stayed hidden until the first was fixed. Keep the flag.
+- **Agents: use the PowerShell tool, not Bash** (Bash wrapping `powershell -Command` hung). PowerShell runs `.bat` files directly: `.\run_tests_gdunit_custom.bat <name> | Select-String "FAILED|ALL TESTS"; "EXIT=$LASTEXITCODE"`.
 
-### `run_tests_gdunit_custom.bat` uses fuzzy test lookup
-The argument is matched case-insensitively against test suite paths under `test/`; `.gd`, folders and slashes/backslashes are optional, so all of these run the same suite:
-- `.\run_tests_gdunit_custom.bat Systems/Items/test_pierce_stat.gd`
-- `.\run_tests_gdunit_custom.bat pierce_stat`
-- `.\run_tests_gdunit_custom.bat Systems\Items` (directory -> all suites inside)
+### Exit codes and the stall watchdog
+`$LASTEXITCODE`: 0 pass, 101 pass with orphan warnings, 124 timeout, 125 stall, otherwise Godot's code.
+- **125 = stall.** A script error inside a test drops Godot into its `debug>` prompt, which re-breaks forever because stdin is closed. The runners kill the process as soon as the log tail is one block repeated three times, so it shows up within seconds.
+- On 125 the **first** `Debugger Break, Reason:` line in the log is the real error, and the `*Frame 0 - res://...` line under it is the test line to fix. It is nearly always a read on a node freed mid-test (`'previously freed'`); `WeaponTestSupport.health_left()` reads one safely.
 
-Other behavior:
-- Partial words match several suites at once (e.g. `modifier` -> 7 suites, all run).
-- Only `test_*.gd` files are fuzzy-matched, so shared helper scripts are not run as suites.
+## Writing tests
+A test earns its place by failing when behaviour breaks and staying green through a rebalance.
 
-## Running tests from PowerShell
-Call the batch file directly — PowerShell runs `.bat` files through `cmd.exe` on its own, and no wrapper is needed:
-- `.\run_tests_gdunit_custom.bat pistol`
-- **Agents: use the PowerShell tool, not Bash.** Wrapping it as `powershell -Command "..."` from the Bash tool hung with no output and had to be killed. In the PowerShell tool run `.\run_tests_gdunit_custom.bat <name> | Select-String "FAILED|ALL TESTS"; "EXIT=$LASTEXITCODE"`; a suite takes about 3 seconds.
-- `$LASTEXITCODE` carries the runner's exit code (0 pass, 101 pass-with-orphan-warnings, 124 timeout, 125 stall, or the Godot exit code).
-- Run it from the repository root (`F:\programs\Godot projects\BRT\Broriskoftarainto`). `--path .`, `.gdunit.log` and the `test\` target lookup are all resolved against the current directory, so from anywhere else the runner finds no suites and writes its log to the wrong place.
+**When to add one**
+- A behaviour change gets a test that fails without the change: write it, run it, read the failure, fix, run again. A pure data change (a `.tres` or `game_config.json` number) gets none.
+- Extend an existing suite before creating a file. When several tests would differ only in their input, write one test that loops over the inputs, not one file each.
+- When a new test covers an old one, delete the old one in the same change.
 
-## Runner exit codes and the stall watchdog
-All three GdUnit4 wrappers (`run_tests_gdunit.bat`, `run_tests_gdunit_custom.bat`, `run_tests_gdunit_custom_headless.bat`) share the same guard:
-- **124** = the run hit `TIMEOUT_BASE` + `TIMEOUT_PER_EXTRA` per extra suite.
-- **125** = **stall**, and this fires much earlier. A script error inside a test makes Godot drop into its `debug>` REPL, and because stdin is redirected from `nul` the break aborts and then *re-breaks forever*, appending the same block of lines to `.gdunit.log` at full speed until the wall-clock timeout. So while the process is alive the wrapper polls the log every 500 ms and kills the tree as soon as the tail is one block of lines repeated three times in a row — seen on two consecutive polls with the file growing in between, so a one-off coincidence cannot trip it. Expect 125 within a few seconds of the hang.
-- On 125 the log tail is the repeating block; the **first** `Debugger Break, Reason:` line is the real error, and the `*Frame 0 - res://...` line under it is the test line to fix. Nearly always it is a read on a node that was freed mid-test (`'previously freed'`), which `WeaponTestSupport.health_left()` avoids — see `src/Systems/Items/modifiers/` suites.
+**What to assert**
+- Behaviour, not existence. A test whose only assertion is `is_not_null()`, or that checks a constant equals the same literal, is not a test.
+- **Never pin a balance number.** `base_damage`, `base_attack_speed`, `weapon_range`, poison numbers, item budgets and `game_config.json` values are data, edited on every balance pass. That includes numbers inside expected UI strings ("Chains to 3 extra targets"). Instead:
+  - Let the test own its inputs: duplicate the resource and set the values the assertion uses (`_weapon_with()` in `test/ui/test_character_ui_tooltip.gd`), or build the item with `ItemBuilder`.
+  - Or derive the expectation from the value under test: `assert_float(timer.wait_time).is_equal_approx(1.0 / (weapon.base_attack_speed * holder_speed))`, plus a proportionality check (double the rate, expect half the wait) so a hardcoded plausible value still fails.
+  - Counts, ordering and structure (`weapons.size() == 1`, "both enemies were hit in one tick") are mechanics; assert those as literals. If a number really is invariant, say why in a comment.
+- A target must not be killable by a lucky roll: use `WeaponTestSupport.give_enemy_health()`.
 
+**Tests must pass in any order** (the parallel runner reorders them)
+- Leave global state as you found it: `Engine.time_scale`, `get_tree().paused`, autoload fields. A tree-owned tween outlives its test, so a suite that kills the final boss kills the tree's tweens in `after_test`.
+- `SoundManager.play()` only queues while one of its players is free, and players free up in real audio time: call `SoundTestSupport.release_all_players()` before asserting on the queue.
+- Crits, spread and more use the shared `randf()`, whose state depends on every suite before. A test that samples randomness seeds its own generator (`factory.rng.seed`).
+
+**Layout and names**
+- Shared helpers live in `test/support/` and are never named `test_*.gd` (the runners treat that prefix as a suite). After adding a `class_name`, open the editor or run `godot --headless --path . --import`, or the runner reports the name as undeclared.
+- Name a test after the behaviour it pins (`test_sacrifice_trades_items_for_the_reward_and_raises_the_cost`), not after a number or the scene. No leftover `# GdUnit generated TestSuite` header.
+- Comments say *why* the test is written this way. Bug history belongs in the commit message, and a comment that restates data ("0.66 m = 198 px") goes stale like a pinned assertion.
+
+**gdUnit specifics**
+- `await runner.simulate_frames(...)` is required, even though Godot flags it with a `redundant_await` warning: gdUnit declares the method as a plain abstract function, but the implementation awaits each frame. Keep the `await` and put `@warning_ignore("redundant_await")` above it, which is gdUnit's documented advice. Removing the `await` makes the test assert before a single frame ran.
+- Never name a test local `before` or `after`: those are `GdUnitTestSuite` methods. Use `count_before`, `rect_before`.
 
 ## Keep `.gdunit.log` clean
-Both runners overwrite `.gdunit.log` at the repo root, so it is the complete warning list for the last run. **A green run can still be noisy** — read the log after any run that touched a script, and check the totals rather than only the lines you expected. One hand-written `.tscn` with a missing `uid` once accounted for 58 of the log's 108 warnings, because Godot re-warns on *every* load of that resource.
+Each run overwrites `.gdunit.log` (the parallel runner joins its shards' logs into it), so it is the complete warning list for the last run. **A green run can still be noisy**: read the log after any run that touched a script. One hand-written `.tscn` with a missing `uid` once produced 58 of 108 warnings, because Godot re-warns on every load.
 
-### Baseline: 7 warnings, 22 errors — all of them expected
-Re-measured 2026-10-12 against a clean `main`; if you change this list, re-measure it the same way (`git stash`, full run, count) rather than editing the numbers to match a run of your own.
-- **All 22 errors are negative tests**: 16 `[EventContracts]` violations, 6 `CharacterUI` / `BuffUI` "no character assigned" guards, and `Debug scenario index out of range`. They assert that validation *rejects* bad input. Not yours.
-- **6 of the warnings are guard paths** too: `ShopMenu: No item_factory assigned!`, `SandboxMenu: no enemies node or character`, `Stats node not found under holder`, and three `BaseModifier.attach:` messages.
-- The 7th warning is `ObjectDB instances leaked at exit`.
+Expected on a clean `main` (the counts vary with suite order, so only the kinds are listed):
+- **Errors from negative tests**, which assert that validation rejects bad input: `[EventContracts]` violations, `CharacterUI` / `BuffUI` "No character assigned", `Debug scenario index out of range`.
+- **Warnings from guard paths**: `ShopMenu: No item_factory assigned!`, `SandboxMenu: no enemies node or character`, `Stats node not found under holder`, `BaseModifier.attach:` messages, `DebugScenarioSetup:` messages, `Not enough items to sacrifice!`, and `SaveManager: ... is not a valid save` from the save suite.
+- **Shutdown noise**: `ObjectDB instances leaked at exit`, RID leaks, and `RenderingServer::get_singleton()` is null.
 
-Anything in the log that is not on that list was introduced by your change.
+Anything else in the log was introduced by a change and should be fixed.
 
-### Traps that have actually bitten this repo
-- **A bare `int` assigned to an enum-typed property.** `ItemCardRow.tone` is typed `Tone`, so a helper declared `-> int` warns at *every* call site. Type the helper's return as the enum instead of casting at each assignment; where an `int` sentinel is unavoidable, narrow it once in a helper — see `_forced_tone()` in `src/ui/item_tooltip.gd`.
-- **Parameters and locals that shadow an inherited or class member.** Rename the parameter, do not suppress: `cover_fit()` and `required_art_width()` take `slack_margin` rather than `margin`, `sway_offset()` takes `amplitude` rather than `travel`, `make_texture_icon()` takes `plate_size` rather than `size`.
-- **Never pin a balance number in an assertion.** `base_damage`, `base_attack_speed`, `weapon_range`, `damage_multiplier`, poison `chance` / `duration` / `tick_interval` / `max_stacks`, item budgets — these are `.tres` **data**, and rebalancing them is a normal, frequent edit. An `assert_float(aura.base_attack_speed).is_equal(0.5)` goes red on every balance pass, and the fix is always to weaken the suite, so the assertion rots into a stale copy of the `.tres`. Assert the **mechanic** instead, deriving the expectation from the values under test:
-  - Rate: `assert_float(equipped.timer.wait_time).is_equal_approx(1.0 / (equipped.base_attack_speed * holder_speed))` — and assert the *proportionality* too (double the rate, expect half the wait), so a timer hardcoded to a plausible cadence still fails.
-  - Damage: assert health dropped and that it scales with `weapon.current_damage` — never against a literal.
-  - Range: compare the weapon's own accessor to the selector's radius, both read live (e.g. `_aura_range_px()`), not to a meter figure.
-  - Counts, ordering and structural facts (`weapons.size() == 1`, "both enemies were hit in one tick", "the burst is centred on the sprite") **are** mechanics; keep asserting those as literals.
-  If a number really is invariant, say why in the test's doc comment — otherwise it is a balance value wearing a test's clothes.
-- **Never name a test local `before` or `after`.** Those are `GdUnitTestSuite` assertion methods; a local of that name shadows them and reads as though it still refers to the hook. Use `count_before`, `rect_before`, `tiles_before`.
-- **A name redeclared in a nested block.** Reusing the enclosing block's name is the "declared below in the parent block" warning. Give the inner one its own name (`hovered`).
-- **Unused locals, and private class vars written from elsewhere.** Delete unused locals. If a member is written from another class, a leading underscore is a lie and GDScript reports it unused — `BaseWeapon.bound_effect_nodes` is filled and cleared by `weapon_builtin_effects.gd`, so it carries no underscore.
-- **Integer division and narrowing.** Write `int(x / 2.0)` when the truncation is the intent, and never pass a float expression to an `int` parameter — `simulate_frames(60 * 2.5)` warns and wants `simulate_frames(150)`.
-- **Assigning `size` on a `Control` whose opposite anchors are unequal.** Godot overrides it after `_ready()` and warns. Use `set_deferred("size", ...)`, which is also the path a real window resize takes.
-- **A `.tscn` or `.tres` hand-written rather than saved from the editor.** A missing `uid="..."` attribute makes the invalid-UID warning repeat on every load. Re-save the file from the editor rather than pasting the UID in by hand.
-- **`await` on something that is not a coroutine.** gdUnit4 helpers such as `runner.simulate_frames()` return immediately, so the `await` is redundant.
-- **Do not reach for a child or the parent through `@onready`.** `@onready` waits for `_ready`, so the field reads as `null` for as long as the node is detached, and a plain initializer is no better: a scene's root runs its member initializers *before* its children are attached. Use a getter, which runs on access — `get_parent()` and `get_node_or_null()` are both valid the moment the node is parented, tree or no tree. `Character`'s five refs and both holders' `hold_owner` / `stats` / `event_manager` are getters for this reason; see `src/Scripts/character.gd`. It also means a detached character can be equipped into with no wiring, which is what `test/Systems/weapon/test_weapon_equip_detached_character.gd` pins. Do not "optimise" these back into a cached field.
+## GDScript warning traps (tests and game code alike)
+- **A bare `int` assigned to an enum-typed property.** `ItemCardRow.tone` is typed `Tone`, so a helper declared `-> int` warns at every call site. Type the helper's return as the enum; where an `int` sentinel is unavoidable, narrow it once in a helper, see `_forced_tone()` in `src/ui/item_tooltip.gd`.
+- **Parameters and locals that shadow an inherited or class member.** Rename the parameter, do not suppress: `cover_fit()` takes `slack_margin` rather than `margin`, `make_texture_icon()` takes `plate_size` rather than `size`.
+- **A name redeclared in a nested block** ("declared below in the parent block"). Give the inner one its own name.
+- **Unused locals, and private class vars written from elsewhere.** Delete unused locals. A member written from another class carries no leading underscore (`BaseWeapon.bound_effect_nodes`), or GDScript reports it unused.
+- **Integer division and narrowing.** Write `int(x / 2.0)` when truncation is the intent, and never pass a float expression to an `int` parameter: `simulate_frames(150)`, not `simulate_frames(60 * 2.5)`.
+- **Assigning `size` on a `Control` whose opposite anchors are unequal.** Godot overrides it after `_ready()` and warns. Use `set_deferred("size", ...)`.
+- **A `.tscn` or `.tres` written by hand.** A missing `uid="..."` repeats the invalid-UID warning on every load. Re-save the file from the editor.
+- **Do not reach for a child or the parent through `@onready`.** It reads `null` while the node is detached, and a plain initializer runs before a scene's children are attached. Use a getter (`get_parent()`, `get_node_or_null()` are valid the moment the node is parented). `Character`'s refs and both holders' `hold_owner` / `stats` / `event_manager` are getters for this reason, and `test/Systems/weapon/test_weapon_equip_detached_character.gd` pins it. Do not turn them back into cached fields.
 
+`@warning_ignore("...")` is a last resort and each use wants a comment saying why (the `redundant_await` above is the documented exception). It is never the fix for a shadowed name or a mistyped enum.
 `@warning_ignore("...")` is a last resort and each use wants a comment saying why. It is never the fix for a shadowed name or a mistyped enum.
 
 ## Visual checks (rendering a scene to a PNG)

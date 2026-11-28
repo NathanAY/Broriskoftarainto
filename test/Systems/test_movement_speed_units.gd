@@ -1,4 +1,4 @@
-# GdUnit TestSuite for movement_speed unit conversion (m/s <-> px/s).
+# movement_speed unit conversion (m/s <-> px/s).
 class_name MovementSpeedUnitsTest
 extends GdUnitTestSuite
 

@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the buff / debuff grid: two centred rows of icon tiles,
+# the buff / debuff grid: two centred rows of icon tiles,
 # one per live effect, with all detail hover-only.
 #
 # Covers both the behaviours the text prototype got wrong (debuff tiles surviving

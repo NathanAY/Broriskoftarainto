@@ -1,4 +1,4 @@
-# GdUnit TestSuite for per-character starting weapons (CharacterData.starting_weapons).
+# per-character starting weapons (CharacterData.starting_weapons).
 class_name CharacterStartingWeaponsTest
 extends GdUnitTestSuite
 

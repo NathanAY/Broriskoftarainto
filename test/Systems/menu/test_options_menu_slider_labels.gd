@@ -1,4 +1,3 @@
-# GdUnit generated TestSuite
 class_name OptionsMenuSliderLabelsTest
 extends GdUnitTestSuite
 

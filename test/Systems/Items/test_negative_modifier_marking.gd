@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the harmful-modifier marking contract: a modifier declares
+# the harmful-modifier marking contract: a modifier declares
 # itself a COST through `BaseModifier.effect_kind`, and the item card renders that
 # effect line red instead of the default heading gold.
 class_name NegativeModifierMarkingTest

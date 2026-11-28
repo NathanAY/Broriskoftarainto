@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the split flat / percent regen modifiers sharing the
+# the split flat / percent regen modifiers sharing the
 # regen_modifier.gd base (timer + tick + stack scaling).
 class_name RegenModifierTest
 extends GdUnitTestSuite

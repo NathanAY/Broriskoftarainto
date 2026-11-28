@@ -1,4 +1,4 @@
-# GdUnit TestSuite guarding the offerable pool itself.
+# Guards the offerable pool itself.
 #
 # `ItemFactory._ready` loads every `.tscn` in `src/Systems/Items/modifiers` by
 # directory scan, so ANY scene dropped in that folder becomes something the shop

@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the layered character rig: `CharacterData.body` / `eyes` /
+# the layered character rig: `CharacterData.body` / `eyes` /
 # `mouth` composed by `CharacterSprites`. A character is a blank body plus face
 # overlays authored on the same canvas, so parts are reusable across characters.
 # The baked `<id>_icon.png` is no longer drawn anywhere.

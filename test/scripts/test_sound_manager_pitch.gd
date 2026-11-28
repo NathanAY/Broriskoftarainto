@@ -1,4 +1,4 @@
-# GdUnit TestSuite for SoundManager pitch handling and the MenuButton sound effects
+# SoundManager pitch handling and the MenuButton sound effects
 class_name SoundManagerPitchTest
 extends GdUnitTestSuite
 

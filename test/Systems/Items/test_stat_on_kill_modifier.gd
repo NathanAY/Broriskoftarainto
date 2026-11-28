@@ -1,4 +1,4 @@
-# GdUnit TestSuite for StatOnKillModifier (replaces LifeOnKillModifier)
+# StatOnKillModifier (replaces LifeOnKillModifier)
 class_name StatOnKillModifierTest
 extends GdUnitTestSuite
 

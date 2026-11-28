@@ -1,4 +1,4 @@
-# GdUnit TestSuite for ItemFactory's positive / negative halves.
+# ItemFactory's positive / negative halves.
 #
 # Every generated item is a gift and a curse. The curse used to be *only* a
 # negated stat; now it can also be a real harmful modifier (a life drain),

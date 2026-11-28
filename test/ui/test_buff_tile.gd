@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the buff / debuff tile: a fixed 32x32 icon plate with a
+# the buff / debuff tile: a fixed 32x32 icon plate with a
 # stack badge, a duration arc, and a polarity border, with all detail hover-only.
 class_name BuffTileTest
 extends GdUnitTestSuite

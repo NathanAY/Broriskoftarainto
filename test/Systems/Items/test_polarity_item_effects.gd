@@ -1,4 +1,4 @@
-# GdUnit TestSuite for items that carry both a helpful and a harmful effect.
+# items that carry both a helpful and a harmful effect.
 #
 # `Item.effect_scene` is an Array[PackedScene], so one item can hand the holder a
 # positive and a negative behavior at the same time (a flat regen plus a life

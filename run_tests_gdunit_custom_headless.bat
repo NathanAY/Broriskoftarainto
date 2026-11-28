@@ -56,7 +56,7 @@ REM polls the log and kills the process as soon as the tail of the file is the
 REM same block of lines repeated three times in a row, twice in a row (so a
 REM one-off coincidence cannot trip it). Exit code 125 = stalled loop.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$cmd = '""%GODOT_BIN%"" --headless --path . %GODOT_SPEED_ARGS% -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a ""%TEST_TARGET%"" < nul > ""%LOG_FILE%"" 2>&1';" ^
+  "$cmd = '""%GODOT_BIN%"" --headless --path . %GODOT_SPEED_ARGS% -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd -c --ignoreHeadlessMode -a ""%TEST_TARGET%"" < nul > ""%LOG_FILE%"" 2>&1';" ^
   "$log = '%LOG_FILE%'; $timeoutMs = %TIMEOUT_SECONDS% * 1000;" ^
   "$esc = [char]27;" ^
   "function Get-Tail([int]$max) { try { $raw = @(Get-Content -LiteralPath $log -Tail $max -ErrorAction Stop) } catch { return @() }; $out = @(); foreach ($l in $raw) { $c = ($l -replace ($esc + '\[[0-9;]*[mG]'), '').Trim(); if ($c -ne '') { $out += $c } }; return $out };" ^

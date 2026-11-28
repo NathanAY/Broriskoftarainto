@@ -1,4 +1,4 @@
-# GdUnit TestSuite for a weapon's damage before any stat-change event arrives.
+# a weapon's damage before any stat-change event arrives.
 #
 # BaseWeapon is a Resource, so a member initializer runs while the object is
 # still bare - before Godot writes the `.tres` values into it. `current_damage`

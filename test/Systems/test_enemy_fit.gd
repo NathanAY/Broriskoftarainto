@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the enemy art fit. The fit runs in the editor and again in
+# the enemy art fit. The fit runs in the editor and again in
 # `_ready`, so it must be idempotent, and changing `art_width` must re-fit the art
 # straight away so the editor view matches the game.
 class_name EnemyFitTest

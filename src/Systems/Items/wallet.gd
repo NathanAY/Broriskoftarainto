@@ -47,8 +47,9 @@ static func sell_ratio(character: Character) -> float:
 
 ## Runs once per shop visit, in this order, because each step reads what the
 ## one before wrote:
-## 1. interest on the money carried over from the last shop (this stage's income
-##    excluded, so the rate rewards saving rather than multiplying kills),
+## 1. interest on the whole balance held at payday (carried coins and this
+##    stage's income alike), at most `interest_cap`. Players spend most of what
+##    they carry, so interest on carried coins alone could never pay an item back.
 ## 2. the stock dividend, `floor(stock_investment)`,
 ## 3. stock growth, `stock × stock_growth`, added to the *base* so stock that
 ##    came from items keeps its growth after the item is sold.
@@ -57,11 +58,8 @@ static func payday(character: Character, stage: int) -> Dictionary:
     var economy := config()
     var breakdown := {}
 
-    var income := 0.0
-    for coins in income_for_stage(character, stage).values():
-        income += float(coins)
-    var carried := maxf(0.0, balance(character) - income)
-    var interest := mini(floori(maxf(0.0, stat(character, "interest_rate")) * carried), int(economy.get("interest_cap", 10)))
+    var held := maxf(0.0, balance(character))
+    var interest := mini(floori(maxf(0.0, stat(character, "interest_rate")) * held), int(economy.get("interest_cap", 10)))
     if interest > 0:
         breakdown["interest"] = float(interest)
 

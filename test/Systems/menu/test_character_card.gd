@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the compact CharacterCard and the CharacterSelect detail panel.
+# the compact CharacterCard and the CharacterSelect detail panel.
 class_name CharacterCardTest
 extends GdUnitTestSuite
 

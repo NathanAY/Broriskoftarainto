@@ -93,8 +93,10 @@ func test_interest_rate_item_is_in_band() -> void:
 	character.stats.set_base_stat("interest_rate", _roll("interest_rate"))
 	var returned := 0.0
 	for stage in [2, 3]:
-		character.income_by_stage.clear()
-		character.stats.set_base_stat("money", CARRIED[stage])
+		# Interest is paid on the whole balance: what was carried in plus this
+		# stage's kills and boss bounty.
+		var income: float = KILLS[stage] * _economy("coins_per_kill", 1) + BossSpawner.bounty_for(stage, false)
+		character.stats.set_base_stat("money", CARRIED[stage] + income)
 		returned += float(Wallet.payday(character, stage).get("interest", 0.0)) / _deflator(stage)
 	_assert_band("interest_rate", returned / _price("stat"))
 

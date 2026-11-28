@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the in-game stat lists.
+# the in-game stat lists.
 #
 # A modifier-only stat (the regen rates) is not in `Stats.DEFAULT_STATS`, so a
 # list built from the base stat keys alone would hide it. These tests pin that a

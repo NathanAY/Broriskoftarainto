@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the §5 character power budget: every character's starting
+# the §5 character power budget: every character's starting
 # kit must sit inside the rulebook band relative to the reference character.
 #
 # Reference = Multitasker (docs/systems/balance.md §5). Bands are the design

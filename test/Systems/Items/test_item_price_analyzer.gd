@@ -1,4 +1,4 @@
-# GdUnit TestSuite for ItemPriceAnalyzer shop/sell pricing.
+# ItemPriceAnalyzer shop/sell pricing.
 class_name ItemPriceAnalyzerTest
 extends GdUnitTestSuite
 

@@ -8,23 +8,13 @@ extends RefCounted
 const TEST_SCENE := "res://test/TestScene.tscn"
 const ENEMY_SCENE := "res://src/Systems/enemies/Enemy.tscn"
 
-## Enemies carry no character data, so they run on the default `Stats` health of
-## 10: one strong hit kills one. A dead enemy plays its death animation and then
-## frees its whole node, which leaves the test holding a dangling `Health` -
-## reading it raises a script error, and in a headless GdUnit run that error
-## blocks on the debugger prompt until the run times out. The suites only need a
-## target that outlives the window and shows the damage drop, so they give it
-## this much health and assert on the drop. It is far above any weapon's output
-## over the window on purpose: at 40 a shotgun burst with explosions and lucky
-## crit rolls killed the target, depending on where the shared random generator
-## stood after the suites that ran before (so it failed only in some orders).
+## Health a target is raised to (the default enemy dies to one hit). A dead
+## enemy frees its `Health` node, so the target must outlive the window: this is
+## far above any weapon's output over it, including lucky crit rolls.
 const ENEMY_HEALTH := 1000.0
 
-## Frames to simulate at time factor 5. Weapon cycles are driven by a `Timer`
-## that counts down in unscaled time while `simulate_frames` advances frames, so
-## one cycle spans ~100-125 frames and a projectile needs ~55 more to cross the
-## scene. 240 frames covers a full cycle plus travel for every weapon here, and
-## still leaves each target alive.
+## Frames to simulate at time factor 5: one full weapon cycle plus projectile
+## travel for every weapon.
 const FRAMES := 60 * 4
 
 

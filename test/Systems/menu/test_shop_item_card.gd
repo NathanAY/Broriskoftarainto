@@ -1,4 +1,4 @@
-# GdUnit TestSuite for the prepared ShopItemCard scene.
+# the prepared ShopItemCard scene.
 class_name ShopItemCardTest
 extends GdUnitTestSuite
 

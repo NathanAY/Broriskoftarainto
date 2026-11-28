@@ -63,6 +63,33 @@ func test_buy_weapon_equips_in_weapon_holder() -> void:
     shop.free()
 
 
+func test_gaining_shop_discount_reprices_offers_already_in_the_row() -> void:
+    var shop = load(SHOP_SCENE).instantiate()
+    add_child(shop)
+    var character := _build_character()
+    shop.character = character
+    character.stats.set_base_stat("money", 1000)
+    shop._add_shop_item_entry(load(PISTOL_WEAPON))
+    var card: ShopItemCard = shop.items_container.get_child(0)
+    var full_price: int = card.price
+
+    # What buying a discount item does to the stat; the refresh is what every purchase runs.
+    character.stats.set_base_stat("shop_discount", 1.0)
+    shop._refresh_affordability()
+
+    assert_int(card.price).is_equal(shop.price_analyzer.get_price(card.get_meta("item"), 0, 1.0))
+    assert_int(card.price).is_less(full_price)
+    assert_str(card.primary_button.text).is_equal("Buy (%d)" % card.price)
+
+    # The click must charge the new price, not the one the card was built with.
+    card.primary_button.pressed.emit()
+    assert_float(character.stats.get_stat("money")).is_equal(1000.0 - card.price)
+
+    character.weapon_holder.weapons = []
+    character.free()
+    shop.free()
+
+
 func test_sell_equipped_weapon_refunds_half_price() -> void:
     var shop = load(SHOP_SCENE).instantiate()
     add_child(shop)

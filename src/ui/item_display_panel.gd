@@ -138,10 +138,7 @@ static func make_icon(resource: Resource, icon_size: Vector2 = ItemIconGenerator
 static func make_texture_icon(texture: Texture2D, plate_size: Vector2 = ItemIconGenerator.BASE_SIZE) -> Control:
     var container := Control.new()
     container.custom_minimum_size = plate_size
-    var rect := TextureRect.new()
-    rect.texture = texture
-    rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    var rect := ItemIconGenerator.make_icon_rect(texture)
     rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     container.add_child(rect)
     return container

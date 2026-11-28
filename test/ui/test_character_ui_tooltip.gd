@@ -340,10 +340,10 @@ func test_stat_on_kill_tooltip_follows_configured_stat() -> void:
 
 
 ## The effect row carries "Damage: base (final)" like a weapon card, derived from the
-## holder's item_base_damage and damage stats, never from a literal.
+## holder's item_damage and damage stats, never from a literal.
 func test_item_damage_effects_show_damage_number_like_weapons() -> void:
     var stats: Stats = auto_free(Stats.new())
-    stats.stats["item_base_damage"] = 8.0
+    stats.stats["item_damage"] = 8.0
     stats.stats["damage"] = 1.5
     for path in ["res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn", "res://src/Systems/Items/modifiers/ReflectProjectilesModifier.tscn"]:
         var scene: PackedScene = load(path)

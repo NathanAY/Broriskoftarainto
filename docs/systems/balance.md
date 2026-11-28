@@ -178,9 +178,9 @@ Full design rules and a worked example in Section 5.
 | Stage 2 end | 3.0 – 3.5× | +1 weapon, ~8-10 items |
 | Stage 3 end (choice point) | 4.5 – 6.0× | ~12-14 items |
 
-**Enemy HP grows ×5 across the run** (`enemy_spawner.gd:14`, `10 → 30 → 50`). A build at 5× baseline damage clears stage 3 at the same time-to-kill it started with — that is the intended shape of the curve. If the player cannot reach 4.5×, the item budgets in §2.1 are too low; if they reach 20×, they are too high.
+**Enemy HP is a sawtooth, not a ramp** (`enemy_scaling` in `game_config.json`, `docs/systems/game_config.md`): a grunt has `10 → 12 → 14 → 12` HP over stages 1-4, then the same shape one step higher each cycle. It used to grow ×5 across stages 1-3 (`10 → 30 → 50`), the curve this section's power targets were written against. With HP now ×1.4 at the stage-3 peak, a build at 4.5-6× power kills a stage-3 grunt several times faster than it did at stage 1, so **the power targets above are stale until a balance pass picks new ones** (either lower player power or a steeper pattern).
 
-**Stage 3 is no longer the end of the run.** Past it the player chooses between the final boss and another stage (`docs/systems/stage_manager.md`), so the band above describes the point where the *decision* is offered, not a hard ceiling. Every extra stage continues the same curve: enemy HP `10 + 20 × (stage − 1)` and the boss `10 + 250 × stage`, with no cap. The final boss is scaled `BossSpawner.final_boss_extra_stages` (2) stages past the stage that reached it, so a player who took no extra stages faces roughly the stage-5 boss — above the curve's top row but a smaller jump than clearing a whole extra stage. The weapon ramp stops at `BossSpawner.LOADOUT_STAGE_CAP` (4), so boss *threat* flattens there even though its health and damage keep climbing.
+**Stage 3 is no longer the end of the run.** Past it the player chooses between the final boss and another stage (`docs/systems/stage_manager.md`), so the band above describes the point where the *decision* is offered, not a hard ceiling. Every extra stage continues the same curve: enemy HP `10 × (1 + bonus)` from the sawtooth and the boss `10 + 250 × stage`, with no cap. The final boss is scaled `BossSpawner.final_boss_extra_stages` (2) stages past the stage that reached it, so a player who took no extra stages faces roughly the stage-5 boss — above the curve's top row but a smaller jump than clearing a whole extra stage. The weapon ramp stops at `BossSpawner.LOADOUT_STAGE_CAP` (4), so boss *threat* flattens there even though its health and damage keep climbing.
 
 ---
 
@@ -207,7 +207,7 @@ Every stat gets an explicit **Δ% per price-1 item**, plus a **cap on the total*
 | `projectile_pierce` | **+1** | +2 | Only meaningful for projectile weapons; +1 is a doubling on a piercing one |
 | `projectile_speed_multiplier` | **+3%** | ×2.0 | Mostly uptime; low weight in the candidate pool |
 | `area_size_multiplier` | **+2%** | ×2.0 | Area damage scales ~r², so +2% radius = +4% AoE damage |
-| `item_base_damage` | **+3%** | ×2.0 | Renamed from `base_damage` to say it is *not* weapon damage; only two modifiers read it (§6.3) |
+| `item_damage` | **+3%** | ×2.0 | Renamed from `base_damage` to say it is *not* weapon damage; only two modifiers read it (§6.3) |
 | `attack_range`, `area_radius` | — | — | **Remove from the candidate pool.** No code reads them |
 
 Buff and debuff items use the same table, scaled by the price-2 band: a price-2 buff gives **2× the price-1 amount** and lasts `duration` seconds (default 3.0), with `max_stacks 10` — both defaults on `src/Systems/Items/Buffs/buff.gd`. Budget the *time-averaged* value, not the peak: `amount × min(duration, expected_uptime)`. A buff applies its payload **once per stack**, so the peak it actually reaches is `amount × stacks` — that is why the HUD's buff tile reports the multiplied total (`docs/systems/items.md`), and it is the number to budget against, not `amount`.
@@ -335,13 +335,13 @@ The same `hits_per_second × duration` shape applies to Bomb (`bomb_on_hit_modif
 
 ### 4.6 Validating against the stage curve
 
-**[CURRENT]** enemy HP and DPS, from `enemy_spawner.gd:14-16` and `boss_spawner.gd:13-14`:
+**[CURRENT]** enemy HP and DPS, from `EnemySpawner.health_bonus()` (`enemy_scaling` config) and `boss_spawner.gd:13-14`:
 
 | Stage | Basic enemy HP | Basic enemy contact DPS | Boss HP | Boss weapon DPS |
 |---|---|---|---|---|
 | 1 | 10 | 8 | 260 | 45 |
-| 2 | 30 | 16 | 510 | 110 |
-| 3 | 50 | 24 | 760 | 278 |
+| 2 | 12 | 16 | 510 | 110 |
+| 3 | 14 | 24 | 760 | 278 |
 
 (Basic enemy contact DPS = `5.0 × damage_stat × 1.6`, from the `Thorns` weapon it spawns with — `Enemy.gd` — so it is *per touching enemy*. That weapon is now the `contact_weapon` export's default, so an enemy that clears it does not hurt on touch at all, and the number above is only the basic enemy's. Boss weapon DPS is the summed `WB_raw` of its whole loadout from `boss_spawner.gd`: 2 boss shotguns per stage iteration, plus 2 Pistols from stage 3, plus its own contact weapon, with `damage_stat = 1 + stage`. A pellet weapon's `WB_raw` is `pellet_count × base_damage × base_attack_speed` (§4.2), so a boss shotgun contributes `4 × 3.0 × 0.6 = 7.2`. It assumes **every pellet connects**, which is the boss at best-case uptime — treat it as a ceiling, not a typical value. The pellets are deliberately slow, so real DPS sits well under this.)
 
@@ -372,8 +372,8 @@ A weapon is balanced when, at the stage it is *found* in, its time-to-kill on a 
 | Stage found in | Target TTK on a basic enemy | `WB_solo` needed at baseline |
 |---|---|---|
 | 1 | 1.5 – 3.0 s | 3.5 – 7.0 |
-| 2 | 1.5 – 3.0 s | 10 – 20 |
-| 3 | 1.5 – 3.0 s | 17 – 33 |
+| 2 | 1.5 – 3.0 s | 4 – 8 |
+| 3 | 1.5 – 3.0 s | 5 – 9 |
 
 A T1 weapon (`WB_solo` 7.5-9.0) found at stage 3 is a dead pickup — that is the intent, and the two tables are how you tell the difference between a weapon that is under-budgeted and one that has simply outstaged its tier.
 
@@ -498,10 +498,10 @@ Two notes from the current catalog:
 
 ### 6.3 Modifiers that read the wrong stat
 
-`item_base_damage` is a **standalone stat** defaulting to 5.0 (`stats.gd:33`). It is not the weapon's `base_damage`. Two modifiers derive their damage from it:
+`item_damage` is a **standalone stat** defaulting to 5.0 (`stats.gd:33`). It is not the weapon's `base_damage`. Two modifiers derive their damage from it:
 
 - `spinning_orbs_modifier.gd:68` — 2 orbs × 50% of 5.0 = 5.0 damage, independent of your weapon
-- `reflect_projectiles_modifier.gd:31` — `item_base_damage` stat × multiplier, per incoming hit
+- `reflect_projectiles_modifier.gd:31` — `item_damage` stat × multiplier, per incoming hit
 
 On a Pistol (`WB_raw 4.0`), Spinning Orbs is **+125% WB_raw**. On a rifle with `base_damage 28.0` it is +18%. **Any modifier that derives damage from a stat instead of the weapon's damage context is a balance hazard**, because its value is inversely proportional to your build — it gets *stronger* as your weapon gets worse. Either read the weapon's `current_damage` (as `Chain` does at `chain_modifier.gd:41`, which carries the already-multiplied hit through in `damage_ctx`) or flag the modifier as build-dependent and budget it against the T0 baseline only.
 

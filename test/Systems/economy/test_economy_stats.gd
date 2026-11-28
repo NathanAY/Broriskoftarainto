@@ -52,7 +52,7 @@ func test_payday_pays_stock_then_grows_it() -> void:
 
 	var breakdown := Wallet.payday(character, 1)
 
-	var growth := _economy("stock_growth", 0.1)
+	var growth := _economy("stock_investment_growth", 0.1)
 	assert_float(breakdown.get("dividend", 0.0)).is_equal(20.0)
 	assert_float(Wallet.balance(character)).is_equal(20.0)
 	assert_float(character.stats.get_stat("stock_investment")).is_equal_approx(20.0 * (1.0 + growth), 0.0001)
@@ -68,7 +68,7 @@ func test_stock_from_items_grows_into_the_base() -> void:
 	Wallet.payday(character, 1)
 	character.stats.remove_modifier(item_mod)
 
-	assert_float(character.stats.get_stat("stock_investment")).is_equal_approx(10.0 * _economy("stock_growth", 0.1), 0.0001)
+	assert_float(character.stats.get_stat("stock_investment")).is_equal_approx(10.0 * _economy("stock_investment_growth", 0.1), 0.0001)
 
 
 func test_dividend_pays_whole_coins_and_keeps_the_fraction() -> void:
@@ -81,14 +81,24 @@ func test_dividend_pays_whole_coins_and_keeps_the_fraction() -> void:
 	assert_float(character.stats.get_stat("stock_investment")).is_greater(2.5)
 
 
-func test_stock_stops_growing_at_its_cap() -> void:
+## No ceiling: each payday grows the stock it already has, so two paydays give
+## (1 + growth)^2 of the start, which is the snowball.
+func test_stock_grows_without_a_ceiling_and_compounds() -> void:
 	var character := _build_character()
-	var cap := _economy("stock_investment_cap", 100.0)
-	character.stats.set_base_stat("stock_investment", cap)
+	var growth := _economy("stock_investment_growth", 0.1)
+	var start := 500.0
+	character.stats.set_base_stat("stock_investment", start)
 
 	Wallet.payday(character, 1)
+	Wallet.payday(character, 2)
 
-	assert_float(character.stats.get_stat("stock_investment")).is_equal(cap)
+	assert_float(character.stats.get_stat("stock_investment")).is_equal_approx(start * pow(1.0 + growth, 2), 0.0001)
+
+
+## The shop tooltip states the growth, so the player can judge the item before buying.
+func test_stock_hint_states_the_configured_growth() -> void:
+	var percent := _economy("stock_investment_growth", 0.1) * 100.0
+	assert_str(ItemTooltip.stat_hint("stock_investment")).contains(ItemTooltip._percent_text(percent))
 
 
 func test_negative_stock_pays_nothing() -> void:

@@ -31,13 +31,13 @@ static func px_to_meters(pixels: float) -> float:
 ##   damage alike. 1.0 is no change, 1.7 is 170%.
 ## - `flat_weapon_damage` - flat damage added to a weapon's own
 ##   [member BaseWeapon.base_damage] before multipliers.
-## - `item_base_damage` - damage that belongs to no weapon at all. Only item
+## - `item_damage` - damage that belongs to no weapon at all. Only item
 ##   modifiers read it, which is what distinguishes it from `damage`.
 const DEFAULT_STATS := {
     "health": 10.0,
     "energy_shield": 0.0,
     "damage": 1.0,
-    "item_base_damage": 5.0,
+    "item_damage": 5.0,
     "flat_weapon_damage": 0.0,
     "attack_speed": 1.0,
     "area_radius": 1.0,

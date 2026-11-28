@@ -84,11 +84,8 @@ func _update_stats() -> void:
 
         # Add Icon
         var icon_texture: Texture2D = Stats.get_stat_icon(stat_name)
-        var icon_rect = TextureRect.new()
-        icon_rect.texture = icon_texture
+        var icon_rect := ItemIconGenerator.make_icon_rect(icon_texture)
         icon_rect.custom_minimum_size = Vector2(24, 24)
-        icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         hbox.add_child(icon_rect)
 
         # Add Value Label

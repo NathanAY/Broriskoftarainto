@@ -64,7 +64,7 @@ func _generate_stat_modifiers(_chosen_stat, base_value) -> Dictionary:
 | `flat_weapon_damage` | 0.0 | **1.0 (constant)** | +10% WB on a Fist, +20% on a Shotgun. Unbounded vs weapon tier. |
 | `projectile_pierce` | 0.0 | **1.0 (constant)** | +1 target on a Pistol that already pierces 1 → **+100% WB**. |
 | `attack_range`, `area_radius` | 500.0 / 1.0 | 25-50 / 0.05-0.10 | **Nothing. No code reads either stat.** |
-| `item_base_damage` | 5.0 | 0.25 – 0.5 | Nothing, until you also hold Spinning Orbs or Reflect, then +5-10% (`balance.md` §6.3). |
+| `item_damage` | 5.0 | 0.25 – 0.5 | Nothing, until you also hold Spinning Orbs or Reflect, then +5-10% (`balance.md` §6.3). |
 
 Three structural problems, all fixable without new systems:
 

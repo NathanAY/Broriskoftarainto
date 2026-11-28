@@ -28,10 +28,10 @@ const BOSS_SPRITE := 225.0
 ## per-weapon scale. Matches the pistol's canvas.
 const WEAPON_SPRITE := 80.0
 
-## The canvas a modifier / effect icon is authored on. The UI draws the same art
-## smaller (36 tooltip, 48 item panel, 64 card), so a source at or above this is
-## only ever minified.
-const MODIFIER_ICON := 96.0
+## The canvas a modifier / effect icon is authored on, and a stat icon too. The UI
+## draws the same art smaller (36 tooltip, 48 item panel, 64 card), so a source at
+## or above this is only ever minified.
+const MODIFIER_ICON := 192.0
 
 
 ## Uniform scale that draws `texture` `drawn_size` pixels across.

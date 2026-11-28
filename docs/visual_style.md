@@ -89,9 +89,9 @@ Every generated PNG must satisfy all of these or it will not load, or will rende
 
 | Class | Path and filename | Canvas | Rendered at |
 | --- | --- | --- | --- |
-| Stat icon | `src/Assets/stats/<stat_key>.png` | 96x96 | 24x24 in stat lists, 36-64x36 in item cards |
-| Modifier / effect icon | `src/Assets/modifiers/<modifier_scene_basename>.to_lower()>.png` | 96x96 **source-size** (the file is authored larger at the same proportions; `src/Assets/modifiers/poisonmodifier.png` is 512) | 36x36 tooltip, 48x48 tile, 64x64 card |
-| Modifier-published stat icon | `src/Assets/modifiers/<stat_key>.png` | 96x96 | 24x24 in stat lists, 36-64x36 in item cards |
+| Stat icon | `src/Assets/stats/<stat_key>.png` | 192x192 **source-size** (cut from the icon sheet at its own resolution; the object sits in the middle with a transparent margin) | 24x24 in stat lists, 36-64x36 in item cards |
+| Modifier / effect icon | `src/Assets/modifiers/<modifier_scene_basename>.to_lower()>.png` | 192x192 **source-size** (`src/Assets/modifiers/poisonmodifier.png` is 512) | 36x36 tooltip, 48x48 tile, 64x64 card |
+| Modifier-published stat icon | `src/Assets/modifiers/<stat_key>.png` | 192x192 **source-size** | 24x24 in stat lists, 36-64x36 in item cards |
 | Weapon icon | `src/Assets/weapons/<snake_case>.png` | 80x80 | 64x64 card, and in-world as a Sprite2D |
 | Enemy sprite | `src/Assets/enemies/<snake_case>.png` | 100x100 grunt, 225x225 boss, **source-size** (`src/Assets/enemies/lancer.png` is 512) | in-world at `AssetSizes.ENEMY_SPRITE` / `AssetSizes.BOSS_SPRITE`; ~0.4x half-width is the collision radius |
 | Portal | `src/Assets/portal.png` | 500x500 source | in-world at 144: the `Sprite2D` is scaled 0.192 and the `Area2D` 1.5. It is **not** pre-downscaled — a 96px version read as soft, and this art is always minified ~3.5x (more when the camera zooms out), so its texture imports with mipmaps on. Its transparent hole is the mask for the vortex shader, see `docs/systems/effects.md` |
@@ -150,7 +150,7 @@ The body carries no facial features at all. Identity comes from the overlays, an
 | --- | --- | --- |
 | Enemy sprite | `AssetSizes.ENEMY_SPRITE` | 100px |
 | Boss sprite | `AssetSizes.BOSS_SPRITE` | 225px |
-| Modifier / effect icon | `AssetSizes.MODIFIER_ICON` | its authored canvas (96); the icon composite scales it to the 36-64 plates the UI asks for |
+| Modifier / effect icon | `AssetSizes.MODIFIER_ICON` | its authored canvas (192); the icon composite scales it to the 36-64 plates the UI asks for |
 
 ```
 scale = drawn_size / source_size
@@ -171,7 +171,7 @@ The rules that come with it:
 
 - **A source-size texture needs mipmaps.** Set `mipmaps/generate=true` on the import *and* `texture_filter` to `Linear with Mipmaps` on the node or rect; the default linear filter does not sample mipmaps even when the texture carries them. Without both, a large source downscaled at runtime aliases and shimmers as the camera moves — the camera follows the player and zooms 0.5-2.0, so every source-size texture is minified every frame.
 - **An enemy is fitted in code, and the fit goes on the container.** `Enemy.art_width` says how wide the art is drawn; `Enemy._fit_sprite()` multiplies `AssetSizes.scale_for()` onto the scale of the `Node2D` the sprite lives under, so a 512px Lancer lands on the same 100px canvas as a 100px grunt and the Swarmer's authored 0.55 still applies. It has to be the container and not the sprite: the shared `idle` and `move` animations animate `Sprite2D:scale`, so a fit written on the sprite is replaced on the animation's first frame. When the file is larger than the drawn width the sprite also switches to mipmapped sampling.
-- **A modifier icon is fitted by the composite.** `ItemIconGenerator` puts the texture in a `TextureRect` that fills whatever plate the caller asks for, so the source is minified there; `_make_icon_rect()` switches that rect to mipmapped sampling when the file is larger than the authored canvas.
+- **A stat or modifier icon is fitted by the plate.** Every icon is put in a `TextureRect` from `ItemIconGenerator.make_icon_rect()`, which always samples with mipmaps. Stat rows, the shop, the character menu and every tooltip build their icons through it, so none of them minifies an icon without mipmaps.
 - **Anything derived from the sprite has to read the texture size *and* the scale.** The portal's vortex quad takes both from the sibling `Sprite2D` in `_ready` (`src/Systems/portal_vortex.gd`), so the shader mask cannot drift from the art. A hardcoded 96 there would have been wrong the moment the source changed. The texture-burst shards read the sprite's `global_transform` scale for the same reason: the fit lives on the container, and a shard has to match the drawn creature, not the file.
 - **Pin the relationship, not the number.** `test/Systems/test_portal_vortex.gd` asserts the vortex's drawn rect (`quad.size * vortex.scale`) equals the sprite's (`texture size * sprite.scale`), and measures the hole out of the PNG. Nothing in that suite hardcodes 500 or 144. `test/Systems/test_enemy_variant_loadouts.gd` asserts `Enemy.drawn_width()` is the roster canvas for every enemy, that the Lancer — the one with source-size art — is exactly on it, and that the fit survives `idle`/`move` playing.
 - **Keep `fix_alpha_border` on.** It is what stops the transparent margin bleeding dark into the drawn edge once the source is filtered down.
@@ -258,6 +258,24 @@ muted dusty frontier colours, simple iconic shape with hatching inside it, cente
 filling the frame, readable at 24 pixels. Transparent background, no text, no letters, no
 frame, no border, no drop shadow, square 1:1, isolated single object.
 ```
+
+### Icon sheets (many icons per image)
+
+Used for the stat and modifier icons: one image holds a grid of unrelated objects, and each one is cut out afterwards. Keep the description vague on purpose. The model's variety is what gives the spare objects, so do not name each object. Set the theme only.
+
+```
+2D game item icon sheet, a grid of many different small icons, each one alone in its own cell with plenty of space between them. Bold black ink outline around every object, flat cel shading with one or two tones, saturated colors, a small white highlight, chunky simple shapes, clean sticker-like look. Plain pure white background, consistent scale and line weight across all icons. No text, no letters, no labels, no frames, no gradients, no realistic rendering, no background scene. Theme: {THEME}. Every icon is a different object, be creative and surprising.
+```
+
+Themes to pick from: ocean and deep sea, fire and ice, mechanical and clockwork, mystic and arcane, nature and overgrown, candy and sweets, space and cosmic, medieval and armory, cyber and neon, gold treasure and luck, food and cooking, bones and undead, money and banking, chains and skulls. The sheets already in `docs/plans/images/icons/` came from the money and chain/skull themes and a mixed one.
+
+Workflow:
+
+1. Generate the sheet and remove the background (the sheets in `docs/plans/images/icons/` came out transparent after Photoroom).
+2. Save it as `docs/plans/images/icons/icon_sheet_<n>.png`, next to the others.
+3. Choose the objects you want and add a `CELLS` row for each in `test/tools/extract_item_icons.gd`: sheet, row and column in reading order, and the output path. Set `ROW_COUNTS` for the new sheet. Each row count is the number of rows you can see on the sheet.
+4. Run `godot --headless --path . -s res://test/tools/extract_item_icons.gd`. It prints each row's size, and every row should have the same number of icons. If one row is off, the row count is wrong or two icons have merged.
+5. Set `mipmaps/generate=true` in the `.import` of each new PNG, then reimport.
 
 ### Weapon icon
 
@@ -523,8 +541,8 @@ The icon templates no longer ask for a **cel-shaded highlight**. That phrase ask
 
 ## Known gaps
 
-- Only **7 of 25** modifier scenes have a matching icon — `BombOnHitModifier`, `SpinningOrbsModifier`, `PoisonModifier`, and the four regen/drain scenes. The other 18 all fall back to `_default.png` (the coiled spring).
-- **9 icons in `src/Assets/modifiers/` are orphaned**, because their names do not match any scene basename: `armormode` (a typo for `armormodifier`), `coil_icon`, `dynamite_icon`, `fairy_icon`, `glass_cannon_icon`, `rocket`, `shuriken`, `torch`. Either rename them to the lowercase scene basename or delete them. "Orphaned" means only that `ItemIconGenerator` will not find them; note that a stat-key icon in this folder is deliberately *not* scene-named, so `flat_regen_per_second.png` belongs to the rule above and is not one of these.
+- Every stat and modifier scene the game uses has its own icon. `_default.png` (the coiled spring) only backs a key that has no file at all.
+- **2 icons in `src/Assets/modifiers/` are orphaned**, because their names do not match any scene basename: `armormode` (a typo for `armormodifier`) and `glass_cannon_icon`. Either rename them to the lowercase scene basename or delete them. "Orphaned" means only that `ItemIconGenerator` will not find them; note that a stat-key icon in this folder is deliberately *not* scene-named, so `flat_regen_per_second.png` belongs to the rule above and is not one of these.
 - `Thorns.tres` has no `sprite` at all.
 - `DeathAura.tres` borrows `circular_saw.png`, which suits the aura behaviour but is not a Death Aura icon of its own.
 - **There is no per-character body yet.** Every character names `src/Assets/character/potato.png` in its own `.tres` (`CharacterData.body`), so a generated body only needs to be assigned there — the rig and the UI portrait pick it up with no code change. The generated body sheets are not cut yet.
@@ -538,7 +556,7 @@ The icon templates no longer ask for a **cel-shaded highlight**. That phrase ask
 
 ## Reference art
 
-Generated art from the sessions that settled these prompts is kept under `docs/plans/images/`, with accepted far-layer candidates in `docs/plans/images/far_layer/`. It is reference material for judging a new generation, not shipped art. `docs/plans/` is otherwise a retired tree — see `test/test_doc_links.gd`, which fails if `docs/ai_overview.md` points at it.
+Generated art from the sessions that settled these prompts is kept under `docs/plans/images/`, with accepted far-layer candidates in `docs/plans/images/far_layer/`. It is reference material for judging a new generation, not shipped art. Not everything in it is in use: most objects on the icon sheets in `docs/plans/images/icons/` are spare, and the `CELLS` list in `test/tools/extract_item_icons.gd` names the ones that have been cut. Check the spares for a fit before generating a new icon. `docs/plans/` is otherwise a retired tree — see `test/test_doc_links.gd`, which fails if `docs/ai_overview.md` points at it.
 
 ## Where the values come from
 

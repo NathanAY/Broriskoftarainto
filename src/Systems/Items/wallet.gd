@@ -51,7 +51,7 @@ static func sell_ratio(character: Character) -> float:
 ##    stage's income alike), at most `interest_cap`. Players spend most of what
 ##    they carry, so interest on carried coins alone could never pay an item back.
 ## 2. the stock dividend, `floor(stock_investment)`,
-## 3. stock growth, `stock × stock_growth`, added to the *base* so stock that
+## 3. stock growth, `stock × stock_investment_growth`, with no ceiling, added to the *base* so stock that
 ##    came from items keeps its growth after the item is sold.
 ## Returns the coins paid by source and emits `on_payday`.
 static func payday(character: Character, stage: int) -> Dictionary:
@@ -67,8 +67,7 @@ static func payday(character: Character, stage: int) -> Dictionary:
     var dividend := floori(maxf(0.0, stock))
     if dividend > 0:
         breakdown["dividend"] = float(dividend)
-    var cap := float(economy.get("stock_investment_cap", INF))
-    var growth := clampf(stock * float(economy.get("stock_growth", 0.0)), 0.0, maxf(0.0, cap - stock))
+    var growth := maxf(0.0, stock) * float(economy.get("stock_investment_growth", 0.0))
     if growth > 0.0:
         character.stats.set_base_stat("stock_investment", float(character.stats.stats.get("stock_investment", 0.0)) + growth)
         RunHistory.record(character, "Stock growth", "stock_investment", growth)

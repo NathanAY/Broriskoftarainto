@@ -30,6 +30,11 @@ Stats a modifier PUBLISHES
 - Two stats work this way and are not in `DEFAULT_STATS`: `flat_regen_per_second` (HP/s) and `percent_regen_per_second` (percentage points of max HP per second, the `0-100` convention `critical_chance` uses). They appear in a stat list only while non-zero, and `ItemFactory.LISTENER_ONLY_STATS` keeps generated items from handing one out without the modifier that reads it.
 - Their icons are **not** in `src/Assets/stats/`. `Stats.get_stat_icon()` searches that folder first and falls through to `src/Assets/modifiers/`, where these are named after the stat key — see "Asset classes" in `docs/visual_style.md`. The reason for the second folder is that `get_stat_icon()` is handed only a stat name, so it cannot reach the `flatregenmodifier.png` naming the modifier scenes use.
 
+Icons
+- Every stat has its icon at `src/Assets/stats/<stat_key>.png`, or in `src/Assets/modifiers/` for a modifier-published stat (see above). A stat with no file falls back to `_default.png`.
+- To add an icon for a new stat, follow "Icon sheets" in `docs/visual_style.md`: generate a sheet with its prompt, add a `CELLS` row to `test/tools/extract_item_icons.gd`, run the tool, and enable mipmaps on the import.
+- Spare icons already on the sheets in `docs/plans/images/icons/` may cover the new stat before you generate anything; the tool's `CELLS` list names the ones already cut.
+
 Units
 - **Designer-facing distances are authored in meters; pixels exist only at the boundary.** `Stats.PIXELS_PER_METER` is `300.0`, and `meters_to_px()` / `px_to_meters()` are the only conversions. Prefer the helpers over multiplying by `PIXELS_PER_METER` inline: a call site then reads as meters and the world scale lives in one place. Pixels are for the physics server, a `Vector2` offset and a target selector's search radius - nowhere else.
 - Meter-valued fields today: `movement_speed` (m/s, base `1.0`), `attack_range` (`1.67` m), `BaseWeapon.weapon_range` (`1.33` m on the base resource), a weapon's built-in knockback `strength` (m/s), and the explosion / bounce / homing / orbit radii. Each is converted by its own accessor or handler - `get_movement_speed_px()`, `BaseWeapon.get_range_px()`, `Explosion.get_radius_px()`, `KnockbackController.start_knockback()`, the bounce / homing / orb behavior nodes - so nothing downstream needs the scale.

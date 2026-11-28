@@ -18,7 +18,6 @@ const HOMING_BEHAVIOR := preload("res://src/Systems/weapon/homing_behavior.gd")
 const HOMING_ROCKET := preload("res://src/Systems/Items/modifiers/homing_rocket_modifier.gd")
 const BOUNCE_MODIFIER := preload("res://src/Systems/Items/modifiers/projectile_bounce_modifier.gd")
 const CHAIN_MODIFIER := preload("res://src/Systems/Items/modifiers/chain_modifier.gd")
-const SPINNING_ORBS_PATH := "res://src/Systems/Items/modifiers/spinning_orbs_modifier.gd"
 
 ## No authored distance comes near this many meters, while a value left in
 ## pixels is in the tens or hundreds. Not a balance number: it only separates
@@ -73,7 +72,6 @@ func test_modifier_and_orbit_distances_are_meters() -> void:
 	var chain = CHAIN_MODIFIER.new()
 	var holder := WeaponHolder.new()
 	var orb: SpinningOrb = load(ORB_SCENE).instantiate()
-	var constants: Dictionary = (load(SPINNING_ORBS_PATH) as GDScript).get_script_constant_map()
 	_assert_meters(homing.homing_range, "homing range")
 	_assert_meters(homing_behavior.homing_range, "homing behavior range")
 	_assert_meters(homing_rocket.homing_range, "homing rocket range")
@@ -81,7 +79,7 @@ func test_modifier_and_orbit_distances_are_meters() -> void:
 	_assert_meters(chain.bounce_range, "chain range")
 	_assert_meters(holder.weapon_orbit_radius, "weapon orbit radius")
 	_assert_meters(orb.orbit_radius, "orb orbit radius")
-	_assert_meters(float(constants["ORBIT_RADIUS"]), "spinning orbs ORBIT_RADIUS")
+	_assert_meters(float(GameConfig.section("spinning_orbs")["orbit_radius"]), "spinning orbs orbit_radius")
 	for node in [homing, homing_behavior, homing_rocket, bounce, chain, holder, orb]:
 		node.free()
 
@@ -143,13 +141,12 @@ func test_orbiting_orb_places_itself_with_a_meter_radius() -> void:
 	add_child(center)
 	orb.orbit_center = center
 	orb.orbit_radius = 0.3
-	orb.orbit_speed = 0.0
-	orb.angle_offset = 0.0
+	orb.orbit_angle = 0.0
 	add_child(orb)
 
 	orb._process(0.016)
 
-	# orbit_speed 0 freezes the angle at the 0 offset.
+	# The orb sits exactly at the angle it was given: 0 degrees is straight right.
 	assert_float(orb.global_position.x).is_equal_approx(center.global_position.x + Stats.meters_to_px(0.3), 0.001)
 	assert_float(orb.global_position.y).is_equal_approx(center.global_position.y, 0.001)
 	center.free()

@@ -329,8 +329,10 @@ func _add_shop_item_entry(offer: Resource, existing_id: String = ""):
     card.set_price(price)
     _apply_buyable(card)
     card.primary_button.pressed.connect(func():
-        if _has_room_for(offer) and Wallet.spend(character, price, "buy"):
-            character.event_manager.emit_event("on_purchase", {"resource": offer, "price": price})
+        # Read at click time: a discount bought since the card was built reprices it.
+        var buy_price: int = card.price
+        if _has_room_for(offer) and Wallet.spend(character, buy_price, "buy"):
+            character.event_manager.emit_event("on_purchase", {"resource": offer, "price": buy_price})
             if offer is BaseWeapon:
                 var weapon_holder: WeaponHolder = character.get_node_or_null("WeaponHolder")
                 if weapon_holder:
@@ -374,6 +376,7 @@ func _refresh_affordability() -> void:
             continue
         var card := child as ShopItemCard
         if card:
+            card.set_price(price_analyzer.get_price(card.get_meta("item"), 0, Wallet.discount(character)))
             card.set_money(money)
             _apply_buyable(card)
 
@@ -433,11 +436,8 @@ func _update_stats() -> void:
 
         # Add Icon
         var icon_texture: Texture2D = Stats.get_stat_icon(stat_name)
-        var icon_rect = TextureRect.new()
-        icon_rect.texture = icon_texture
+        var icon_rect := ItemIconGenerator.make_icon_rect(icon_texture)
         icon_rect.custom_minimum_size = Vector2(24, 24)
-        icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         hbox.add_child(icon_rect)
 
         # Add Value Label

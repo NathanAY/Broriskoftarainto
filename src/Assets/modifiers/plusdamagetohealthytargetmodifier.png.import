@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blr76khcrsxby"
-path="res://.godot/imported/torch.png-6346cc2c71687a3a3f8693c01cb4390f.ctex"
+uid="uid://bddtcsb506e7l"
+path="res://.godot/imported/plusdamagetohealthytargetmodifier.png-d6552bb540b5ad9ffad2cf299866978f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/torch.png"
-dest_files=["res://.godot/imported/torch.png-6346cc2c71687a3a3f8693c01cb4390f.ctex"]
+source_file="res://src/Assets/modifiers/plusdamagetohealthytargetmodifier.png"
+dest_files=["res://.godot/imported/plusdamagetohealthytargetmodifier.png-d6552bb540b5ad9ffad2cf299866978f.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

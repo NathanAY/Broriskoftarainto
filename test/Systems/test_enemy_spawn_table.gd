@@ -145,9 +145,6 @@ func test_an_elite_row_scales_the_enemy_from_its_unlock_stage() -> void:
     var spawner: EnemySpawner = ctx["spawner"]
     var enemies: Node = ctx["enemies"]
     spawner.use_group_spawning = false
-    # Isolate the elite multiplier: the stage scaling would otherwise add health
-    # on its own and hide which mechanism did it.
-    spawner.health_growth_per_stage = 0.0
     spawner.damage_growth_per_stage = 0.0
     var entry := _entry(ENEMY_SCENE)
     entry.elite_min_stage = 3
@@ -176,7 +173,6 @@ func test_a_row_below_its_elite_stage_is_not_elite() -> void:
     var spawner: EnemySpawner = ctx["spawner"]
     var enemies: Node = ctx["enemies"]
     spawner.use_group_spawning = false
-    spawner.health_growth_per_stage = 0.0
     var entry := _entry(ENEMY_SCENE)
     entry.elite_min_stage = 3
     spawner.spawn_table = [entry]
@@ -219,7 +215,6 @@ func test_a_special_enemy_health_comes_from_the_config() -> void:
     var spawner: EnemySpawner = ctx["spawner"]
     var enemies: Node = ctx["enemies"]
     spawner.use_group_spawning = false
-    spawner.health_growth_per_stage = 0.0
     spawner.spawn_table = [_entry(LANCER_SCENE)]
 
     spawner.spawn_enemy()
@@ -227,6 +222,70 @@ func test_a_special_enemy_health_comes_from_the_config() -> void:
     var spawned := enemies.get_child(0) as Enemy
     assert_float(spawned.stats.get_stat("health")).is_equal_approx(
         float(_rarity(LANCER_SCENE)["base_health"]), 0.0001)
+
+
+## The test owns the pattern: it swaps the config block for its own numbers and
+## puts the original back, so a balance pass on `enemy_scaling` breaks nothing.
+func _with_scaling(pattern: Array, step: float) -> Dictionary:
+    var block := GameConfig.section("enemy_scaling")
+    var saved := block.duplicate(true)
+    block["health_bonus_pattern"] = pattern
+    block["health_bonus_cycle_step"] = step
+    return saved
+
+
+func _restore_scaling(saved: Dictionary) -> void:
+    var block := GameConfig.section("enemy_scaling")
+    block.clear()
+    block.merge(saved)
+
+
+func test_health_bonus_repeats_the_pattern_and_rises_each_cycle() -> void:
+    var spawner: EnemySpawner = _build_tree()["spawner"]
+    var saved := _with_scaling([0.0, 0.5, 1.0, 0.5], 0.25)
+
+    # Hard and easy stages alternate inside a cycle, and the next cycle repeats
+    # the shape on a higher base.
+    var expected := [0.0, 0.5, 1.0, 0.5, 0.25, 0.75, 1.25, 0.75, 0.5]
+    for i in expected.size():
+        assert_float(spawner.health_bonus(i + 1)).override_failure_message(
+            "stage %d health bonus left the sawtooth" % (i + 1)
+        ).is_equal_approx(expected[i], 0.0001)
+
+    _restore_scaling(saved)
+
+
+func test_stage_scaling_multiplies_health_by_the_stage_bonus() -> void:
+    var ctx := _build_tree()
+    var spawner: EnemySpawner = ctx["spawner"]
+    var enemies: Node = ctx["enemies"]
+    spawner.use_group_spawning = false
+    spawner.spawn_table = [_entry(LANCER_SCENE)]
+    var saved := _with_scaling([0.0, 0.5], 0.0)
+
+    spawner.current_stage = 1
+    spawner.spawn_enemy()
+    spawner.current_stage = 2
+    spawner.spawn_enemy()
+    var base := enemies.get_child(0) as Enemy
+    var scaled := enemies.get_child(1) as Enemy
+
+    # A percentage of the enemy's own health, not a flat amount: the ratio is the
+    # bonus whatever health the row carries.
+    assert_float(scaled.stats.get_stat("health")).is_equal_approx(
+        base.stats.get_stat("health") * 1.5, 0.0001)
+
+    _restore_scaling(saved)
+
+
+## A missing block keeps the old behaviour of "no scaling" instead of crashing.
+func test_health_bonus_is_zero_without_a_config_block() -> void:
+    var spawner: EnemySpawner = _build_tree()["spawner"]
+    var saved := _with_scaling([], 0.5)
+
+    assert_float(spawner.health_bonus(4)).is_equal(0.0)
+
+    _restore_scaling(saved)
 
 
 ## A stage fields at most `enemy_variety` distinct types: the stage-1 cap on stage 1,

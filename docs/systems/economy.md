@@ -25,7 +25,7 @@ Economy stats
 
 | Stat | Effect | Read at |
 |---|---|---|
-| `stock_investment` | Pays `floor(stock)` coins, then grows by `stock × stock_growth` up to `stock_investment_cap`. Growth goes to the base stat, so stock that came from an item keeps its growth after the item is sold. Negative stock pays nothing. | payday |
+| `stock_investment` | Pays `floor(stock)` coins, then grows by `stock × stock_investment_growth`, with no ceiling, so it snowballs. Growth goes to the base stat, so stock that came from an item keeps its growth after the item is sold. Negative stock pays nothing. | payday |
 | `coin_gain` | Kill coins and the boss bounty × `(1 + coin_gain)`, never below 0. | kill, boss death |
 | `interest_rate` | Pays `floor(rate × balance)` on the whole balance held at payday (carried coins and this stage's income alike), at most `interest_cap`. Interest on carried coins alone could not pay an item back, because players spend most of what they carry; the cap is what holds it in its budget. | payday |
 | `shop_discount` | Discount power `P` (a sum, shown as a percent). Offer price ÷ `(1 + P)`, rounded, never below 1, so 100% halves it and each extra point buys less. Uncapped. Rerolls are not discounted. Negative is a surcharge. | shop prices |
@@ -76,8 +76,7 @@ Dependencies
 - `GameConfig`, the character's `Stats` and `EventManager` (a character built for a test needs both children).
 
 Known limitations / TODOs
-- The economy stats have no icons yet and show the default stat icon.
 - Baseline income was measured once (stages 1-3: 50 / 80 / 77 coins, spent 42 / 55 / 93), and the per-item amounts are derived from it (see the plan). They have not been playtested.
-- The economy modifiers have no icons yet (they use `src/Assets/modifiers/_default.png`) and no hand-authored item `.tres`; they reach the player only through generated items.
+- The economy modifiers have no hand-authored item `.tres`; they reach the player only through generated items. Their icons are listed in `docs/visual_style.md` ("Icon sheets").
 - The Tycoon and Credit Line have not been playtested.
 - **Stale UID cache warnings.** A new script registered only by a headless `--import` can log "invalid UID" for every scene that references it, even when the `.uid` file and the scene agree. It is the local `.godot` cache, not the files: touching the script and re-importing clears it.

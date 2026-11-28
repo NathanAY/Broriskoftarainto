@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://boxbhnc0hf4sy"
-path="res://.godot/imported/shuriken.png-4a161a2b523e1435c4536132765bcd37.ctex"
+uid="uid://cjp1175qjeal0"
+path="res://.godot/imported/minerminemodifier.png-0ff88c338188d4fdfb9474248bcb1d9d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/shuriken.png"
-dest_files=["res://.godot/imported/shuriken.png-4a161a2b523e1435c4536132765bcd37.ctex"]
+source_file="res://src/Assets/modifiers/minerminemodifier.png"
+dest_files=["res://.godot/imported/minerminemodifier.png-0ff88c338188d4fdfb9474248bcb1d9d.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -58,7 +58,7 @@ const STAT_HINTS: Dictionary = {
     "health": "Maximum hit points. You die when it reaches 0.",
     "energy_shield": "Shield that absorbs incoming damage before health. Recharges over time.",
     "damage": "Global damage multiplier for weapons and item damage.\nShown as a bonus: 0% = no change, 70% = 1.7x damage.\nFormula: (weapon base damage + flat weapon damage) * damage.",
-    "item_base_damage": "Base damage that belongs to items rather than to a weapon.\nYour weapons ignore this - it only feeds item effects that deal their own damage.",
+    "item_damage": "Base damage that belongs to items rather than to a weapon.\nYour weapons ignore this - it only feeds item effects that deal their own damage.",
     "flat_weapon_damage": "Flat damage added to a weapon's own base damage before any multipliers.\nGreat for fast-attacking weapons with low base damage, since it scales with hits per second.",
     "attack_speed": "Attack speed multiplier. Higher = more attacks per second = more on-hit effects.",
     "area_radius": "Radius of area attacks and melee swings.",
@@ -74,7 +74,7 @@ const STAT_HINTS: Dictionary = {
     "projectile_speed_multiplier": "Multiplier for projectile travel speed.",
     "life_leach": "Heals you for a share of the damage you deal, on every hit.\nFormula: damage dealt x life leach.\nExample: 0.05 life leach (5%) and a 40 damage hit heals 2 HP.",
     "money": "Currency used to buy and reroll items in the shop.",
-    "stock_investment": "Pays this many coins (rounded down) every time you enter the shop, then grows by a share of itself, so it pays more every stage.",
+    "stock_investment": "Pays this many coins every time you enter the shop, then grows by {stock_investment_growth} of itself, so it pays more every stage.",
     "coin_gain": "Extra coins from every kill and boss bounty.\n0.03 = 3 percent more coins.",
     "interest_rate": "When you enter the shop, pays this share of all the money you hold, coins earned this wave included.\nCapped per shop.\n0.1 = 10 percent.",
     "shop_discount": "Divides every item price in the shop by 1 + this. Rerolls are not discounted.\n100% = half price. Each extra point buys less than the last.",
@@ -91,6 +91,9 @@ static func stat_hint(stat_name: String, stats: Stats = null) -> String:
     if stat_name == "armor" and stats != null:
         var mitigation := 1.0 - Damage.armor_multiplier(stats.get_stat("armor"))
         hint += "\nCurrent mitigation: %d%%." % roundi(mitigation * 100.0)
+    if stat_name == "stock_investment":
+        var growth := float(GameConfig.section("economy").get("stock_investment_growth", 0.0))
+        hint = hint.replace("{stock_investment_growth}", _percent_text(growth * 100.0))
     return hint
 
 
@@ -322,15 +325,15 @@ static func effect_row(display: Dictionary, holder_stats: Stats = null) -> ItemC
     return row
 
 
-## "2.5 (3)" for an effect that deals `fraction` of `item_base_damage`, in the
+## "2.5 (3)" for an effect that deals `fraction` of `item_damage`, in the
 ## weapon tooltip's "base (final)" shape. Whose stats: the given holder's, else the
 ## player's, else the defaults (base number only).
 static func _item_damage_text(fraction: float, holder_stats: Stats) -> String:
     if not is_instance_valid(holder_stats) and is_instance_valid(GlobalGameState.current_character):
         holder_stats = GlobalGameState.current_character.stats
     if not is_instance_valid(holder_stats):
-        return format_value(snappedf(Stats.default_stat("item_base_damage") * fraction, 0.01))
-    var base := holder_stats.get_stat("item_base_damage") * fraction
+        return format_value(snappedf(Stats.default_stat("item_damage") * fraction, 0.01))
+    var base := holder_stats.get_stat("item_damage") * fraction
     return _with_final(base, base * holder_stats.get_stat("damage"))
 
 

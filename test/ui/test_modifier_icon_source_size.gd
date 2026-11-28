@@ -18,7 +18,21 @@ func test_modifier_icon_keeps_its_source_resolution() -> void:
 	assert_int(texture.get_width()).override_failure_message(
 		"the poison icon was baked down to the drawn canvas; it is meant to keep "
 		+ "its source resolution and be scaled by AssetSizes"
-	).is_greater(int(AssetSizes.MODIFIER_ICON))
+	).is_greater_equal(int(AssetSizes.MODIFIER_ICON))
+
+
+## A stat icon is drawn the same way as a modifier icon, so it gets the same
+## source-resolution art and the same mipmapped sampling on every plate it is put in.
+func test_stat_icon_keeps_source_resolution_and_is_mipmapped_on_the_plate() -> void:
+	var texture := Stats.get_stat_icon("coin_gain")
+	assert_int(texture.get_width()).is_greater_equal(int(AssetSizes.MODIFIER_ICON))
+	var plate := ItemDisplayPanel.make_texture_icon(texture, PLATE)
+	var rect := plate.get_child(0) as TextureRect
+	assert_object(rect).is_not_null()
+	assert_int(rect.texture_filter).override_failure_message(
+		"a stat icon on a plate is minified, so it needs mipmapped sampling"
+	).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+	plate.free()
 
 
 func test_source_resolution_icon_is_minified_onto_the_plate() -> void:

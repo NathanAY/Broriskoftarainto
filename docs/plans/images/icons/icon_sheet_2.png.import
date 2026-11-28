@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dl6q3wjrpo8mp"
-path="res://.godot/imported/rocket.png-a2c8d410536a18a37e0cd0779ef7945d.ctex"
+uid="uid://dl8p206ju1vuf"
+path="res://.godot/imported/icon_sheet_2.png-d6d4adb57b7b26d861e6277036e3dd77.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/rocket.png"
-dest_files=["res://.godot/imported/rocket.png-a2c8d410536a18a37e0cd0779ef7945d.ctex"]
+source_file="res://docs/plans/images/icons/icon_sheet_2.png"
+dest_files=["res://.godot/imported/icon_sheet_2.png-d6d4adb57b7b26d861e6277036e3dd77.ctex"]
 
 [params]
 

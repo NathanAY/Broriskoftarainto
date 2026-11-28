@@ -5,6 +5,10 @@
 # No hardcoded tunables
 - Any number that could be rebalanced (chances, weights, minimums, multipliers, caps) goes into `game_config.json`, read via `GameConfig.section(...).get(key, fallback)`, and is documented in `docs/systems/game_config.md`. Never a `const` or literal in a script. Check this before adding any new number.
 
+# Show the effect numbers
+- A tooltip, shop card or stat line states the effect in numbers the player can act on (the amount, the rate, the threshold), so they can decide whether an item is worth buying. Words like "more" or "grows" alone are not enough.
+- Numbers in UI strings come from `game_config.json` or the resource, filled in when the text is shown. Never type them into the string. Write a `{placeholder}` or a `%` format and fill it in the code that builds the text (see `ItemTooltip.stat_hint` for `stock_investment`).
+
 # Simplicity first
 - Minimum code that solves the problem. Nothing speculative
 - No abstractions for single-use code

@@ -9,7 +9,8 @@
 				"pick_weight": 3
 			},
 			"critical_chance": {"min_roll": 6.0},
-				"life_leach": {"roll": 0.05},
+			"energy_shield": {"min_roll": 5.0},
+			"life_leach": {"roll": 0.05},
 			"stock_investment": {"roll": 16.0},
 			"coin_gain": {"roll": 0.22},
 			"interest_rate": {"roll": 0.25},
@@ -68,13 +69,13 @@
 		"item_price_growth_per_stage": 0.5,
 		"boss_coins_base": 5,
 		"boss_coins_per_stage": 5,
-		"stock_growth": 0.1,
-		"stock_investment_cap": 100,
+		"stock_investment_growth": 0.1,
 		"coin_gain_cap": 1.0,
 		"interest_rate_cap": 0.3,
 		"interest_cap": 15,
 		"resale_value_cap": 0.4
 	},
+	"enemy_scaling": {"health_bonus_pattern": [0.0, 0.2, 0.4, 0.2], "health_bonus_cycle_step": 0.2},
 	"enemy_variety": {"stage_1_max_types": 2, "max_types": 4},
 	"enemy_rarity": {
 		"Enemy": {"weight": 1.0},
@@ -96,6 +97,7 @@
 		"TaxCollectorModifier": {"tax_rate": 0.1, "tax_rate_per_extra_stack": 0.05},
 		"CreditLineModifier": {"credit_limit": 15, "debt_interest": 0.25, "debt_damage_penalty": 0.2}
 	},
+	"spinning_orbs": {"orbs_per_stack": 2, "duration": 3.0, "damage_fraction": 0.5, "orbit_radius": 0.3, "orbit_speed": 180},
 	"run_event": {"sound_db": -6.0, "sound_pitch_rand": 0.05},
 	"miner_mine": {"lay_interval": 2.0, "damage_multiplier": 1.5, "trigger_radius": 0.06, "max_mines": 12, "lay_sound_db": 0.0},
 	"arena": {

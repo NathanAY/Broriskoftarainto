@@ -11,7 +11,6 @@ class_name EnemySpawner
 @export var min_spawn_wait: float = 0.4 # fastest tick when arena is empty (strong builds stay in danger)
 @export var max_spawn_wait: float = 4.0 # slowest tick when overpopulated (never boring, caps old 30s bug)
 @export var max_alive_enemies: int = 100 # perf + weak-build protection: skip ticks above this
-@export var health_growth_per_stage: float = 20
 @export var damage_growth_per_stage: float = 1
 @export var base_target_enemy_count = 5 # initial target enemies per phase
 @export var current_stage: int = 1
@@ -459,10 +458,23 @@ func _apply_stage_scaling(enemy: Node) -> void:
     if not stats:
         return
     # Scale only by phase
-    var extra_health = health_growth_per_stage * (current_stage - 1)
     var extra_damage = damage_growth_per_stage * (current_stage - 1)
-    stats.set_base_stat("health", stats.stats["health"] + extra_health)
+    stats.set_base_stat("health", stats.stats["health"] * (1.0 + health_bonus(current_stage)))
     stats.set_base_stat("damage", stats.stats["damage"] + extra_damage)
+
+
+## The fraction of its own health an enemy gains at `stage` (0.2 = +20%). The
+## `enemy_scaling` config gives a pattern that repeats every `pattern.size()`
+## stages, so hard and easy stages alternate (a sawtooth), plus a step added once
+## per finished cycle so each cycle's peak is higher than the last.
+func health_bonus(stage: int) -> float:
+    var scaling := GameConfig.section("enemy_scaling")
+    var pattern: Array = scaling.get("health_bonus_pattern", [0.0])
+    if pattern.is_empty():
+        return 0.0
+    var index := maxi(stage - 1, 0)
+    var cycles := floori(float(index) / pattern.size())
+    return float(pattern[index % pattern.size()]) + float(scaling.get("health_bonus_cycle_step", 0.0)) * cycles
 
 func _adjust_spawn_rate():
     var current_enemies = _alive_count()

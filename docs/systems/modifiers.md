@@ -90,13 +90,13 @@ Losing health over time
 Scaling models (how per-stack growth is implemented)
 - Multiplicative growth: `value = base * (1.0 + bonus_per_stack * (_active_stacks() - 1))` — bomb detonation, explosive shot, poison tick base.
 - Flat-per-stack: `value * (1.0 + bonus * _active_stacks())` — plus-damage-to-healthy.
-- Count-per-stack: `for i in range(_active_stacks())` spawn/attach N copies — homing (projectile steering modules), homing rockets, spread (left+right pair per stack = "2 extra projectiles per stack"), projectile bounce attachment count, knockback strength scaling, reflect volley `volley + (active - 1)`, spinning orbs `ORB_COUNT + (active - 1)`, chain bounce count `max_bounces * active`.
+- Count-per-stack: `for i in range(_active_stacks())` spawn/attach N copies — homing (projectile steering modules), homing rockets, spread (left+right pair per stack = "2 extra projectiles per stack"), projectile bounce attachment count, knockback strength scaling, reflect volley `volley + (active - 1)`, spinning orbs cap `orbs_per_stack * active`, chain bounce count `max_bounces * active`.
 - Linear-with-stacks: `value * _active_stacks()` — regen heal amount, stat-on-kill gain, heal-on-event; emergency heal shortens its cooldown `COOLDOWN / _active_stacks()`.
 - All rely on `_active_stacks()` and express the strategy in the same style; tooltip text mirrors the math ("per stack", "(+1 per stack)", "+50% per stack").
 
 Anti-recursion
 - Spawned projectiles/orbs are tagged with metadata (e.g. `spawned_by_ChainModifier`, `spawned_by_HomingRocketModifier`, `spawned_by_HomingRocketFromTargetModifier`, `spawned_by_ReflectProjectileModifier`, `spawned_by_SpinningOrbsModifier`, bomb `_tag = "bomb_modifier"`).
-- Handlers early-return when the event carries an object already carrying that meta, so a chain fired by a chain never chains again. `SpinningOrbsModifier` also checks the `damage_context.tags` of any event that carries one (not its own `trigger_event` name) before spawning.
+- Handlers early-return when the event carries an object already carrying that meta, so a chain fired by a chain never chains again. `SpinningOrbsModifier` spawns only on an `on_hit` that carries a weapon. Orb damage never emits `on_hit`, so orbs cannot make more orbs.
 
 Events used
 - Consumed: `on_attack`, `on_hit`, `before_take_damage`, `after_take_damage`, `before_deal_damage`, `on_kill`, `on_item_added`, `on_condition_change`, `on_stat_changes`, and the economy events `on_shop_enter`, `on_sell`, `on_payday`. `_subscribe(event, listener, phase)` takes an optional listener phase.
@@ -119,12 +119,12 @@ Catalog
 | PlusDamageToHealthyTargetModifier | `plus_damage_to_healthy_target_modifier.gd` | `before_deal_damage` | +30% damage vs targets above 90% HP; × active stacks. |
 | PoisonModifier | `poison_modifier.gd` | `on_hit` | Applies `PoisonEffect` (100% of hit damage per tick); +50% tick damage per stack. |
 | ProjectileBounceModifier | `projectile_bounce_modifier.gd` | `on_attack` | Projectiles bounce to 3 extra targets per stack. |
-| ReflectProjectileModifier | `reflect_projectiles_modifier.gd` | `before_take_damage` | Fires 2 projectiles back at attackers; +1 per stack and larger range. Each deals `item_base_damage`. A modifier that deals item damage exposes `tooltip_item_damage_fraction()` (its share of `item_base_damage`), and its card row shows "Damage: base (final)" like a weapon (SpinningOrbs does the same). |
+| ReflectProjectileModifier | `reflect_projectiles_modifier.gd` | `before_take_damage` | Fires 2 projectiles back at attackers; +1 per stack and larger range. Each deals `item_damage`. A modifier that deals item damage exposes `tooltip_item_damage_fraction()` (its share of `item_damage`), and its card row shows "Damage: base (final)" like a weapon (SpinningOrbs does the same). |
 | FlatRegenModifier | `flat_regen_modifier.gd` (extends `regen_modifier.gd`) | passive timer | Regenerates fixed HP per tick; × stacks. No trigger event. `health_delta` is signed — a negative value drains (see "Losing health over time"). |
 | PercentRegenModifier | `percent_regen_modifier.gd` (extends `regen_modifier.gd`) | passive timer | Regenerates % of max HP per tick; × stacks. No trigger event. `health_delta_percent` is signed. |
 | FlatLifeDrainModifier | `flat_life_drain_modifier.gd` (extends `regen_modifier.gd`) | passive timer | Loses fixed HP per tick; × stacks. `effect_kind = COST`, so the card effect line is red. Routed through `Health.apply_damage`, so it can kill and runs the defender phase. |
 | PercentLifeDrainModifier | `percent_life_drain_modifier.gd` (extends `regen_modifier.gd`) | passive timer | Loses % of max HP per tick; × stacks. `effect_kind = COST`. |
-| SpinningOrbsModifier | `spinning_orbs_modifier.gd` | `on_hit` | Spawns orbiting orbs (2 base, +1 per stack) dealing 50% of base damage. |
+| SpinningOrbsModifier | `spinning_orbs_modifier.gd` | `on_hit` (direct hits only) | Each direct hit adds one orbiting orb, up to 2 per stack. At the cap a hit refreshes the oldest orb's 3s instead. Each orb deals 50% of item damage. Settings in `game_config.json` `spinning_orbs`. |
 | SpreadModifier | `spread_modifier.gd` | `on_attack` | Spawns 2 extra projectiles per stack. |
 | StatMultiplierModifier | `stat_multiplier_modifier.gd` | `on_item_added` | Multiplies flat bonuses of a target stat from items by 2.0× per stack. Script-only (no `.tscn`; packed via `ItemBuilder`). |
 | StatOnKillModifier | `stat_on_kill_modifier.gd` | `on_kill` | Gains a randomized stat per stack (`health`, `movement_speed`, ...). |

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://10iy4lvnq3fn"
-path="res://.godot/imported/coil_icon.png-66c172373a73f446429a0e28b21f16fa.ctex"
+uid="uid://khiri4yv8vrt"
+path="res://.godot/imported/emergencyhealmodifier.png-3587761fd8ce213c06938db538823d57.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/coil_icon.png"
-dest_files=["res://.godot/imported/coil_icon.png-66c172373a73f446429a0e28b21f16fa.ctex"]
+source_file="res://src/Assets/modifiers/emergencyhealmodifier.png"
+dest_files=["res://.godot/imported/emergencyhealmodifier.png-3587761fd8ce213c06938db538823d57.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

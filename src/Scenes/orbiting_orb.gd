@@ -7,8 +7,9 @@ class_name SpinningOrb
 ## spawning modifier configures). Converted to pixels only where it places the
 ## orb, since a `Vector2` offset is pixels.
 @export var orbit_radius: float = 0.2
-@export var orbit_speed := 360.0  # degrees per second
-@export var angle_offset := 0.0
+## Where the orb sits on its orbit, in degrees. The spawning modifier sets it every
+## frame, so the whole ring turns together and each orb keeps its spacing.
+@export var orbit_angle := 0.0
 @export var damage := 3.0
 
 @onready var area: Area2D = $Area2D
@@ -16,9 +17,11 @@ class_name SpinningOrb
 
 var event_manager: EventManager
 var ignore_groups: Array[StringName] = []
-var _angle := 0.0
 var overlapping_bodies: Array = []
 var modifier_meta := "spawned_by_SpinningOrb"
+## Seconds until the orb expires. The spawning modifier sets it; a hit at its cap
+## resets the oldest orb's value instead of spawning a new orb.
+var life_left: float = INF
 
 func _ready():
     if area:
@@ -30,8 +33,12 @@ func _process(delta: float):
         queue_free()
         return
 
-    _angle += orbit_speed * delta
-    var angle_rad = deg_to_rad(_angle + angle_offset)
+    life_left -= delta
+    if life_left <= 0.0:
+        queue_free()
+        return
+
+    var angle_rad = deg_to_rad(orbit_angle)
     var center_pos = orbit_center.global_position
     var offset := Vector2(cos(angle_rad), sin(angle_rad)) * Stats.meters_to_px(orbit_radius)
     global_position = center_pos + offset

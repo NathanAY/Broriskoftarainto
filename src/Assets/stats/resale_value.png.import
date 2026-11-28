@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dt8svhy0upyp8"
-path="res://.godot/imported/dynamite_icon.png-6348af770390543e25ce5e367c494283.ctex"
+uid="uid://ckp1y0862ka6y"
+path="res://.godot/imported/resale_value.png-89bf98fb9afd1db0603b72de67001da9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/dynamite_icon.png"
-dest_files=["res://.godot/imported/dynamite_icon.png-6348af770390543e25ce5e367c494283.ctex"]
+source_file="res://src/Assets/stats/resale_value.png"
+dest_files=["res://.godot/imported/resale_value.png-89bf98fb9afd1db0603b72de67001da9.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

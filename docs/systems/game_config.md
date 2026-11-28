@@ -66,14 +66,24 @@ Read through `Wallet.config()` by `src/Systems/Items/wallet.gd`, `src/Systems/It
 | `item_price_growth_per_stage` | Every price is multiplied by `1 + growth × (stage − 1)`. `0` keeps prices flat. |
 | `boss_coins_base` | Coins the stage-1 boss pays on death. The final boss pays nothing. |
 | `boss_coins_per_stage` | Added to the boss bounty for every stage past the first. |
-| `stock_growth` | At payday, stock grows by `stock_investment × stock_growth`. |
-| `stock_investment_cap` | Stock stops growing here (items can still push it higher). |
+| `stock_investment_growth` | At payday, stock grows by `stock_investment × stock_investment_growth`. No ceiling, so it compounds. The shop tooltip reads this value. |
 | `coin_gain_cap` | Highest `coin_gain` that counts. |
 | `interest_rate_cap` | Highest `interest_rate` that counts. |
 | `interest_cap` | Most coins interest can pay in one payday. |
 | `resale_value_cap` | Highest `resale_value` that counts; added to `sell_ratio`. |
 
 The per-item amount of each economy stat is its `roll` in `item_generation.stat_overrides`.
+
+## `enemy_scaling`
+
+Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `1 + bonus` after rarity and elite scaling, so the bonus is a percentage of its own health. The pattern repeats every `pattern.size()` stages (hard and easy stages alternate, a sawtooth), and the step is added once per finished cycle so each cycle's peak is higher. Damage still grows flat, from `EnemySpawner.damage_growth_per_stage`.
+
+| Key | Meaning |
+|---|---|
+| `health_bonus_pattern` | Bonus per stage within a cycle, as a fraction (`0.2` = +20%). Index 0 is stage 1. An empty list means no health scaling. |
+| `health_bonus_cycle_step` | Added to every entry for each cycle already finished. `0` makes the pattern repeat unchanged. |
+
+With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
 
 ## `enemy_variety`
 
@@ -118,6 +128,18 @@ Read by `src/Systems/Items/modifiers/miner_mine_modifier.gd`, the Miner's mines 
 | `trigger_radius` | Meters from the mine's centre an enemy body sets it off; also its drawn size. |
 | `max_mines` | Mines left on the ground at once; laying past it removes the oldest. |
 | `lay_sound_db` | Volume offset (dB) of the mine-laying click. |
+
+## `spinning_orbs`
+
+Read by `src/Systems/Items/modifiers/spinning_orbs_modifier.gd` and `src/Scenes/orbiting_orb.gd`. See `docs/systems/modifiers.md` (catalog row).
+
+| Key | Meaning |
+|---|---|
+| `orbs_per_stack` | Most orbs alive per stack of the modifier. Two stacks cap at twice this. Each direct hit adds one orb until the cap. |
+| `duration` | Seconds an orb lives. A hit at the cap resets the oldest orb's time to this. |
+| `damage_fraction` | Share of `item_damage` each orb deals per hit (0.5 = 50%). |
+| `orbit_radius` | Orbit distance from the holder, in meters. |
+| `orbit_speed` | Orbit speed, in degrees per second. |
 
 ## `run_event`
 

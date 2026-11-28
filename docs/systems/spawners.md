@@ -29,6 +29,9 @@ A group is drawn from **one row**, so a pack arrives together. That also means a
 
 The table itself lives in the **gameplay scene**, not in `src/Systems/EnemySpawner.tscn`: `src/Scenes/Game.tscn` fills the `EnemySpawner` node's `spawn_table` with one row per enemy type. The spawner scene stays a generic spawner, and a scene that instantiates it without a table still spawns the fallback enemy. The current rows are the grunt, the Bulwark, the Gunner, the Slimeling, the Lancer, the Toadstinker, the Blink, the Shieldbearer and the Swarmer; see `docs/systems/enemies.md` for what each one is.
 
+## Stage scaling
+`_apply_stage_scaling()` multiplies an enemy's health by `1 + health_bonus(stage)`, a percentage of its own health that follows a sawtooth from the `enemy_scaling` block of `game_config.json` (`docs/systems/game_config.md`). Damage adds `damage_growth_per_stage × (stage − 1)` flat.
+
 ## Spawn pacing (see glossary: Wave, Phase, Stage, Spawn pacing)
 - Base `spawn_interval = 1s`; each Wave entry calls `start_wave()` so the first tick lands ~1s (no stale stopped/long timer).
 - Dynamic rate: speeds up when below `target_enemy_count`, slows down when above (protects weak builds + perf). Ticks clamped to `[0.4s, 4.0s]`.

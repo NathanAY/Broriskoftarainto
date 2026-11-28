@@ -7,6 +7,9 @@ var base_speed = 700
 var direction = Vector2.ZERO
 var life_time = 3
 @export var damage: float = 0
+## One random clip plays for every hit this projectile lands, on top of the
+## source weapon's own hit sound. Empty plays nothing.
+@export var hit_sounds: Array[AudioStream] = []
 
 var event_manager: EventManager = null
 # The weapon resource that fired this projectile (null for pickups/spawned by modifiers).
@@ -92,6 +95,8 @@ func do_damage(body):
     ctx.final_amount = damage
     ctx.weapon = source_weapon as BaseWeapon
     ctx.tags.append("projectile")
+    if not hit_sounds.is_empty():
+        SoundManager.play(hit_sounds.pick_random(), -20, 0)
     # Pickups and modifier-spawned projectiles have no source weapon.
     if ctx.weapon:
         ctx.weapon.play_hit_sound()

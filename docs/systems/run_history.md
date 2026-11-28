@@ -22,7 +22,7 @@ Effects that pay out off-screen (a bounty, a dividend, a stat gained on a kill) 
 Plain kill income, buying, selling and rerolls are not recorded: the player chose them or sees them already. A new effect that pays out calls `RunHistory.record` next to the change it makes.
 
 ## Floating text
-`src/ui/numberspawn/RunEventSpawner.tscn` (a child of `src/Systems/Character.tscn`) listens to `on_run_event` and shows `+12 Coins (Bounty Mark)` with the same `FloatingNumber` scene the damage numbers use: gold for coins, green for other gains, red for losses. Messages from the same frame (a payday's parts) stack upward. Lifetime, height and spacing are exports on the scene.
+`src/ui/numberspawn/RunEventSpawner.tscn` (a child of `src/Systems/Character.tscn`) listens to `on_run_event` and shows `+12 Coins (Bounty Mark)` with the same `FloatingNumber` scene the damage numbers use: gold for coins, green for other gains, red for losses. Messages from the same frame (a payday's parts) stack upward. Each plays a pop sound (`run_event` in `game_config.json`). Lifetime, height and spacing are exports on the scene.
 
 ## The tab
 `RunHistory.populate(container, character)` fills the **Run history** tab of both the character menu (`src/ui/CharacterUI.tscn`) and the shop (`src/Scenes/menu/ShopMenu.tscn`): newest stage first, one `Stage N` heading per stage, losses in red.

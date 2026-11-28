@@ -109,6 +109,15 @@ Read by `src/Systems/Items/modifiers/miner_mine_modifier.gd`, the Miner's mines 
 | `max_mines` | Mines left on the ground at once; laying past it removes the oldest. |
 | `lay_sound_db` | Volume offset (dB) of the mine-laying click. |
 
+## `run_event`
+
+Read by `src/ui/numberspawn/run_event_spawner.gd`, the floating text of the Run history.
+
+| Key | Meaning |
+|---|---|
+| `sound_db` | Volume offset (dB) of the pop that plays with each message. |
+| `sound_pitch_rand` | Random pitch spread, so a payday's stacked messages do not sound identical. |
+
 ## `arena`
 
 Read by `src/Systems/arena.gd`. The ground art is brown; each theme recolours it (and the wall outline) with a hue-rotate shader. A random theme is picked when the arena loads and a different one at every `StageManager.start_new_stage()`.

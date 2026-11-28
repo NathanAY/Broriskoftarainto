@@ -7,6 +7,22 @@
 [ext_resource type="Texture2D" uid="uid://bvfb47xhisip8" path="res://src/Assets/projectiles/bullet_lightning_0003.png" id="5_soykk"]
 [ext_resource type="Texture2D" uid="uid://cendyymk41oa8" path="res://src/Assets/projectiles/bullet_lightning_0004.png" id="6_76pbn"]
 [ext_resource type="Texture2D" uid="uid://cdm4lhm6qh5fv" path="res://src/Assets/projectiles/bullet_lightning_0006.png" id="7_6mmy0"]
+[ext_resource type="AudioStream" uid="uid://bfnan6hn7kni4" path="res://src/Assets/sounds/lightning/lightning_a01.wav" id="snd_lightning_a01"]
+[ext_resource type="AudioStream" uid="uid://bykpfiee3mect" path="res://src/Assets/sounds/lightning/lightning_a02.wav" id="snd_lightning_a02"]
+[ext_resource type="AudioStream" uid="uid://our5v1wbj31w" path="res://src/Assets/sounds/lightning/lightning_a03.wav" id="snd_lightning_a03"]
+[ext_resource type="AudioStream" uid="uid://6yu8ittwyomt" path="res://src/Assets/sounds/lightning/lightning_a04.wav" id="snd_lightning_a04"]
+[ext_resource type="AudioStream" uid="uid://6rbed5lvjhhf" path="res://src/Assets/sounds/lightning/lightning_a05.wav" id="snd_lightning_a05"]
+[ext_resource type="AudioStream" uid="uid://c17jd317oxupq" path="res://src/Assets/sounds/lightning/lightning_a06.wav" id="snd_lightning_a06"]
+[ext_resource type="AudioStream" uid="uid://bh46pkdpmrxhr" path="res://src/Assets/sounds/lightning/lightning_a07.wav" id="snd_lightning_a07"]
+[ext_resource type="AudioStream" uid="uid://u48t77c5mb0d" path="res://src/Assets/sounds/lightning/lightning_a08.wav" id="snd_lightning_a08"]
+[ext_resource type="AudioStream" uid="uid://cn8hrrd7k2eiq" path="res://src/Assets/sounds/lightning/lightning_a09.wav" id="snd_lightning_a09"]
+[ext_resource type="AudioStream" uid="uid://c62w75jo4puq2" path="res://src/Assets/sounds/lightning/lightning_a10.wav" id="snd_lightning_a10"]
+[ext_resource type="AudioStream" uid="uid://ce3svcrxlqc2u" path="res://src/Assets/sounds/lightning/lightning_a11.wav" id="snd_lightning_a11"]
+[ext_resource type="AudioStream" uid="uid://s7g2f8jnvtn4" path="res://src/Assets/sounds/lightning/lightning_a12.wav" id="snd_lightning_a12"]
+[ext_resource type="AudioStream" uid="uid://c0h6520vgtvbo" path="res://src/Assets/sounds/lightning/lightning_a13.wav" id="snd_lightning_a13"]
+[ext_resource type="AudioStream" uid="uid://cpr4fha5qg160" path="res://src/Assets/sounds/lightning/lightning_b01.wav" id="snd_lightning_b01"]
+[ext_resource type="AudioStream" uid="uid://cuvyy1hnb01wh" path="res://src/Assets/sounds/lightning/lightning_b02.wav" id="snd_lightning_b02"]
+[ext_resource type="AudioStream" uid="uid://cuao73bnotldt" path="res://src/Assets/sounds/lightning/lightning_b03.wav" id="snd_lightning_b03"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_y0kec"]
 
@@ -48,21 +64,20 @@ _data = {
 &"fire": SubResource("Animation_rhxdf")
 }
 
-[node name="Projectile" type="Area2D"]
+[node name="Projectile" type="Area2D" unique_id=1211150692]
 scale = Vector2(0.5, 0.5)
 collision_layer = 5
 collision_mask = 7
 script = ExtResource("1_cshb7")
+hit_sounds = Array[AudioStream]([ExtResource("snd_lightning_a01"), ExtResource("snd_lightning_a02"), ExtResource("snd_lightning_a03"), ExtResource("snd_lightning_a04"), ExtResource("snd_lightning_a05"), ExtResource("snd_lightning_a06"), ExtResource("snd_lightning_a07"), ExtResource("snd_lightning_a08"), ExtResource("snd_lightning_a09"), ExtResource("snd_lightning_a10"), ExtResource("snd_lightning_a11"), ExtResource("snd_lightning_a12"), ExtResource("snd_lightning_a13"), ExtResource("snd_lightning_b01"), ExtResource("snd_lightning_b02"), ExtResource("snd_lightning_b03")])
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=843287355]
 texture = ExtResource("2_cshb7")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=146835737]
 scale = Vector2(2.465, 2.465)
 shape = SubResource("CircleShape2D_y0kec")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": SubResource("AnimationLibrary_h00n0")
-}
-autoplay = "fire"
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1216276081]
+libraries/ = SubResource("AnimationLibrary_h00n0")
+autoplay = &"fire"

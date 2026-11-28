@@ -8,6 +8,7 @@ class_name RunEventSpawner
 const COINS_COLOR := Color.GOLD
 const GAIN_COLOR := Color(0.5, 1.0, 0.6)
 const LOSS_COLOR := Color(1.0, 0.35, 0.35)
+const POP_SOUND := preload("res://src/Assets/sounds/ui/run_event_pop.wav")
 
 @export var event_manager: EventManager
 @export var floating_text_scene: PackedScene
@@ -47,4 +48,6 @@ func _on_run_event(event: Dictionary) -> void:
     var scene := get_tree().current_scene
     (scene if scene else body.get_parent()).add_child(text)
     text.global_position = body.global_position + Vector2(-20.0, -height - line_spacing * _in_frame)
+    var config := GameConfig.section("run_event")
+    SoundManager.play(POP_SOUND, float(config.get("sound_db", -6.0)), float(config.get("sound_pitch_rand", 0.05)))
     text.show_text("%s (%s)" % [RunHistory.amount_text(event["what"], float(event["amount"])), event["source"]])

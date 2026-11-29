@@ -233,6 +233,106 @@ func test_budget_at_1x_is_the_shipped_batch() -> void:
         ).is_equal(shipped_batch)
 
 
+func _row(scene_name: String) -> EnemySpawnEntry:
+    var entry := EnemySpawnEntry.new()
+    entry.scene = load("res://src/Systems/enemies/%s.tscn" % scene_name)
+    return entry
+
+
+## A special enemy comes out smaller than a common one, whatever the arena holds.
+func test_special_enemies_spawn_in_smaller_groups_than_commons() -> void:
+    var ctx: Dictionary = _build_spawner()
+    var spawner: EnemySpawner = ctx["spawner"]
+    spawner.target_enemy_count = 30 # a deficit large enough to never be the limit
+    var common := spawner.group_size_for(_row("Enemy"))
+    for special in ["EnemyBulwark", "EnemyLancer", "EnemyGunner", "EnemyBlink"]:
+        assert_int(spawner.group_size_for(_row(special))).override_failure_message(
+            "%s group should be smaller than a grunt group" % special
+        ).is_less(common)
+
+
+## The group follows the room left in the arena, so a build that clears fast gets
+## full hordes and a crowded arena gets single spawns.
+func test_group_size_follows_the_room_left_in_the_arena() -> void:
+    var ctx: Dictionary = _build_spawner()
+    var spawner: EnemySpawner = ctx["spawner"]
+    var enemies: Node = ctx["enemies"]
+    var common := _row("Enemy")
+    spawner.target_enemy_count = 20
+    var full_group := spawner.group_size_for(common)
+    assert_int(full_group).is_greater(1)
+
+    # Room for exactly two: the group may not push past the target.
+    _fill_enemies(enemies, 18)
+    assert_int(spawner.group_size_for(common)).is_equal(mini(2, full_group))
+
+    # At or over the target a group shrinks to one, never to zero.
+    _fill_enemies(enemies, 10)
+    assert_int(spawner.group_size_for(common)).is_equal(1)
+
+
+## Later stages field bigger groups, specials included, so a high target is met
+## with larger groups and not only with more of the same small ones.
+func test_groups_grow_with_the_stage() -> void:
+    var ctx: Dictionary = _build_spawner()
+    var spawner: EnemySpawner = ctx["spawner"]
+    spawner.target_enemy_count = 200 # room is never the limit
+    for scene_name in ["Enemy", "EnemyBulwark"]:
+        var row := _row(scene_name)
+        spawner.current_stage = 1
+        var early := spawner.group_size_for(row)
+        spawner.current_stage = 20
+        var late := spawner.group_size_for(row)
+        assert_int(late).override_failure_message("%s group at stage 20" % scene_name).is_greater(early)
+    # The batch budget must follow, or it truncates the larger groups.
+    spawner.current_stage = 1
+    var budget_early := spawner.spawn_budget()
+    spawner.current_stage = 20
+    assert_int(spawner.spawn_budget()).is_greater(budget_early)
+
+
+## Growth is a percentage of each type's own cap, not a flat +1: a type that is
+## twice as big at the start is twice as big later.
+func test_group_growth_is_proportional_to_the_base_size() -> void:
+    var ctx: Dictionary = _build_spawner()
+    var spawner: EnemySpawner = ctx["spawner"]
+    spawner.target_enemy_count = 1000
+    spawner.current_stage = 1
+    var grunt_early := spawner.group_size_for(_row("Enemy"))
+    var bulwark_early := spawner.group_size_for(_row("EnemyBulwark"))
+    spawner.current_stage = 30
+    var factor := spawner.group_stage_factor()
+    assert_float(factor).is_greater(1.0)
+    assert_int(spawner.group_size_for(_row("Enemy"))).is_equal(roundi(grunt_early * factor))
+    assert_int(spawner.group_size_for(_row("EnemyBulwark"))).is_equal(roundi(bulwark_early * factor))
+
+
+## Ticks come faster on later stages, in proportion to the configured speed-up.
+func test_spawn_interval_shortens_with_the_stage() -> void:
+    var ctx: Dictionary = _build_spawner()
+    var spawner: EnemySpawner = ctx["spawner"]
+    spawner.current_stage = 1
+    var early := spawner.scaled_spawn_interval()
+    var early_min := spawner.scaled_min_spawn_wait()
+    spawner.current_stage = 20
+    assert_float(spawner.scaled_spawn_interval()).is_less(early)
+    assert_float(spawner.scaled_min_spawn_wait()).is_less(early_min)
+    assert_float(spawner.scaled_spawn_interval() / early).is_equal_approx(
+        spawner.scaled_min_spawn_wait() / early_min, 0.001)
+
+
+## A pack enemy is the exception: the pack is the threat, so crowding must not cut it.
+func test_pack_rows_ignore_crowding() -> void:
+    var ctx: Dictionary = _build_spawner()
+    var spawner: EnemySpawner = ctx["spawner"]
+    var enemies: Node = ctx["enemies"]
+    var swarmer := _row("EnemySwarmer")
+    swarmer.pack_size = 8
+    spawner.target_enemy_count = 5
+    _fill_enemies(enemies, 30)
+    assert_int(spawner.group_size_for(swarmer)).is_equal(8)
+
+
 func test_cadence_speeds_up_with_the_multiplier() -> void:
     var ctx: Dictionary = _build_spawner()
     var spawner: EnemySpawner = ctx["spawner"]

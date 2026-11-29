@@ -85,6 +85,16 @@ Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `
 
 With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
 
+## `enemy_groups`
+
+Read by `EnemySpawner.group_stage_factor()` and `stage_speedup()`. Makes later stages spawn bigger groups, more often.
+
+| Key | Meaning |
+|---|---|
+| `stages_per_step` | A growth step happens every this many stages past the first (stage 6, 11, 16 with 5). `0` turns the growth off. |
+| `group_growth_per_step` | Share of its own size each type's `group_max` (and the default `group_size`) gains per step, so growth is proportional: with `1.0` a Bulwark goes 1 → 2 and a Grunt 3 → 6 at stage 6, then 3 and 9 at stage 11. Results are rounded. |
+| `interval_speedup_per_stage` | Spawn ticks (base interval and fastest tick) run `1 + this * (stage - 1)` times faster. 0.05 is about 1.95x at stage 20. The slowest tick is untouched, so a crowded arena still backs off. |
+
 ## `enemy_variety`
 
 Read by `EnemySpawner.max_types_for_stage()`. Caps how many distinct enemy types a stage fields; the spawner rolls that roster once per stage (the heaviest open row always, the rest drawn by `enemy_rarity` weight).
@@ -101,6 +111,7 @@ Read by `src/Systems/enemy_spawner.gd`. One block per enemy type, keyed by its s
 | Key | Meaning |
 |---|---|
 | `weight` | Spawn weight of that enemy's row in `src/Scenes/Game.tscn`, relative to the other open rows. The only place weights live: a scene not listed weighs `1`, and `0` never spawns it. |
+| `group_max` | Most enemies of this type one spawned group may hold (`EnemySpawner.group_size_for()`). Commons use 3, specials 1 so they arrive alone. A scene not listed uses the spawner's `group_size`. Ignored for a row with `pack_size` above 1. |
 | `base_health` | Replaces the `health` stat in the enemy's `Stats` node at spawn, before elite and stage scaling. Omit it to keep the scene's own health. |
 
 ## `economy_modifiers`

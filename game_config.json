@@ -76,17 +76,18 @@
 		"resale_value_cap": 0.4
 	},
 	"enemy_scaling": {"health_bonus_pattern": [0.0, 0.2, 0.4, 0.2], "health_bonus_cycle_step": 0.2},
+	"enemy_groups": {"stages_per_step": 3, "group_growth_per_step": 0.5, "interval_speedup_per_stage": 0.05},
 	"enemy_variety": {"stage_1_max_types": 2, "max_types": 4},
 	"enemy_rarity": {
-		"Enemy": {"weight": 1.0},
-		"EnemySlimeling": {"weight": 0.6},
+		"Enemy": {"weight": 1.0, "group_max": 3},
+		"EnemySlimeling": {"weight": 0.6, "group_max": 3},
 		"EnemySwarmer": {"weight": 0.5},
-		"EnemyBulwark": {"weight": 0.1, "base_health": 30.0},
-		"EnemyLancer": {"weight": 0.1, "base_health": 16.0},
-		"EnemyToadstinker": {"weight": 0.1, "base_health": 10.0},
-		"EnemyBlink": {"weight": 0.08, "base_health": 16.0},
-		"EnemyGunner": {"weight": 0.05, "base_health": 16.0},
-		"EnemyShieldbearer": {"weight": 0.08, "base_health": 21.0}
+		"EnemyBulwark": {"weight": 0.1, "base_health": 30.0, "group_max": 1},
+		"EnemyLancer": {"weight": 0.1, "base_health": 16.0, "group_max": 1},
+		"EnemyToadstinker": {"weight": 0.1, "base_health": 10.0, "group_max": 1},
+		"EnemyBlink": {"weight": 0.08, "base_health": 16.0, "group_max": 1},
+		"EnemyGunner": {"weight": 0.05, "base_health": 16.0, "group_max": 1},
+		"EnemyShieldbearer": {"weight": 0.08, "base_health": 21.0, "group_max": 1}
 	},
 	"economy_modifiers": {
 		"GildedEdgeModifier": {"per_unit": 0.003, "cap": 0.15, "cap_per_extra_stack": 0.05},

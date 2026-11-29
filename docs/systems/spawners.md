@@ -29,6 +29,9 @@ A group is drawn from **one row**, so a pack arrives together. That also means a
 
 The table itself lives in the **gameplay scene**, not in `src/Systems/EnemySpawner.tscn`: `src/Scenes/Game.tscn` fills the `EnemySpawner` node's `spawn_table` with one row per enemy type. The spawner scene stays a generic spawner, and a scene that instantiates it without a table still spawns the fallback enemy. The current rows are the grunt, the Bulwark, the Gunner, the Slimeling, the Lancer, the Toadstinker, the Blink, the Shieldbearer and the Swarmer; see `docs/systems/enemies.md` for what each one is.
 
+## Group size
+`group_size_for(entry)` sizes each group: a pack row spawns its whole pack, any other row spawns `target_enemy_count - alive` enemies (room left under the wave target), clamped to `[1, group_max]` of its type in `enemy_rarity`. A build that clears quickly leaves a large gap and gets full hordes; a crowded arena gets single spawns, and the existing cadence (`_adjust_spawn_rate()`, up to 4s) stretches the interval. Specials start at `group_max` 1, so they come alone early; `enemy_groups` multiplies every cap by `group_stage_factor()` (a percentage of its own size per `stages_per_step` stages, so a Grunt grows by more members than a Bulwark), and `interval_speedup_per_stage` shortens the tick interval, so a high stage with a high target gets larger groups more often. Pending teleport-ins count as alive, so a second group in the same tick sees the room the first one used.
+
 ## Stage scaling
 `_apply_stage_scaling()` multiplies an enemy's health by `1 + health_bonus(stage)`, a percentage of its own health that follows a sawtooth from the `enemy_scaling` block of `game_config.json` (`docs/systems/game_config.md`). Damage adds `damage_growth_per_stage × (stage − 1)` flat.
 

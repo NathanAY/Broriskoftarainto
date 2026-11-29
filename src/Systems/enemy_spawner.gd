@@ -112,7 +112,26 @@ func max_alive_for_multiplier() -> int:
 ## Monsters one spawned group holds. Floored at one, for the same reason
 ## `scaled_target_enemy_count()` is.
 func scaled_group_size() -> int:
-    return maxi(1, roundi(float(group_size) * spawn_multiplier))
+    return maxi(1, roundi(float(group_size) * group_stage_factor() * spawn_multiplier))
+
+
+## What every group cap is multiplied by on this stage: it gains
+## `enemy_groups.group_growth_per_step` of its own size per
+## `enemy_groups.stages_per_step` stages reached, so a big type grows by more
+## members than a small one (0 steps turns the growth off).
+func group_stage_factor() -> float:
+    var groups := GameConfig.section("enemy_groups")
+    var step := int(groups.get("stages_per_step", 5))
+    if step <= 0:
+        return 1.0
+    return 1.0 + float(groups.get("group_growth_per_step", 1.0)) * floorf(float(current_stage - 1) / step)
+
+
+## Tick-rate factor of the current stage (`enemy_groups.interval_speedup_per_stage`
+## per stage past the first), so later stages spawn groups more often.
+func stage_speedup() -> float:
+    var per_stage := float(GameConfig.section("enemy_groups").get("interval_speedup_per_stage", 0.05))
+    return 1.0 + per_stage * float(maxi(current_stage - 1, 0))
 
 
 ## How many groups a single tick may add, scaled. Returned as `[lowest, highest]`
@@ -139,7 +158,7 @@ func spawn_budget() -> int:
         return 0
     if not use_group_spawning:
         return 1
-    var unscaled_batch: int = group_size * max_groups_per_spawn
+    var unscaled_batch: int = roundi(float(group_size) * group_stage_factor()) * max_groups_per_spawn
     var scaled_batch := scaled_group_size() * scaled_groups_per_tick()[1]
     var deficit := maxi(target_enemy_count - _alive_count(), 0)
     return mini(scaled_batch, unscaled_batch + deficit)
@@ -150,11 +169,11 @@ func spawn_budget() -> int:
 ## out - without this the two ends of the range differ only in how crowded the
 ## arena gets, and every value below 1x would behave identically.
 func scaled_spawn_interval() -> float:
-    return spawn_interval / spawn_multiplier
+    return spawn_interval / (spawn_multiplier * stage_speedup())
 
 
 func scaled_min_spawn_wait() -> float:
-    return min_spawn_wait / spawn_multiplier
+    return min_spawn_wait / (spawn_multiplier * stage_speedup())
 
 
 func scaled_max_spawn_wait() -> float:
@@ -299,7 +318,6 @@ func spawn_enemy_group():
         return
 
     var groups_per_tick := randi_range(scaled_groups_per_tick()[0], scaled_groups_per_tick()[1])
-    var group_size_now := scaled_group_size()
     var spawned := 0
     for i in range(groups_per_tick):
         if spawned >= budget:
@@ -307,7 +325,9 @@ func spawn_enemy_group():
         # One row per group, so a pack arrives together rather than being split
         # across draws.
         var entry := pick_spawn_entry()
-        var pack := _pack_size(entry)
+        # Read after the previous group's members were reserved as pending, so a
+        # second group in the same tick sees the room the first one used.
+        var wanted := group_size_for(entry)
         # Choose a center point for this group
         var character_position: Vector2 = character.global_position
         var group_center_angle = randf_range(0, TAU)
@@ -316,7 +336,7 @@ func spawn_enemy_group():
 
         # Spawn enemies within the group
         var reserved: Array = [group_center]
-        var in_this_group := mini(maxi(group_size_now, pack), budget - spawned)
+        var in_this_group := mini(wanted, budget - spawned)
         for j in range(in_this_group):
             var spawn_position = _pick_spawn_position(func() -> Vector2:
                 var angle = randf_range(0, TAU)
@@ -348,6 +368,21 @@ func spawn_enemy():
         , reserved)
         reserved.append(spawn_position)
         _spawn_from_entry(entry, spawn_position)
+
+
+## How many enemies the next group of `entry` holds. A pack row always spawns its
+## whole pack. Any other row spawns as many as the arena has room for under the
+## wave target, capped by that type's `group_max` (`enemy_rarity`, falling back to
+## `group_size`) and never below one. So a build that clears fast has a big
+## deficit and gets full hordes, a crowded arena gets single spawns, and a
+## special with a small `group_max` never arrives in a horde.
+func group_size_for(entry: EnemySpawnEntry) -> int:
+    var pack := _pack_size(entry)
+    if pack > 1:
+        return pack
+    var base_cap := int(_rarity(entry).get("group_max", group_size))
+    var cap := maxi(1, roundi(float(base_cap) * group_stage_factor() * spawn_multiplier))
+    return clampi(target_enemy_count - _alive_count(), 1, cap)
 
 
 ## How many bodies one draw of `entry` spawns. The fallback scene has no row, so

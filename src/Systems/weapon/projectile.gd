@@ -95,13 +95,17 @@ func do_damage(body):
     ctx.final_amount = damage
     ctx.weapon = source_weapon as BaseWeapon
     ctx.tags.append("projectile")
-    if not hit_sounds.is_empty():
-        SoundManager.play(hit_sounds.pick_random(), -20, 0)
+    SoundManager.play_random(hit_sounds, [], -20, 0)
     # Pickups and modifier-spawned projectiles have no source weapon.
     if ctx.weapon:
         ctx.weapon.play_hit_sound()
+    elif hit_sounds.is_empty():
+        BaseWeapon.play_default_hit_sound(false)
     # The shooter's bus is freed when the shooter dies, and this projectile can
     # still land after that. Hit without a bus rather than pass a freed object.
     var bus: EventManager = event_manager if is_instance_valid(event_manager) else null
     if Damage.deal(ctx, bus) and ctx.is_crit:
-        ctx.weapon.play_hit_sound_crit()
+        if ctx.weapon:
+            ctx.weapon.play_hit_sound_crit()
+        else:
+            BaseWeapon.play_default_hit_sound(true)

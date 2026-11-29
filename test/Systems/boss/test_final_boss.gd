@@ -670,6 +670,9 @@ func test_the_kill_slows_time_and_sprays_coins() -> void:
             fountain = world.get_child(i)
     assert_object(fountain).is_not_null()
     assert_bool(fountain.emitting).is_true()
+    # The coin art is downscaled to a few dozen px and moves every frame, so it
+    # needs mipmaps sampled: a plain linear filter shimmers while it flies.
+    assert_int(fountain.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
     _collect_coins(world_count)
 
 

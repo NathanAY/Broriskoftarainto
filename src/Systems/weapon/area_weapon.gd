@@ -28,8 +28,7 @@ func try_shoot(targets: Array[Node]) -> void:
     var holder = get_holder()
     if not holder: return
     _spawn_burst(holder, visual_radius_px(targets))
-    if not attack_sound.is_empty():
-        SoundManager.play(attack_sound.pick_random(), 0, 0)
+    SoundManager.play_random(attack_sound, [], 0, 0)
     for t in targets:
         if t.has_node("Health"):
             do_damage(t)

@@ -50,7 +50,22 @@ const BASE_RADIUS := 96.0
 @export var radius: float = BASE_RADIUS
 
 
+## The cut explosion recordings (`test/tools/cut_wav_sounds.gd`). Played
+## from the burst because every blast (`Explosion`, the Toadstinker's
+## `AreaBurstOnEnter`) spawns one, so none can detonate silently.
+const BLAST_SOUNDS: Array[AudioStream] = [
+	preload("res://src/Assets/sounds/explosion/explosion_01.wav"),
+	preload("res://src/Assets/sounds/explosion/explosion_02.wav"),
+	preload("res://src/Assets/sounds/explosion/explosion_03.wav"),
+	preload("res://src/Assets/sounds/explosion/explosion_04.wav"),
+	preload("res://src/Assets/sounds/explosion/explosion_05.wav"),
+	preload("res://src/Assets/sounds/explosion/explosion_06.wav"),
+]
+
+
 func _ready() -> void:
+	var sound_cfg := GameConfig.section("explosion")
+	SoundManager.play_random(BLAST_SOUNDS, [], float(sound_cfg.get("sound_db", -10.0)), float(sound_cfg.get("sound_pitch_rand", 0.1)))
 	scale = Vector2.ONE * maxf(radius, 0.0) / BASE_RADIUS
 	for child in get_children():
 		var emitter := child as GPUParticles2D

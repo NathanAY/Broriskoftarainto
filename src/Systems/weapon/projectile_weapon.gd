@@ -13,7 +13,7 @@ class_name ProjectileWeapon
 var _current_projectile_speed_multiplier: float = 1
 
 func try_shoot(targets: Array[Node]) -> void:
-    SoundManager.play(attack_sound.pick_random(), -20, 0.2)
+    SoundManager.play_random(attack_sound, [], -20, 0.2)
     shoot_projectile(targets[0])
 
 ## Projectiles one attack fires. A pellet weapon overrides it; the Miner's mine

@@ -35,16 +35,33 @@ const RARITY_COLORS: Array[Color] = [
 @export var hit_sound: Array[Resource] = []
 @export var hit_sound_crit: Array[Resource] = []
 
-## Plays one random `hit_sound` for a landed hit. A weapon with no hit sounds
-## (the boss shotgun) plays nothing; `pick_random()` on an empty list is an error.
-func play_hit_sound() -> void:
-    if not hit_sound.is_empty():
-        SoundManager.play(hit_sound.pick_random(), 0, 0)
+## Clips used when a weapon has no `hit_sound` / `hit_sound_crit` of its own, and
+## by projectiles with no weapon behind them (pickups, modifier-spawned shots).
+const DEFAULT_HIT_SOUNDS: Array[AudioStream] = [
+    preload("res://src/Assets/sounds/weapon/hit/sandback_punch/hit_impact_01.wav"),
+    preload("res://src/Assets/sounds/weapon/hit/sandback_punch/hit_impact_02.wav"),
+    preload("res://src/Assets/sounds/weapon/hit/sandback_punch/hit_impact_03.wav"),
+    preload("res://src/Assets/sounds/weapon/hit/sandback_punch/hit_impact_04.wav"),
+]
+const DEFAULT_CRIT_SOUNDS: Array[AudioStream] = [
+    preload("res://src/Assets/sounds/weapon/crit/ricochet_01.wav"),
+    preload("res://src/Assets/sounds/weapon/crit/ricochet_02.wav"),
+    preload("res://src/Assets/sounds/weapon/crit/ricochet_03.wav"),
+    preload("res://src/Assets/sounds/weapon/crit/ricochet_04.wav"),
+]
 
-## Plays one random `hit_sound_crit` for a landed critical hit. Nothing when empty.
+## Plays one random `hit_sound` for a landed hit, or a default clip when the
+## weapon has none.
+func play_hit_sound() -> void:
+    SoundManager.play_random(hit_sound, DEFAULT_HIT_SOUNDS, 0, 0)
+
+## Plays one random `hit_sound_crit` for a landed crit, or a default clip.
 func play_hit_sound_crit() -> void:
-    if not hit_sound_crit.is_empty():
-        SoundManager.play(hit_sound_crit.pick_random(), 0, 0)
+    SoundManager.play_random(hit_sound_crit, DEFAULT_CRIT_SOUNDS, 0, 0)
+
+## The default clip for a hit with no weapon behind it.
+static func play_default_hit_sound(is_crit: bool) -> void:
+    SoundManager.play_random(DEFAULT_CRIT_SOUNDS if is_crit else DEFAULT_HIT_SOUNDS, [], 0, 0)
 
 ## How far this weapon reaches, **in meters**. The unit the player is shown, so
 ## a `.tres` reads 1.0 rather than 300 and a designer can compare two weapons

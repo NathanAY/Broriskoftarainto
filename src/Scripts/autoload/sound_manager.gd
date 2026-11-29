@@ -77,3 +77,10 @@ func play(sound: Resource, volume_mod: float = 0.0, pitch_rand: float = 0.0, alw
 func play2d(sound: Resource, pos: Vector2, volume_mod: float = 0.0, pitch_rand: float = 0.0, always_play: bool = false) -> void :
     if (not players_available2d.is_empty() and sounds_to_play2d.size() < MAX_SOUNDS) or always_play:
         sounds_to_play2d.append([sound, volume_mod, pitch_rand, pos])
+
+## Plays one random clip from `sounds`, or from `fallback` when `sounds` is empty.
+## Plays nothing when both are empty, so a caller never has to guard `pick_random()`.
+func play_random(sounds: Array, fallback: Array = [], volume_mod: float = 0.0, pitch_rand: float = 0.0) -> void :
+    var pool := sounds if not sounds.is_empty() else fallback
+    if not pool.is_empty():
+        play(pool.pick_random(), volume_mod, pitch_rand)

@@ -52,8 +52,7 @@ func _on_body_entered(body: Node) -> void:
 func detonate() -> void:
 	for charge in charges:
 		var weapon: ProjectileWeapon = charge[0]
-		if not weapon.attack_sound.is_empty():
-			SoundManager.play(weapon.attack_sound.pick_random(), -20, 0.2)
+		SoundManager.play_random(weapon.attack_sound, [], -20, 0.2)
 		for i in int(charge[1]):
 			var p := weapon.spawn_projectile(global_position, Vector2.RIGHT.rotated(randf() * TAU))
 			if p == null:

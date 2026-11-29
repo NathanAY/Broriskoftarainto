@@ -394,6 +394,7 @@ func _death_sequence(boss: Enemy) -> void:
 
     var fountain := CPUParticles2D.new()
     fountain.texture = BossBullets.COIN_TEXTURE
+    fountain.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     fountain.amount = int(cfg.get("death_coins", 80))
     fountain.one_shot = true
     fountain.explosiveness = 1.0

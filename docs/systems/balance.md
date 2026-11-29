@@ -144,15 +144,15 @@ For scale, the pack figures below assume **4 clustered enemies**: the Fist sweep
 | Weapon | Archetype | `base_damage` | Rate | Range | Solo | vs Fist | Clear (4) | vs Fist |
 |---|---|---|---|---|---|---|---|---|
 | **Fist** | melee arc | 10.0 | 1.0 | 1.0 | **7.0** | 1.00× | 28.0 | 1.00× |
-| Pistol | single shot + pierce 2 | 11.5 | 0.8 | 1.33 | **7.8** | 1.12× | 23.5 | 0.84× |
-| Shotgun | pellet cone, 5 pellets | 3.5 | 0.6 | 1.33 | **7.4** | 1.06× | 29.8 | 1.06× |
+| Pistol | single shot + pierce 2 | 11.5 | 0.9 | 1.33 | **8.8** | 1.26× | 26.4 | 0.94× |
+| Shotgun | pellet cone, 5 pellets | 3.5 | 0.8 | 1.33 | **9.9** | 1.41× | 39.7 | 1.42× |
 | DeathAura | aura + stacking poison | 6.0 | 0.5 | 0.8 | **17.9** | **2.55×** | 71.4 | **2.55×** |
 | Thorns | contact | 5.0 | 1.6 | — | **7.2** | 1.03× | 14.4 | 0.51× |
 
 Reading the spread, which is the intended part:
 
 - **Thorns is weakest in a pack (0.51×) by design.** Only bodies physically touching you can be hit, versus the Fist's arc sweep. That is the contact archetype's cost for dealing with melee at zero range, and it should not be inflated away.
-- **The Pistol trades clear (0.84×) for reach.** `pierce 2` reaches 3 bodies, not 4, so it cannot match an arc or an aura; it pays for that with a 1.33 m range that keeps it safe.
+- **The Pistol trades clear (0.94×) for reach.** `pierce 2` reaches 3 bodies, not 4, so it cannot match an arc or an aura; it pays for that with a 1.33 m range that keeps it safe.
 - **DeathAura's solo figure is a steady-state number, and it is the one weapon where the table is known to disagree with playtest.** Two effects push its *measured* output below the modelled 17.9:
   1. It **ramps**. Poison reaches its 3-stack cap ~8 s after first contact (§4.5), so a short encounter never sees the steady state at all.
   2. The §4.3 area uptime of **0.85 is too generous for a short aura**. That figure was chosen for an aura that is essentially always in contact with something; at 0.8 m the aura spends much of a fight with nothing in radius, and every one of those seconds is a full stop on both the weapon's hits and poison re-application. Tuning it to `base_damage 2.5` — a modelled 7.4, i.e. 1.06× the Fist — still played as *weak*, which is the measurement that the 0.85 assumption, not the `.tres` number, was the thing that was wrong.
@@ -255,7 +255,7 @@ Pick an archetype first; it fixes how `WB_solo` splits into rate and per-hit dam
 
 - `base_attack_speed ∈ [0.25, 3.0]`. **3.0 is a wall, not advice**: every on-hit rider in `src/Systems/Items/modifiers/` fires per hit, and the ones with a fixed `duration` accumulate stacks at `hits_per_second × duration` (§4.5), so raising the rate raises rider bookkeeping and projectile counts faster than it raises weapon power.
 - **Pellet weapons are budgeted on the sum, not the per-pellet number.** `Shotgun.tres` deals the full `base_damage` on every pellet (`shotgun_weapon.gd`), so the number that matters is `Σ = pellet_count × base_damage` into one target. Budget `base_damage` against that sum rather than dividing it down per pellet: a shotgun that reads `5` on the card and deals `5` per pellet is honest, and the cone is what separates it from a single-shot weapon.
-- **The `WB_raw` formula for a pellet weapon is `Σ per-hit damage × rate`, not `base_damage × rate`.** `WB_raw = base_damage × base_attack_speed` (below) assumes one hit per volley, so it understates any multi-hit weapon by its hit count. For the Shotgun the correct figures are `Σ = 5 × 3.5 = 17.5` and `WB_raw = 17.5 × 0.6 = 10.5` — which is why §4.8's `WB_raw` line must be read as "one hit per volley" and a pellet weapon's `base_damage` divided out before comparison.
+- **The `WB_raw` formula for a pellet weapon is `Σ per-hit damage × rate`, not `base_damage × rate`.** `WB_raw = base_damage × base_attack_speed` (below) assumes one hit per volley, so it understates any multi-hit weapon by its hit count. For the Shotgun the correct figures are `Σ = 5 × 3.5 = 17.5` and `WB_raw = 17.5 × 0.8 = 14.0` — which is why §4.8's `WB_raw` line must be read as "one hit per volley" and a pellet weapon's `base_damage` divided out before comparison.
 - **[CURRENT]** `DeathAura.tres` is a case where this matters in the other direction: its poison deals the **full** hit damage per stack per second (`poison_modifier.gd:35`), so its steady-state output is `(max_stacks + base_attack_speed) × base_damage`, not `base_damage × base_attack_speed`. See §4.5 for how that is budgeted.
 
 ### 4.3 Uptime — why range is part of the budget
@@ -351,7 +351,7 @@ The same `hits_per_second × duration` shape applies to Bomb (`bomb_on_hit_modif
 |---|---|---|---|---|---|
 | Grunt | `src/Systems/enemies/Enemy.tscn` | 10 | 1.0 | 8 | The baseline the stage table above is written against. |
 | Bulwark | `src/Systems/enemies/EnemyBulwark.tscn` | 30 | 0.4 | 8 | A slow wall: three times the grunt's health at a third of its speed. |
-| Gunner | `src/Systems/enemies/EnemyGunner.tscn` | 7 | 0.9 | 0 | Ranged: it holds a firing distance and shoots the shared `Pistol` (`11.5 x 0.8 = 9.2` DPS), which the player can dodge, so it is weaker and slower than the grunt at touch range. |
+| Gunner | `src/Systems/enemies/EnemyGunner.tscn` | 7 | 0.9 | 0 | Ranged: it holds a firing distance and shoots the shared `Pistol` (`11.5 x 0.9 = 10.35` DPS), which the player can dodge, so it is weaker and slower than the grunt at touch range. |
 | Slimeling | `src/Systems/enemies/EnemySlimeling.tscn` | 6 | 1.0 | 8 | Splits: it dies into three children at `split_scale` 0.6, each with scaled health, speed, damage and collider, so its real TTK is the parent plus three minis. Weaker than the grunt up front to pay for the bodies it leaves behind. |
 | Lancer | `src/Systems/enemies/EnemyLancer.tscn` | 8 | 0.9 | 8 | Charges: it walks in, telegraphs, then drives along a locked direction at `charge_speed_scale` 2.8. Frailer than the grunt, because the charge is what makes contact. |
 | Toadstinker | `src/Systems/enemies/EnemyToadstinker.tscn` | 5 | 1.1 | 0 | Detonates on death for 8 inside 0.35 m. It arms no contact weapon; the threat is where it dies. Frailer and a little faster than the grunt. |
@@ -400,7 +400,7 @@ For contrast, this is what the code produces by accident: leaving `base_damage` 
 [ ] Any rider with a `duration` budgeted as duration x multiplier <= 0.25 (§4.5)
 [ ] TTK against the §4.6 stage table is 1.5-3.0s
 [ ] Anti-snowball (§4.4) holds against the T0 starting weapon
-[ ] target_selector is the .tres you meant (aim/ is cross-wired today - balance_audit.md #16)
+[ ] target_selector is the .tres you meant (the `aim/` file names describe their scripts; check the `script` line, not `script_class`, which Godot can leave stale)
 [ ] sprite is set - a missing sprite means no WeaponVisual node is created (weapon_holder.gd:71)
 [ ] A gdUnit4 test asserts WB_solo from the .tres (see below)
 ```

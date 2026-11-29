@@ -1,5 +1,6 @@
 ## The lightning projectile carries its own hit sounds (it is spawned by modifiers,
-## so there is no source weapon to supply one) and queues one per landed hit.
+## so there is no source weapon to supply one). Anything without sounds of its own
+## falls back to the default hit and crit clips instead of erroring.
 class_name LightningProjectileSoundTest
 extends GdUnitTestSuite
 
@@ -38,8 +39,7 @@ func test_a_hit_queues_one_of_its_sounds() -> void:
     projectile.free()
     test_scene.free()
 
-
-func test_projectile_without_hit_sounds_stays_silent() -> void:
+func test_projectile_without_sounds_or_weapon_plays_the_default_hit_clip() -> void:
     var runner := scene_runner("res://test/TestScene.tscn")
     var test_scene := runner.scene()
     get_tree().current_scene = test_scene
@@ -51,6 +51,31 @@ func test_projectile_without_hit_sounds_stays_silent() -> void:
 
     projectile.do_damage(character)
 
-    assert_int(SoundManager.sounds_to_play.size()).is_equal(0)
+    assert_int(SoundManager.sounds_to_play.size()).is_equal(1)
+    assert_bool(BaseWeapon.DEFAULT_HIT_SOUNDS.has(SoundManager.sounds_to_play[0][SoundManager.SOUND])).is_true()
+    SoundManager.sounds_to_play.clear()
     projectile.free()
     test_scene.free()
+
+
+func test_weapon_without_crit_sounds_plays_the_default_crit_clip() -> void:
+    var weapon := BaseWeapon.new()
+    SoundManager.sounds_to_play.clear()
+
+    weapon.play_hit_sound_crit()
+
+    assert_int(SoundManager.sounds_to_play.size()).is_equal(1)
+    assert_bool(BaseWeapon.DEFAULT_CRIT_SOUNDS.has(SoundManager.sounds_to_play[0][SoundManager.SOUND])).is_true()
+    SoundManager.sounds_to_play.clear()
+
+
+func test_weapon_own_hit_sounds_win_over_the_default() -> void:
+    var weapon := BaseWeapon.new()
+    var own: AudioStream = BaseWeapon.DEFAULT_CRIT_SOUNDS[0]
+    weapon.hit_sound = [own]
+    SoundManager.sounds_to_play.clear()
+
+    weapon.play_hit_sound()
+
+    assert_object(SoundManager.sounds_to_play[0][SoundManager.SOUND]).is_same(own)
+    SoundManager.sounds_to_play.clear()

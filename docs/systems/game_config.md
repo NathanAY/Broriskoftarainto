@@ -140,6 +140,15 @@ Read by `src/Systems/Items/modifiers/miner_mine_modifier.gd`, the Miner's mines 
 | `max_mines` | Mines left on the ground at once; laying past it removes the oldest. |
 | `lay_sound_db` | Volume offset (dB) of the mine-laying click. |
 
+## `explosion`
+
+Read by `src/Scenes/particles/explosion_burst.gd`: every blast (`Explosion`, the Toadstinker's `AreaBurstOnEnter`) plays its sound there. The clips are in `src/Assets/sounds/explosion/`.
+
+| Key | Meaning |
+|---|---|
+| `sound_db` | Volume offset (dB) of the blast sound. |
+| `sound_pitch_rand` | Random pitch offset (±) so repeated blasts do not sound identical. |
+
 ## `spinning_orbs`
 
 Read by `src/Systems/Items/modifiers/spinning_orbs_modifier.gd` and `src/Scenes/orbiting_orb.gd`. See `docs/systems/modifiers.md` (catalog row).

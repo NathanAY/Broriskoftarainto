@@ -51,7 +51,7 @@ func attack(dir: Vector2) -> void:
         sprite_node.flip_v = direction.x < 0
 
     var tween = get_tree().create_tween()
-    SoundManager.play(weapon_data.attack_sound.pick_random(), 0, 0)
+    SoundManager.play_random(weapon_data.attack_sound, [], 0, 0)
 
     # `weapon_range` is meters and a `Vector2` is pixels, so every measurement
     # below goes through `get_range_px()`. Reading `weapon_range` directly would

@@ -227,3 +227,16 @@ func test_explosion_frees_itself_once_the_visual_is_done() -> void:
 		await get_tree().process_frame
 	assert_bool(is_instance_valid(explosion)).override_failure_message(
 		"the explosion outlived its visual and is leaking a node per blast").is_false()
+
+## Every blast spawns a burst, so the burst is where the sound has to come from:
+## the Toadstinker's death blast and an item's `Explosion` were both silent.
+func test_burst_queues_a_blast_sound() -> void:
+	SoundTestSupport.release_all_players()
+	SoundManager.sounds_to_play.clear()
+
+	var burst := _make_burst(ExplosionBurst.BASE_RADIUS)
+
+	assert_int(SoundManager.sounds_to_play.size()).is_equal(1)
+	assert_bool(ExplosionBurst.BLAST_SOUNDS.has(SoundManager.sounds_to_play[0][SoundManager.SOUND])).is_true()
+	SoundManager.sounds_to_play.clear()
+	burst.free()

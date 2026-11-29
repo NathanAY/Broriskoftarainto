@@ -1,7 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://b30wlrapg0cl4"]
 
-[ext_resource type="Script" path="res://src/ui/buff_tile.gd" id="1_tile"]
-[ext_resource type="Script" path="res://src/ui/buff_arc.gd" id="2_arc"]
+[ext_resource type="Script" uid="uid://0j4iuflpntxo" path="res://src/ui/buff_tile.gd" id="1_tile"]
+[ext_resource type="Script" uid="uid://cdiwmuon3r1cb" path="res://src/ui/buff_arc.gd" id="2_arc"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
 content_margin_left = 2.0
@@ -19,15 +19,15 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
-[node name="BuffTile" type="PanelContainer"]
+[node name="BuffTile" type="PanelContainer" unique_id=2100667114]
 custom_minimum_size = Vector2(32, 32)
 script = ExtResource("1_tile")
 
-[node name="Stack" type="Control" parent="."]
+[node name="Stack" type="Control" parent="." unique_id=515953044]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="IconHolder" type="CenterContainer" parent="Stack"]
+[node name="IconHolder" type="CenterContainer" parent="Stack" unique_id=245203856]
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 1
 anchors_preset = 15
@@ -37,7 +37,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Arc" type="Control" parent="Stack"]
+[node name="Arc" type="Control" parent="Stack" unique_id=1290493476]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -48,7 +48,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2_arc")
 
-[node name="StackBadge" type="Label" parent="Stack"]
+[node name="StackBadge" type="Label" parent="Stack" unique_id=530652521]
 visible = false
 layout_mode = 1
 anchors_preset = 3
@@ -62,7 +62,6 @@ offset_right = -1.0
 offset_bottom = -1.0
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.827451, 0.352941, 1)
 theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxFlat_badge")

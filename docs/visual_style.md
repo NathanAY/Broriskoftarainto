@@ -292,7 +292,7 @@ square 1:1, isolated single object.
 
 ### Enemy sprite
 
-Single enemy, if you only need one. For a set, use the sprite sheet template below.
+Single enemy, when you need one specific design. For a set of different creatures, use the enemy sprite sheet template below: the detail this prompt carries is exactly what makes every cell of a sheet look the same.
 
 This is the one enemy prompt written out in full rather than templated, because every clause in it is a rule that a batch has already cost. **Change only the creature description** — the anatomy, the palette and the metal it wears. Keep the facing, sizing, outline and exclusion clauses word for word.
 
@@ -332,11 +332,24 @@ One Bing image can hold several assets, which is the only practical way to get a
 
 **The grid will not be clean, and the extraction must not assume it is.** Observed across four accepted weapon sheets: rows sit at different heights, cell sizes vary by roughly 40%, and on one sheet two weapons actually touch. So extraction has to detect each shape's bounding box per cell and resize to the exact target canvas, not slice the sheet into equal rectangles. Where two cells touch, extract by hand.
 
+#### Less detail, more variety
+
+**A sheet prompt states the style, the rules and a theme, and nothing about the subjects themselves.** Every detail you add about the creature (body shape, a colour list, what it carries, the exact outline width) applies to every cell at once, so the model draws one creature nine times with small changes. A long enemy-sheet prompt that described the body, listed nine colours and spelled out the facing came back as nine near-identical blobs; the short version of the same request, with only the rules below and a one-line theme, came back as a set of genuinely different creatures. This is the same reason the icon sheet prompt works.
+
+So a sheet prompt has exactly four parts:
+
+1. **What the sheet is**: the count, the grid, and `each one alone in its own cell with plenty of space between them`.
+2. **A theme in one short phrase**: `vicious freshly hatched monsters`, `huge calm territorial beasts`. It says what the subjects *are*, never what they look like.
+3. **The rules that decide whether the art works in the game**, each in a few words: no limbs, facing right, thick black outline, flat fills with one darker tone, muted colours with one strong colour each, solid opaque, pure white background, no drop shadow.
+4. **The closing line `Every ... is a completely different ..., be creative and surprising.`** This is what turns the set diverse.
+
+When a batch comes back wrong, add back **one** short ban for what went wrong (`no legs`, `no face-on view`), and regenerate. Do not reach for the long single-sprite wording.
+
 #### Sprite sheet rules
 
-1. **Say the grid and the separation, then say "no two alike" for sets.** `Every weapon has a completely different silhouette and a completely different dominant colour, no two alike` is the single line that turns six-of-a-kind into a set.
-2. **Name a hero colour per subject, inline.** `a stubby revolver with a fat orange body`, `a sci-fi rifle with a glowing cyan energy cell`. Colour is the strongest per-object differentiator and it must be spelled out or the set collapses to one palette.
-3. **Do not list six variations of one silhouette.** Six gun types are all long horizontal dark shapes and the model returns six long horizontal dark shapes. Break the shape family — include a melee weapon or a tool.
+1. **Say the grid and the separation, then say "completely different" for sets.**
+2. **Do not name the subjects or list their colours.** Ask for `one strong colour per monster` and let the model pick. Listing the subjects (or nine colours) is what collapses a set into variations of one design. The older weapon and character body templates below still list their subjects; they predate this rule.
+3. **Keep the rules short and say each once.** A rule repeated in the trailing ban list adds length, not obedience.
 4. **Ask for pure white, never transparent.** Asking for transparent reliably returns white anyway; asking for it on purpose makes the keying deterministic. None of these subjects contain white.
 5. **Ban drop shadow explicitly.** Sheets have come back with a soft grey shadow under every object, which keys into a grey halo.
 6. **Ban the thing that went wrong last time.** For character bodies that means `no oval frame, no portrait crop, no head and shoulders`. For a flat-fills sprite set that means `no cross-hatching`.
@@ -406,24 +419,17 @@ Say **a pair of** eyes for every eye cell. The `eyes` node is a single `Sprite2D
 
 #### Enemy sprite sheet
 
+Fill `{COUNT}`, `{GRID}`, `{SIZE}` and `{THEME}`, nothing else. This is the prompt that produced the varied Hatchling and Territorial Giant sheets; see "Less detail, more variety" for why it stays this short.
+
 ```
-A sprite sheet of six separate 2D top-down arena roguelite enemy creatures arranged in a
-clean 3 by 2 grid with even spacing and identical cell sizes, each drawn side-on and facing
-right, all seen from above at a steep angle, each one completely separated from the others
-with plain empty space between them and nothing overlapping. The six are: a bloated
-four-legged purple slug monster with a single huge glossy eye and a drooling mouth, a spiked
-dark green turtle with a shell of rusted iron plates, a squat grey goblin with enormous
-pointed ears and a wide grin, a floating translucent green jellyfish-like blob with three
-stubby tentacles, a long segmented crimson worm with a yellow underbelly and a needle mouth,
-and a fat orange toad monster with pustules and a toothy crooked smile. Every shape has a
-heavy inked black outline, flat solid muted colour fills, chunky rounded exaggerated cartoon
-proportions, thick bold line work, threatening but cartoon and not gory. Plain pure white
-background, no text, no letters, no numbers, no labels, no UI chrome, no border, no frame,
-no watermark, no drop shadow, no gradients, no realistic shading, no 3d render, no isometric
-perspective, no front view, no face-on view, square 1:1.
+2D top-down game enemy sprite sheet, {COUNT} different {SIZE} monsters in a {GRID} grid, each one alone in its own cell with plenty of space between them. Theme: {THEME}. Every monster has no legs, no arms and no limbs, only a body, and each is drawn side-on facing right, seen from above. Bold thick black ink outline around every shape, flat colour fills with one darker shading tone, muted colours with one strong colour per monster, chunky exaggerated shapes, cartoon comic book style of Borderlands 2. Solid opaque bodies. Plain pure white background, consistent scale and line weight across all monsters. No text, no letters, no labels, no frames, no gradients, no drop shadow, no realistic rendering, no background scene, no front view. Every monster is a completely different creature, be creative and surprising.
 ```
 
-Shape rules for enemies, all learned from the sheet this template produced:
+- **Grid:** `four ... 2 by 2` gives ~512px cells, `nine ... 3 by 3` ~340px. Use 2x2 when the detail needs room to survive the downscale to 100px; use 3x3 for more candidates to choose from.
+- **No limbs** is a game rule, not a style choice: enemies are not animated walking (the shared `idle` / `move` animations only scale the sprite), so a drawn leg reads as frozen mid-step.
+- **Theme** is what the monsters are, in a few words: `vicious freshly hatched monsters`, `huge calm territorial beasts that are terrifying when disturbed`. For the size word, `small` or `big` is enough.
+
+Shape rules for enemies, learned from an earlier sheet that listed six named creatures (a four-legged slug, a goblin, a translucent jellyfish, a curled worm):
 
 - **Face right, in profile.** `Enemy` only ever sets `sprite.flip_h`, so the unflipped texture has to point right and a face-on or diagonal creature has no front to turn. The sheet came back side-on by luck — the prompt never asked for it — and that luck is why the roster reads correctly in game.
 - **Avoid a hole in the silhouette.** The generated worm was a closed curl with the arena floor visible through the middle, while the collision shape is a circle at ~0.4x half-width. Either ask for a shallow S, or accept the mismatch.

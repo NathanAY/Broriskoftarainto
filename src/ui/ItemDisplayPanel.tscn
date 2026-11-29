@@ -40,8 +40,7 @@ theme_override_constants/separation = 2
 [node name="NameLabel" type="Label" parent="Margin/VBox/Header/NameBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.941176, 0.945098, 0.976471, 1)
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"NameLabel"
 text = "Item"
 autowrap_mode = 2
 max_lines_visible = 2
@@ -51,8 +50,7 @@ text_overrun_behavior = 3
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.976471, 0.729412, 0.313726, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BadgeLabel"
 text = "Weapon"
 uppercase = true
 

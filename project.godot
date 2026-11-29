@@ -50,5 +50,6 @@ enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/godot
 
 [gui]
 
+theme/custom="res://src/ui/theme/game_theme.tres"
 theme/default_font_antialiasing=0
 theme/default_font_multichannel_signed_distance_field=true

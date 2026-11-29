@@ -3,61 +3,11 @@
 [ext_resource type="Script" uid="uid://bqcegfkue41q0" path="res://src/Scenes/menu/shop_item_card.gd" id="1_card"]
 [ext_resource type="Script" uid="uid://c6bybvbcilgad" path="res://src/ui/menu_button.gd" id="menu_button"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
-bg_color = Color(0.14902, 0.160784, 0.196078, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.278431, 0.301961, 0.352941, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-shadow_color = Color(0, 0, 0, 0.298039)
-shadow_size = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_plate"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.203922, 0.223529, 0.270588, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.317647, 0.34902, 0.411765, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_price_plate"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.109804, 0.117647, 0.145098, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.376471, 0.321569, 0.156863, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="ShopItemCard" type="PanelContainer" unique_id=1729325445]
 custom_minimum_size = Vector2(220, 340)
 size_flags_horizontal = 0
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+theme_type_variation = &"CardPanel"
 script = ExtResource("1_card")
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=241049739]
@@ -79,7 +29,7 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_icon_plate")
+theme_type_variation = &"PlatePanel"
 
 [node name="IconHolder" type="CenterContainer" parent="Margin/VBox/Header/IconPlate" unique_id=503171313]
 custom_minimum_size = Vector2(64, 64)
@@ -93,8 +43,7 @@ theme_override_constants/separation = 2
 [node name="NameLabel" type="Label" parent="Margin/VBox/Header/NameBox" unique_id=972961500]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.941176, 0.945098, 0.976471, 1)
-theme_override_font_sizes/font_size = 16
+theme_type_variation = &"NameLabel"
 text = "Item"
 autowrap_mode = 2
 text_overrun_behavior = 3
@@ -104,8 +53,7 @@ max_lines_visible = 2
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.976471, 0.729412, 0.313726, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BadgeLabel"
 text = "Weapon"
 uppercase = true
 
@@ -129,13 +77,11 @@ autowrap_mode = 2
 [node name="PricePlate" type="PanelContainer" parent="Margin/VBox" unique_id=325332586]
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_price_plate")
+theme_type_variation = &"PricePlatePanel"
 
 [node name="PriceLabel" type="Label" parent="Margin/VBox/PricePlate" unique_id=1154992283]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.827451, 0.352941, 1)
-theme_override_constants/outline_size = 0
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"PriceLabel"
 text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1

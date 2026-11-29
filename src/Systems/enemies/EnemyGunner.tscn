@@ -15,7 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://x036pxnqk432" path="res://src/Systems/movement/bahaviour/ChaseDistanceMovementBehaviour.tscn" id="12_pdagp"]
 [ext_resource type="PackedScene" uid="uid://cmvgx8sqctngm" path="res://src/Scenes/effects/TextureBurstManager.tscn" id="13_burst"]
 [ext_resource type="PackedScene" uid="uid://brgr2yeaajlxi" path="res://src/Scenes/effects/HitFlashManager.tscn" id="14_flash"]
-[ext_resource type="Resource" uid="uid://0kk7tflomdcg" path="res://src/Resources/weapons/Pistol.tres" id="15_pistol"]
+[ext_resource type="Resource" uid="uid://bgn8r0a7k4wq2" path="res://src/Resources/weapons/boss/GunnerPistol.tres" id="15_pistol"]
 
 [sub_resource type="Gradient" id="Gradient_shadow"]
 offsets = PackedFloat32Array(0.6935484, 1)
@@ -103,4 +103,4 @@ libraries/ = ExtResource("11_r1xls")
 autoplay = &""
 
 [node name="MovementBehaviour" parent="." unique_id=1836865287 instance=ExtResource("12_pdagp")]
-stop_distance = 280.0
+stop_distance = 400.0

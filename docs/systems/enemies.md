@@ -43,13 +43,17 @@ An enemy type is a **scene**, not a class. `Enemy.gd` is the script every enemy 
 |---|---|---|
 | Grunt | `src/Systems/enemies/Enemy.tscn` | The baseline. Walks at you and hurts on touch. |
 | Bulwark | `src/Systems/enemies/EnemyBulwark.tscn` | A slow wall. Three times the grunt's health at a third of its speed, and it still hurts on touch. |
-| Gunner | `src/Systems/enemies/EnemyGunner.tscn` | Shoots from a fixed distance. No contact damage: its threat arrives as projectiles, so it asks you to break line of sight or close the gap. |
-| Slimeling | `src/Systems/enemies/EnemySlimeling.tscn` | Dies into three smaller copies of itself. Frailer than the grunt and just as fast, so the fight is the second and third wave of bodies rather than the first one. |
-| Lancer | `src/Systems/enemies/EnemyLancer.tscn` | Walks in, telegraphs, then charges along the direction it locked. Hurts on touch, so the charge is what connects. |
+| Gunner | `src/Systems/enemies/EnemyGunner.tscn` | Shoots from 400 px with its own slower, longer-range `src/Resources/weapons/boss/GunnerPistol.tres`. No contact damage: its threat arrives as projectiles, so it asks you to break line of sight or close the gap. |
+| Slimeling | `src/Systems/enemies/EnemySlimeling.tscn` | Dies into three smaller copies of itself. Slower than the horde. Its children keep half its scaled health and its speed and land in a ring around the corpse (`split_on_death` config). |
+| Lancer | `src/Systems/enemies/EnemyLancer.tscn` | Walks in, telegraphs, then charges along the direction it locked. Winds up from 350 px with a ground stripe along the charge path. Hurts on touch, so the charge is what connects. |
 | Toadstinker | `src/Systems/enemies/EnemyToadstinker.tscn` | Arms no weapon and detonates when it dies. Frailer and a little faster than the grunt: it wants to die next to you, and killing it at range is how you decline. |
 | Blink | `src/Systems/enemies/EnemyBlink.tscn` | Chases, then reappears in a ring around you every few seconds. It keeps the contact weapon, so the repositioning is the threat. |
-| Shieldbearer | `src/Systems/enemies/EnemyShieldbearer.tscn` | Turns away every hit that lands on its front arc. Tougher and slower than the grunt; you have to get behind it. |
-| Swarmer | `src/Systems/enemies/EnemySwarmer.tscn` | Tiny, one hit point, faster than the grunt, and arrives in packs of eight. The pack is the threat, not any one body. |
+| Shieldbearer | `src/Systems/enemies/EnemyShieldbearer.tscn` | Flat armor on every side, so each hit lands for about half. Tougher and slower than the grunt: chip it down. |
+| Swarmer | `src/Systems/enemies/EnemySwarmer.tscn` | Tiny, frailer than the grunt, grunt speed, weak touch, and arrives in packs of twelve. The pack is the threat, not any one body. |
+| Egg Layer | `src/Systems/enemies/EnemyEggLayer.tscn` | Never chases or hurts on touch. Wanders away from you (`src/Systems/movement/bahaviour/egg_layer_movement_behaviour.gd`) and drops an egg every few seconds, up to a cap. Kill it or break its eggs. |
+| Egg | `src/Systems/enemies/EnemyEgg.tscn` | Not a spawn row. A motionless enemy that holds the wave open and hatches into a hatchling after `egg_layer.hatch_time` (`src/Systems/enemies/hatch_after.gd`, with a swell telegraph for the last second). A killed egg never hatches; a hatching one pays no reward. |
+| Hatchling | `src/Systems/enemies/EnemyHatchling.tscn` | Not a spawn row; only eggs produce it. Tough, hits hard, and charges, so it is a dodge threat. Not stage-scaled yet. |
+| Territorial Giant | `src/Systems/enemies/EnemyTerritorialGiant.tscn` | Huge and calm until you step inside its ring (`src/Systems/movement/bahaviour/territorial_movement_behaviour.gd`), then it chases at your speed and hits hard. It calms once you stay beyond its leash for a few seconds. When the wave's spawning stops a calm one burrows away with no reward, so avoiding it cannot hold the wave open; an angry one calms first. |
 | Boss | `src/Systems/enemies/EnemyBoss.tscn` | The stage's boss, with a weapon loadout of its own. See `docs/systems/spawners.md`. |
 | Vault Baron | `src/Systems/enemies/EnemyFinalBoss.tscn` | The final boss: a scripted three-phase fight driven by `BossBrain`. See `docs/systems/final_boss.md`. |
 
@@ -89,7 +93,7 @@ The Gunner, the Slimeling and the Lancer were delivered as single images instead
 
 - **`split_scene`** — the scene the children are built from. Empty means the owner's *own* scene, which is the usual case: a scene cannot point at itself, Godot refuses the cyclic reference, so the fallback is the only way a splitter can split into copies of itself.
 - **`split_count`** — how many children the split produces.
-- **`split_scale`** — multiplies the children's health, movement speed and damage stat, and shrinks their collider and sprite.
+- **`split_scale`** — multiplies the children's damage and shrinks their collider and sprite. Health is `split_on_death.child_health_fraction` of the parent's current health stat (so stage and elite scaling carry over), speed is the parent's, and children land `spread_radius` px away, clamped to the arena.
 
 A spawned child is told not to split again (`suppressed`), or the phase would never end: a phase ends when the enemy container is empty.
 
@@ -136,22 +140,22 @@ The blink clears the velocity, so the creature does not carry its old heading in
 The shipped Blink uses the shared default sprite while its own art is pending; the behaviour is what the row adds.
 
 ## Front shield
-`FrontShield` is an optional child on an enemy scene. It subscribes to the owner's `before_take_damage` and zeroes `final_amount` when `DamageContext.source` sits inside a frontal arc of the sprite's facing.
+`FrontShield` is an optional child on an enemy scene (only the final boss uses it now; the Shieldbearer has armor instead). It subscribes to the owner's `before_take_damage` and zeroes `final_amount` when `DamageContext.source` sits inside a frontal arc of the sprite's facing.
 
-- **`half_arc_degrees`** — half the width of the protected arc, measured from the facing direction. The shipped Shieldbearer uses 70°, which leaves its sides and rear open.
+- **`half_arc_degrees`** — half the width of the protected arc, measured from the facing direction. The final boss uses it.
 - The facing is the sprite's `flip_h`, which every movement behaviour already writes. A source with no position, or the owner itself, is not blocked.
 - It is a targeting puzzle rather than a damage wall: every other roster type asks you to move, and this one asks you to move *around*.
 
 ## Packs and elites
 Both are spawner rows rather than enemy scripts, so they apply to any scene:
 
-- **`pack_size`** on `EnemySpawnEntry` — one draw spawns this many copies of the row's scene. The Swarmer row uses 8. A pack overrides the spawner's ordinary group size for that draw, and the spawn budget still caps it.
+- **`pack_size`** on `EnemySpawnEntry` — one draw spawns this many copies of the row's scene. The Swarmer row uses 12. A pack overrides the spawner's ordinary group size for that draw, and the spawn budget still caps it.
 - **`elite_min_stage`** and the multipliers on `EnemySpawnEntry` — from that stage on, the row spawns the same scene with multiplied health and damage and a tint on its `Node2D` container. Every shipped row turns elite at stage 3. The tint lives on `Node2D` so the hit flash cannot reset it.
 
 ## Common vs special
-The arena is meant to feel full of common enemies (Grunt, Slimeling, Swarmer) with a few special ones. The `enemy_rarity` block of `game_config.json` is the single source of spawn weights: commons weigh a lot, specials (Bulwark, Lancer, Toadstinker, Blink, Gunner, Shieldbearer) weigh little and carry a `base_health` that overrides their scene health. Keys and meaning are in `docs/systems/game_config.md`.
+The arena is a horde (Grunt, Swarmer) plus specials. The `enemy_rarity` block of `game_config.json` is the single source of spawn weights: commons weigh a lot, specials (Bulwark, Lancer, Toadstinker, Blink, Gunner, Shieldbearer) weigh little and carry a `base_health` that overrides their scene health. Keys and meaning are in `docs/systems/game_config.md`.
 
-To keep the arena from feeling like a zoo, each stage fields only a few types: `enemy_variety` caps it (2 on stage 1, 4 after). The spawner rolls the roster in `start_wave()` — the heaviest open row (Grunt) is always in, other slots are drawn by weight, so commons usually appear and specials seldom do.
+Each stage fields a few types per role: `enemy_roles` in `game_config.json` sets how many horde and special types, how often a draw is a special (`special_share`) and how many specials may be alive at once. Horde rows: Grunt, Swarmer. Everything else is a special and keeps `group_max` 1. The spawner rolls the roster in `start_wave()`.
 
 ## Dependencies
 - `Stats` (child), `Health`, `WeaponHolder`, `ItemHolder`, `EventManager`, MovementBehaviour.

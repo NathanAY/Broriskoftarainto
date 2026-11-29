@@ -14,7 +14,6 @@
 [ext_resource type="PackedScene" uid="uid://c0miaq2nbp3m6" path="res://src/Systems/movement/bahaviour/ChaseMovementBehaviour.tscn" id="12_move"]
 [ext_resource type="PackedScene" uid="uid://cmvgx8sqctngm" path="res://src/Scenes/effects/TextureBurstManager.tscn" id="13_burst"]
 [ext_resource type="PackedScene" uid="uid://brgr2yeaajlxi" path="res://src/Scenes/effects/HitFlashManager.tscn" id="14_flash"]
-[ext_resource type="PackedScene" path="res://src/Systems/damage/FrontShield.tscn" id="15_shield"]
 
 [sub_resource type="Gradient" id="Gradient_shadow"]
 offsets = PackedFloat32Array(0.6935484, 1)
@@ -34,7 +33,7 @@ radius = 58.86
 
 [node name="Enemy" type="CharacterBody2D" unique_id=59727081]
 script = ExtResource("1_enemy")
-description = "Turns away every hit that lands on its front arc. Tougher and slower than the grunt, so get behind it."
+description = "Armoured on every side, so each hit lands for about half. Tougher and slower than the grunt: chip it down."
 art_width = 119.583
 
 [node name="Node2D" type="Node2D" parent="." unique_id=168910526]
@@ -68,6 +67,7 @@ event_manager = NodePath("../EventManager")
 stats = {
 "area_radius": 1.0,
 "area_size_multiplier": 1.0,
+"armor": 9.0,
 "attack_range": 1.67,
 "attack_speed": 1.0,
 "critical_chance": 0.0,
@@ -101,4 +101,3 @@ autoplay = &""
 
 [node name="MovementBehaviour" parent="." unique_id=772572299 instance=ExtResource("12_move")]
 
-[node name="FrontShield" parent="." unique_id=1502048734 instance=ExtResource("15_shield")]

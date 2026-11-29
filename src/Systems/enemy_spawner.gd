@@ -66,12 +66,19 @@ var spawn_timer: Timer = null
 const MIN_SPAWN_MULTIPLIER := 0.1
 const MAX_SPAWN_MULTIPLIER := 20.0
 
+## `role` values in `enemy_rarity`, and the group the spawner puts specials in so
+## it can count how many are alive.
+const ROLE_HORDE := "horde"
+const ROLE_SPECIAL := "special"
+const SPECIAL_GROUP := "special_enemies"
+
 func _ready():
     spawn_timer = Timer.new()
     spawn_timer.wait_time = spawn_interval
     spawn_timer.one_shot = false
     spawn_timer.timeout.connect(_on_spawn_timer_timeout)
     add_child(spawn_timer)
+    add_to_group("enemy_spawner") # enemies that must leave with the wave look it up
     spawn_timer.start()
     enemiesNode = get_node("../../Nodes/Enemies")
     target_enemy_count = scaled_target_enemy_count()
@@ -230,10 +237,44 @@ func pick_enemy_scene() -> PackedScene:
 ## `fallback_enemy_scene`. The scene-only wrapper above is what most callers
 ## want; this one is for the pack and elite fields, which live on the row.
 func pick_spawn_entry() -> EnemySpawnEntry:
-    var open := _stage_roster()
-    if open.is_empty():
+    var roster := _stage_roster()
+    if roster.is_empty():
         return null
-    return _weighted_draw(open)
+    var hordes := _rows_with_role(roster, ROLE_HORDE)
+    var specials := _rows_with_role(roster, ROLE_SPECIAL)
+    if specials.is_empty():
+        return _weighted_draw(hordes)
+    if hordes.is_empty():
+        return _weighted_draw(specials)
+    var share := float(GameConfig.section("enemy_roles").get("special_share", 0.3))
+    if _special_alive_count() < max_specials_alive() and randf() < share:
+        return _weighted_draw(specials)
+    return _weighted_draw(hordes)
+
+
+## How many specials may be alive at once: `special_alive_base` plus
+## `special_alive_per_stage` for every stage past the first.
+func max_specials_alive() -> int:
+    var roles := GameConfig.section("enemy_roles")
+    return int(roles.get("special_alive_base", 2)) + int(roles.get("special_alive_per_stage", 1)) * maxi(current_stage - 1, 0)
+
+
+func _special_alive_count() -> int:
+    return get_tree().get_nodes_in_group(SPECIAL_GROUP).size() if is_inside_tree() else 0
+
+
+## "horde" or "special", from the row's `role` in `enemy_rarity`. A scene the
+## config does not list is a horde enemy.
+func _role(entry: EnemySpawnEntry) -> String:
+    return str(_rarity(entry).get("role", ROLE_HORDE))
+
+
+func _rows_with_role(rows: Array[EnemySpawnEntry], role: String) -> Array[EnemySpawnEntry]:
+    var matching: Array[EnemySpawnEntry] = []
+    for entry in rows:
+        if _role(entry) == role:
+            matching.append(entry)
+    return matching
 
 
 ## One weighted draw from `rows`, which must not be empty.
@@ -261,39 +302,48 @@ func _open_rows() -> Array[EnemySpawnEntry]:
     return open
 
 
-## Most distinct enemy types a stage may field (`enemy_variety` in the config).
-func max_types_for_stage() -> int:
-    var variety := GameConfig.section("enemy_variety")
-    var key := "stage_1_max_types" if current_stage <= 1 else "max_types"
-    return maxi(1, int(variety.get(key, 4)))
+## Most distinct types of one role (`ROLE_HORDE` / `ROLE_SPECIAL`) a stage may
+## field (`enemy_roles` in the config).
+func max_types_for_role(role: String) -> int:
+    var roles := GameConfig.section("enemy_roles")
+    var key := "%s_types_stage_1" % role if current_stage <= 1 else "%s_types" % role
+    return maxi(1, int(roles.get(key, 2)))
 
 
 ## The rows this stage draws from, rolled once per stage so the arena is not a
-## zoo. The heaviest open row (the common enemy) is always in; the remaining
-## slots are drawn by weight, so commons usually make it and specials seldom do.
+## zoo. Each role fills its own slots, so every stage has a horde type and (when
+## the table has one open) a special type. The horde's heaviest row is always
+## in; special slots are drawn purely by weight.
 func _stage_roster() -> Array[EnemySpawnEntry]:
-    var open := _open_rows()
     if _roster_stage == current_stage and _roster_table_size == spawn_table.size() and not _roster.is_empty():
         return _roster
-    var limit := max_types_for_stage()
+    var open := _open_rows()
     var roster: Array[EnemySpawnEntry] = []
-    if open.size() <= limit:
-        roster = open
-    else:
-        var heaviest := open[0]
-        for entry in open:
-            if _entry_weight(entry) > _entry_weight(heaviest):
-                heaviest = entry
-        roster.append(heaviest)
-        open.erase(heaviest)
-        while roster.size() < limit and not open.is_empty():
-            var drawn := _weighted_draw(open)
-            roster.append(drawn)
-            open.erase(drawn)
+    roster.append_array(_roll_role(_rows_with_role(open, ROLE_HORDE), max_types_for_role(ROLE_HORDE), true))
+    roster.append_array(_roll_role(_rows_with_role(open, ROLE_SPECIAL), max_types_for_role(ROLE_SPECIAL), false))
     _roster = roster
     _roster_stage = current_stage
     _roster_table_size = spawn_table.size()
     return _roster
+
+## Picks up to `limit` of `rows`: the heaviest first when `heaviest_first`, the
+## rest drawn by weight.
+func _roll_role(rows: Array[EnemySpawnEntry], limit: int, heaviest_first: bool) -> Array[EnemySpawnEntry]:
+    var picked: Array[EnemySpawnEntry] = []
+    var pool := rows.duplicate()
+    if heaviest_first and not pool.is_empty():
+        var heaviest: EnemySpawnEntry = pool[0]
+        for entry in pool:
+            if _entry_weight(entry) > _entry_weight(heaviest):
+                heaviest = entry
+        picked.append(heaviest)
+        pool.erase(heaviest)
+    while picked.size() < limit and not pool.is_empty():
+        var drawn := _weighted_draw(pool)
+        picked.append(drawn)
+        pool.erase(drawn)
+    return picked
+
 
 ## The `enemy_rarity` block of `game_config.json` for a row's scene, keyed by the
 ## scene's file name. An unlisted scene is a common enemy: nothing changes.
@@ -425,6 +475,8 @@ func _spawn_from_entry(entry: EnemySpawnEntry, spawn_position: Vector2) -> Enemy
     _apply_rarity_health(enemy, entry)
     _apply_elite_scaling(enemy, entry)
     _apply_stage_scaling(enemy)
+    if _role(entry) == ROLE_SPECIAL:
+        enemy.add_to_group(SPECIAL_GROUP)
     enemiesNode.add_child(enemy)
     enemy.set_target_position(character)
     return enemy

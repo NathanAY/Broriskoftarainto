@@ -100,7 +100,8 @@ libraries/ = ExtResource("11_anims")
 autoplay = &""
 
 [node name="MovementBehaviour" parent="." unique_id=549195188 instance=ExtResource("12_move")]
-stop_distance = 180.0
+stop_distance = 350.0
 windup_time = 0.55
 recover_time = 0.5
+charge_duration = 0.6
 charge_speed_scale = 2.8

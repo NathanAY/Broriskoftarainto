@@ -23,6 +23,8 @@
 [ext_resource type="PackedScene" uid="uid://cs78w6io6i7lk" path="res://src/Systems/enemies/EnemyBlink.tscn" id="28_blink"]
 [ext_resource type="PackedScene" uid="uid://cwsneg8qbp427" path="res://src/Systems/enemies/EnemyShieldbearer.tscn" id="29_shieldbearer"]
 [ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemySwarmer.tscn" id="30_swarmer"]
+[ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyEggLayer.tscn" id="32_egglayer"]
+[ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyTerritorialGiant.tscn" id="33_giant"]
 [ext_resource type="Script" uid="uid://ohd6tns7mrgu" path="res://src/ui/low_health_vignette.gd" id="31_vignette"]
 
 [sub_resource type="Resource" id="Resource_grunt"]
@@ -67,11 +69,23 @@ scene = ExtResource("29_shieldbearer")
 min_stage = 2
 elite_min_stage = 3
 
+[sub_resource type="Resource" id="Resource_egglayer"]
+script = ExtResource("21_entry")
+scene = ExtResource("32_egglayer")
+min_stage = 2
+elite_min_stage = 3
+
+[sub_resource type="Resource" id="Resource_giant"]
+script = ExtResource("21_entry")
+scene = ExtResource("33_giant")
+min_stage = 2
+elite_min_stage = 3
+
 [sub_resource type="Resource" id="Resource_swarmer"]
 script = ExtResource("21_entry")
 scene = ExtResource("30_swarmer")
 min_stage = 2
-pack_size = 8
+pack_size = 12
 elite_min_stage = 3
 
 [node name="Main" type="Node2D" unique_id=1823240247]
@@ -85,7 +99,7 @@ character = NodePath("../Character")
 
 [node name="EnemySpawner" parent="StageManager" unique_id=357063823 node_paths=PackedStringArray("character") instance=ExtResource("4_tfod6")]
 character = NodePath("../../Character")
-spawn_table = Array[ExtResource("21_entry")]([SubResource("Resource_grunt"), SubResource("Resource_bulwark"), SubResource("Resource_gunner"), SubResource("Resource_slimeling"), SubResource("Resource_lancer"), SubResource("Resource_toadstinker"), SubResource("Resource_blink"), SubResource("Resource_shieldbearer"), SubResource("Resource_swarmer")])
+spawn_table = Array[ExtResource("21_entry")]([SubResource("Resource_grunt"), SubResource("Resource_bulwark"), SubResource("Resource_gunner"), SubResource("Resource_slimeling"), SubResource("Resource_lancer"), SubResource("Resource_toadstinker"), SubResource("Resource_blink"), SubResource("Resource_shieldbearer"), SubResource("Resource_swarmer"), SubResource("Resource_egglayer"), SubResource("Resource_giant")])
 
 [node name="SpawnerModifier" parent="StageManager/EnemySpawner" unique_id=571715030 node_paths=PackedStringArray("itemFactory") instance=ExtResource("3_alh3a")]
 itemFactory = NodePath("../../../ItemFactory")

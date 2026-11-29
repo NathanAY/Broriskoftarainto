@@ -29,7 +29,8 @@ func test_enemy_health_comes_from_the_scene() -> void:
     var gunner: Dictionary = GamepediaData.enemy_entries().filter(func(e): return e["name"] == "Gunner")[0]
     assert_array(gunner["rows"]).contains([["Health", expected]])
     # The gunner shoots, so its weapon must be listed under it.
-    assert_array(_names(gunner["weapons"])).contains(["Pistol"])
+    var weapon := (enemy.get_node("WeaponHolder").weapons[0] as BaseWeapon).name
+    assert_array(_names(gunner["weapons"])).contains([weapon])
 
 
 func test_enemy_roster_includes_the_basic_enemy_and_every_scene() -> void:

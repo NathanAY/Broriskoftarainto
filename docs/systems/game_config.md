@@ -95,14 +95,25 @@ Read by `EnemySpawner.group_stage_factor()` and `stage_speedup()`. Makes later s
 | `group_growth_per_step` | Share of its own size each type's `group_max` (and the default `group_size`) gains per step, so growth is proportional: with `1.0` a Bulwark goes 1 → 2 and a Grunt 3 → 6 at stage 6, then 3 and 9 at stage 11. Results are rounded. |
 | `interval_speedup_per_stage` | Spawn ticks (base interval and fastest tick) run `1 + this * (stage - 1)` times faster. 0.05 is about 1.95x at stage 20. The slowest tick is untouched, so a crowded arena still backs off. |
 
-## `enemy_variety`
+## `split_on_death`
 
-Read by `EnemySpawner.max_types_for_stage()`. Caps how many distinct enemy types a stage fields; the spawner rolls that roster once per stage (the heaviest open row always, the rest drawn by `enemy_rarity` weight).
+Read by `src/Systems/enemies/split_on_death.gd`.
 
 | Key | Meaning |
 |---|---|
-| `stage_1_max_types` | Max distinct types on stage 1. |
-| `max_types` | Max distinct types on every later stage. |
+| `child_health_fraction` | Share of the parent's current (stage- and elite-scaled) health each child gets. |
+| `spread_radius` | Pixels from the corpse at which children land, clamped to the arena. |
+
+## `enemy_roles`
+
+Read by `EnemySpawner`. Every `enemy_rarity` row has a `role` (`horde` or `special`). The spawner rolls a roster per stage with separate slots for each role, so every stage fields at least one horde type and one special type.
+
+| Key | Meaning |
+|---|---|
+| `horde_types_stage_1`, `horde_types` | Distinct horde types on stage 1 / later stages (heaviest row always in). |
+| `special_types_stage_1`, `special_types` | Distinct special types on stage 1 / later stages (drawn by weight). |
+| `special_share` | Chance a draw picks a special, while the alive cap allows it. |
+| `special_alive_base`, `special_alive_per_stage` | Specials alive at once: `base + per_stage * (stage - 1)`. Counted through the `special_enemies` group. |
 
 ## `enemy_rarity`
 
@@ -110,6 +121,7 @@ Read by `src/Systems/enemy_spawner.gd`. One block per enemy type, keyed by its s
 
 | Key | Meaning |
 |---|---|
+| `role` | `horde` or `special` (default `horde`). See `enemy_roles`. |
 | `weight` | Spawn weight of that enemy's row in `src/Scenes/Game.tscn`, relative to the other open rows. The only place weights live: a scene not listed weighs `1`, and `0` never spawns it. |
 | `group_max` | Most enemies of this type one spawned group may hold (`EnemySpawner.group_size_for()`). Commons use 3, specials 1 so they arrive alone. A scene not listed uses the spawner's `group_size`. Ignored for a row with `pack_size` above 1. |
 | `base_health` | Replaces the `health` stat in the enemy's `Stats` node at spawn, before elite and stage scaling. Omit it to keep the scene's own health. |
@@ -223,3 +235,31 @@ Read by `src/Systems/boss/boss_brain.gd`, `src/Systems/boss/boss_attack.gd` and 
 Add the key to the JSON, read it where it is used with `GameConfig.section("...").get("key", fallback)`, and document it in this file. Keep a fallback in code so a missing key does not break the game.
 
 `test/Systems/Items/test_item_generation_config.gd` checks that the file parses and that every key under `modifier_weights` names a real modifier scene, so a typo there fails a test instead of silently doing nothing.
+
+## `egg_layer`
+
+Read by `src/Systems/movement/bahaviour/egg_layer_movement_behaviour.gd` and `src/Systems/enemies/hatch_after.gd`.
+
+| Key | Meaning |
+|---|---|
+| `egg_interval` | Seconds between eggs. |
+| `max_eggs` | Most of one layer's eggs alive at once. |
+| `keep_away` | Pixels from the player the layer keeps; closer than this it runs away. |
+| `lay_pause` | Seconds it stands still while laying. |
+| `egg_health` | Health of each egg. |
+| `hatch_time` | Seconds from laid to hatched. |
+| `hatch_telegraph` | Last seconds of `hatch_time` the egg swells and shakes. |
+| `hatch_swell` | Extra scale share the egg reaches by the hatch. |
+
+## `territorial_giant`
+
+Read by `src/Systems/movement/bahaviour/territorial_movement_behaviour.gd`.
+
+| Key | Meaning |
+|---|---|
+| `aggro_radius` | Pixels from the giant inside which it turns angry. Also the drawn ring. |
+| `leash_radius` | Pixels beyond which the player counts as escaped. Larger than `aggro_radius`. |
+| `calm_down_time` | Seconds the player must stay beyond the leash before it calms. |
+| `angry_speed_scale`, `calm_speed_scale` | Shares of its movement-speed stat. Above 1 gains nothing: `Enemy` clamps to the stat. |
+| `wander_radius` | How far a calm wander point is picked from the giant. |
+| `burrow_time` | Seconds of the sink-away at wave end, before it frees itself without a reward. |

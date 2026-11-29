@@ -69,7 +69,7 @@ func test_boss_pellets_travel_slower_than_a_plain_projectile() -> void:
 	).is_less(plain_speed)
 
 
-func test_boss_shotgun_is_not_in_the_shop_weapon_pool() -> void:
+func test_enemy_only_weapons_are_not_in_the_shop_weapon_pool() -> void:
 	# The shop factory, the starter menu and the config panel all scan
 	# `src/Resources/weapons/*.tres` non-recursively, so a boss weapon left in
 	# the weapons root would silently become a purchasable item. It lives in the
@@ -80,5 +80,7 @@ func test_boss_shotgun_is_not_in_the_shop_weapon_pool() -> void:
 	for weapon in factory.weapon_resources:
 		offered.append(weapon.resource_path)
 	factory.free()
+	assert_bool("res://src/Resources/weapons/boss/GunnerPistol.tres" in offered).override_failure_message(
+		"the Gunner pistol leaked into the shop weapon pool").is_false()
 	assert_bool(BOSS_SHOTGUN in offered).override_failure_message(
 		"the boss shotgun leaked into the shop weapon pool").is_false()

@@ -21,7 +21,8 @@ class_name SplitOnDeath
 ## How many children the split produces.
 @export_range(1, 6) var split_count: int = 3
 
-## Multiplies the children's health, speed, damage and visual scale.
+## Multiplies the children's damage and visual scale. Health comes from
+## `split_on_death.child_health_fraction` and speed is the parent's.
 @export_range(0.25, 1.0) var split_scale: float = 0.6
 
 ## Set on a spawned child, so a mini does not split again: a chain of splits
@@ -63,9 +64,9 @@ func _on_owner_died(_event: Dictionary) -> void:
 		if child == null:
 			continue
 		_suppress_child_split(child)
-		child.global_position = owner_enemy.global_position + _child_offset(owner_enemy)
+		child.global_position = _child_spawn_position(owner_enemy)
 		child.set_target_position(owner_enemy.target)
-		_scale_child(child)
+		_scale_child(child, owner_enemy)
 		# The death event fires from inside `Health.apply_damage`, which can be
 		# inside a physics callback, and touching the tree from there is a
 		# flushing error. The container is the one the spawner uses, so
@@ -92,11 +93,15 @@ func _suppress_child_split(child: Enemy) -> void:
 			(node as SplitOnDeath).suppressed = true
 
 
-## Where a child lands relative to the parent. A small ring around the corpse,
-## so the children do not stack on top of each other.
-func _child_offset(owner_enemy: Enemy) -> Vector2:
+## Where a child lands. A ring of `split_on_death.spread_radius` around the
+## corpse, so the children are not stacked and a thinned-out pack does not
+## re-merge at once, kept inside the arena when there is one.
+func _child_spawn_position(owner_enemy: Enemy) -> Vector2:
 	var angle := randf_range(0.0, TAU)
-	return Vector2(cos(angle), sin(angle)) * (owner_enemy.body_radius() * 0.6)
+	var radius := float(GameConfig.section("split_on_death").get("spread_radius", 120.0))
+	var pos := owner_enemy.global_position + Vector2(cos(angle), sin(angle)) * radius
+	var arena := get_tree().get_first_node_in_group("arena") as Arena
+	return arena.clamp_to_arena(pos, owner_enemy.body_radius()) if arena != null else pos
 
 
 ## Scales a child's stats and its body down.
@@ -105,12 +110,14 @@ func _child_offset(owner_enemy: Enemy) -> Vector2:
 ## `Health._ready()` reads the health stat once. The collision shape is a
 ## shared sub-resource of the scene, so it has to be duplicated before its
 ## radius is changed - otherwise every instance of the scene would shrink.
-func _scale_child(child: Enemy) -> void:
+func _scale_child(child: Enemy, parent: Enemy) -> void:
 	var child_stats := child.get_node_or_null("Stats") as Stats
 	if child_stats != null:
-		child_stats.set_base_stat("health", child_stats.get_stat("health") * split_scale)
-		child_stats.set_base_stat("movement_speed", child_stats.get_stat("movement_speed") * split_scale)
-		child_stats.set_base_stat("damage", child_stats.get_stat("damage") * split_scale)
+		# Read from the parent so stage and elite scaling carry over.
+		var fraction := float(GameConfig.section("split_on_death").get("child_health_fraction", 0.5))
+		child_stats.set_base_stat("health", parent.stats.get_stat("health") * fraction)
+		child_stats.set_base_stat("movement_speed", parent.stats.get_stat("movement_speed"))
+		child_stats.set_base_stat("damage", parent.stats.get_stat("damage") * split_scale)
 	_scale_circle(child.get_node_or_null("CollisionShape2D"))
 	_scale_circle(child.get_node_or_null("Hitbox/CollisionShape2D"))
 	var child_visual := child.get_node_or_null("Node2D") as Node2D

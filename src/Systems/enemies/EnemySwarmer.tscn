@@ -33,7 +33,7 @@ radius = 25.0
 
 [node name="Enemy" type="CharacterBody2D" unique_id=1951999479]
 script = ExtResource("1_enemy")
-description = "Tiny and fast with one hit point. It arrives in packs of eight, and the pack is the threat."
+description = "Weak but relentless. It arrives in packs of twelve, and the pack is the threat."
 art_width = 55
 
 [node name="Node2D" type="Node2D" parent="." unique_id=1561068006]
@@ -71,12 +71,12 @@ stats = {
 "attack_speed": 1.0,
 "critical_chance": 0.0,
 "critical_multiplier": 1.5,
-"damage": 1.0,
+"damage": 0.6,
 "energy_shield": 0.0,
 "flat_weapon_damage": 0.0,
-"health": 1.0,
+"health": 8.0,
 "item_damage": 5.0,
-"movement_speed": 1.4,
+"movement_speed": 1.0,
 "projectile_pierce": 0.0,
 "projectile_speed_multiplier": 1.0
 }

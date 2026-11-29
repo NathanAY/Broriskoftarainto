@@ -22,6 +22,10 @@ const ROSTER := [
 	{"name": "Blink", "scene": "res://src/Systems/enemies/EnemyBlink.tscn"},
 	{"name": "Shieldbearer", "scene": "res://src/Systems/enemies/EnemyShieldbearer.tscn"},
 	{"name": "Swarmer", "scene": "res://src/Systems/enemies/EnemySwarmer.tscn"},
+	{"name": "Egg Layer", "scene": "res://src/Systems/enemies/EnemyEggLayer.tscn"},
+	{"name": "Egg", "scene": "res://src/Systems/enemies/EnemyEgg.tscn"},
+	{"name": "Hatchling", "scene": "res://src/Systems/enemies/EnemyHatchling.tscn"},
+	{"name": "Territorial Giant", "scene": "res://src/Systems/enemies/EnemyTerritorialGiant.tscn"},
 	{"name": "Vault Baron", "scene": "res://src/Systems/enemies/EnemyFinalBoss.tscn"},
 ]
 

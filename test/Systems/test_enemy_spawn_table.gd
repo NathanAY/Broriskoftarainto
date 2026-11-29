@@ -96,6 +96,7 @@ func test_a_heavier_row_comes_up_more_often() -> void:
     _set_weight(ENEMY_SCENE, 1.0)
     _set_weight(BOSS_SCENE, 9.0)
     spawner.spawn_table = [_entry(ENEMY_SCENE), _entry(BOSS_SCENE)]
+    spawner.current_stage = 2 # stage 1 fields a single horde type
 
     var light := 0
     var heavy := 0
@@ -288,22 +289,73 @@ func test_health_bonus_is_zero_without_a_config_block() -> void:
     _restore_scaling(saved)
 
 
-## A stage fields at most `enemy_variety` distinct types: the stage-1 cap on stage 1,
-## `max_types` after. Derived from the config, not pinned.
-func test_a_stage_fields_no_more_types_than_the_variety_cap() -> void:
-    var spawner: EnemySpawner = _build_tree()["spawner"]
+func _role_rows() -> Array[EnemySpawnEntry]:
     var rows: Array[EnemySpawnEntry] = []
-    for path in [ENEMY_SCENE, BOSS_SCENE, "res://src/Systems/enemies/EnemyBulwark.tscn",
-            "res://src/Systems/enemies/EnemyGunner.tscn", "res://src/Systems/enemies/EnemyLancer.tscn",
-            "res://src/Systems/enemies/EnemySwarmer.tscn", "res://src/Systems/enemies/EnemyBlink.tscn"]:
+    for path in [ENEMY_SCENE, "res://src/Systems/enemies/EnemySwarmer.tscn",
+            BULWARK_SCENE, LANCER_SCENE, "res://src/Systems/enemies/EnemyGunner.tscn",
+            "res://src/Systems/enemies/EnemyBlink.tscn"]:
         rows.append(_entry(path))
-    spawner.spawn_table = rows
+    return rows
+
+
+## Each role fills its own slots, so a rolled roster never holds only commons:
+## it has a horde row and a special row, within each role's own cap.
+func test_a_stage_roster_has_both_roles_within_each_cap() -> void:
+    var spawner: EnemySpawner = _build_tree()["spawner"]
+    spawner.spawn_table = _role_rows()
     for stage in [1, 2]:
         spawner.current_stage = stage
-        spawner.start_wave()
-        var seen := {}
-        for i in 300:
-            seen[spawner.pick_enemy_scene().resource_path] = true
-        assert_int(seen.size()).is_less_equal(spawner.max_types_for_stage())
+        for _i in 20:
+            spawner.start_wave()
+            var roster := spawner._stage_roster()
+            var hordes := spawner._rows_with_role(roster, EnemySpawner.ROLE_HORDE)
+            var specials := spawner._rows_with_role(roster, EnemySpawner.ROLE_SPECIAL)
+            assert_int(hordes.size()).is_between(1, spawner.max_types_for_role(EnemySpawner.ROLE_HORDE))
+            assert_int(specials.size()).is_between(1, spawner.max_types_for_role(EnemySpawner.ROLE_SPECIAL))
+
+
+## The alive cap counts the `special_enemies` group, so a full arena of specials
+## draws only horde rows until some die.
+func test_specials_stop_being_drawn_at_the_alive_cap() -> void:
+    var spawner: EnemySpawner = _build_tree()["spawner"]
+    spawner.spawn_table = _role_rows()
+    var roles := GameConfig.section("enemy_roles")
+    var saved := roles.duplicate()
+    roles["special_share"] = 1.0
     spawner.current_stage = 1
-    assert_int(spawner.max_types_for_stage()).is_less_equal(GameConfig.section("enemy_variety").get("max_types", 4))
+
+    var seen_special := false
+    for _i in 20:
+        seen_special = seen_special or spawner._role(spawner.pick_spawn_entry()) == EnemySpawner.ROLE_SPECIAL
+    assert_bool(seen_special).override_failure_message("a share of 1.0 never drew a special").is_true()
+
+    for _i in spawner.max_specials_alive():
+        var dummy: Node = auto_free(Node.new())
+        add_child(dummy)
+        dummy.add_to_group(EnemySpawner.SPECIAL_GROUP)
+    for _i in 50:
+        assert_str(spawner._role(spawner.pick_spawn_entry())).is_equal(EnemySpawner.ROLE_HORDE)
+
+    roles.clear()
+    roles.merge(saved)
+
+
+func test_with_no_special_rows_the_spawner_falls_back_to_horde_rows() -> void:
+    var spawner: EnemySpawner = _build_tree()["spawner"]
+    spawner.spawn_table = [_entry(ENEMY_SCENE)]
+    var roles := GameConfig.section("enemy_roles")
+    var saved := roles.duplicate()
+    roles["special_share"] = 1.0
+    for _i in 20:
+        assert_that(spawner.pick_enemy_scene()).is_equal(load(ENEMY_SCENE))
+    roles.clear()
+    roles.merge(saved)
+
+
+func test_a_spawned_special_joins_the_special_group() -> void:
+    var ctx := _build_tree()
+    var spawner: EnemySpawner = ctx["spawner"]
+    spawner.use_group_spawning = false
+    spawner.spawn_table = [_entry(LANCER_SCENE)]
+    spawner.spawn_enemy()
+    assert_bool((ctx["enemies"].get_child(0) as Node).is_in_group(EnemySpawner.SPECIAL_GROUP)).is_true()

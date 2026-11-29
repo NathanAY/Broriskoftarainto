@@ -107,7 +107,7 @@ func test_the_children_do_not_split_again() -> void:
 	assert_int(_children_of(enemy).size()).is_equal(3)
 
 
-func test_the_children_are_scaled_down() -> void:
+func test_the_children_are_smaller_and_keep_half_the_scaled_parent_health() -> void:
 	var enemy := _spawn_enemy()
 	var split_scale: float = 0.6
 	_splitter(enemy).split_scale = split_scale
@@ -121,7 +121,7 @@ func test_the_children_are_scaled_down() -> void:
 	var child_health := child.get_node("Health") as Health
 	# The health is scaled before the child enters the tree, so `Health` has
 	# already read the scaled value.
-	assert_float(child_health.max_health).is_equal_approx(parent_health * split_scale, 0.001)
+	assert_float(child_health.max_health).is_equal_approx(parent_health * _health_fraction(), 0.001)
 	assert_float(_body_radius(child)).is_equal_approx(parent_radius * split_scale, 0.001)
 	# The draw scale lives on the container, because `idle`/`move` own
 	# `Sprite2D:scale`. The split shrinks the container, so the animation still
@@ -181,3 +181,35 @@ func test_the_children_chase_the_same_target() -> void:
 
 	var child := _children_of(enemy)[0] as Enemy
 	assert_object(child.target).is_same(prey)
+
+
+func _health_fraction() -> float:
+	return float(GameConfig.section("split_on_death").get("child_health_fraction", 0.5))
+
+
+## A parent whose health was scaled after the scene loaded (stage or elite
+## scaling) passes that on, instead of the children reading the scene's number.
+func test_children_inherit_the_parents_scaled_health_and_speed() -> void:
+	var enemy := _spawn_enemy()
+	enemy.stats.set_base_stat("health", 200.0)
+	enemy.stats.set_base_stat("movement_speed", 0.7)
+
+	_kill(enemy)
+	await _settle()
+
+	var child := _children_of(enemy)[0] as Enemy
+	assert_float((child.get_node("Health") as Health).max_health).is_equal_approx(200.0 * _health_fraction(), 0.001)
+	assert_float(child.stats.get_stat("movement_speed")).is_equal_approx(0.7, 0.001)
+
+
+func test_children_land_within_the_spread_ring() -> void:
+	var enemy := _spawn_enemy()
+	enemy.global_position = Vector2(500, 500)
+	var spread := float(GameConfig.section("split_on_death").get("spread_radius", 120.0))
+
+	_kill(enemy)
+	await _settle()
+
+	for child in _children_of(enemy):
+		# At most the ring (plus the drift of a live enemy over the settle frames): an arena left by another suite may clamp a child inward.
+		assert_float((child as Enemy).global_position.distance_to(enemy.global_position)).is_between(0.0, spread + 10.0)

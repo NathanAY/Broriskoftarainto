@@ -24,6 +24,11 @@ enum ChargeState {
 @export var charge_duration: float = 0.45
 ## How long the creature stands still after the charge, in seconds.
 @export var recover_time: float = 0.4
+## Draw a ground stripe along the charge path during the windup, so a long
+## charge can be read and dodged.
+@export var show_telegraph: bool = true
+@export var telegraph_width: float = 28.0
+@export var telegraph_color: Color = Color(1, 0.25, 0.2, 0.35)
 ## Movement speed multiplier while charging.
 @export var charge_speed_scale: float = 3.0
 
@@ -43,6 +48,7 @@ var _boosted: bool = false
 ## The creature this behaviour drives, held so the death handler can take the
 ## boost off without a second argument.
 var _owner: CharacterBody2D = null
+var _telegraph: Line2D = null
 var _subscribed_to_death: bool = false
 
 
@@ -86,6 +92,7 @@ func _windup(creature_self: CharacterBody2D, node: Node, delta: float) -> void:
     var to_target: Vector2 = node.global_position - creature_self.global_position
     if to_target.length() > 0.001:
         creature_self.sprite.flip_h = to_target.x < 0
+    _update_telegraph(creature_self, to_target)
     _state_timer += delta
     if _state_timer >= windup_time:
         if to_target.length() > 0.001:
@@ -111,9 +118,32 @@ func _recover(creature_self: CharacterBody2D, delta: float) -> void:
         _enter(creature_self, ChargeState.APPROACH)
 
 
+## Aims the stripe at the target, as long as the charge will cover: charge
+## time at charge speed.
+func _update_telegraph(creature_self: CharacterBody2D, to_target: Vector2) -> void:
+    if not show_telegraph or to_target.length() <= 0.001:
+        return
+    if _telegraph == null:
+        _telegraph = Line2D.new()
+        _telegraph.width = telegraph_width
+        _telegraph.default_color = telegraph_color
+        _telegraph.z_index = -1
+        creature_self.add_child(_telegraph)
+    var reach: float = creature_self.stats.get_movement_speed_px() * charge_speed_scale * charge_duration
+    _telegraph.points = PackedVector2Array([Vector2.ZERO, to_target.normalized() * reach])
+
+
+func _clear_telegraph() -> void:
+    if _telegraph != null and is_instance_valid(_telegraph):
+        _telegraph.queue_free()
+    _telegraph = null
+
+
 func _enter(creature_self: CharacterBody2D, next_state: int) -> void:
     state = next_state
     _state_timer = 0.0
+    if next_state != ChargeState.WINDUP:
+        _clear_telegraph()
     if next_state == ChargeState.CHARGE:
         _apply_boost(creature_self)
     elif next_state == ChargeState.RECOVER:

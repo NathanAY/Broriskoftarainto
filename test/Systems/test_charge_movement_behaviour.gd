@@ -132,3 +132,24 @@ func test_the_charge_gives_the_speed_back_when_the_creature_dies() -> void:
     assert_float(enemy.stats.get_movement_speed_px()).override_failure_message(
         "the charge speed boost outlived the creature that died charging"
     ).is_equal_approx(walk_speed, 0.001)
+
+
+func _telegraphs(enemy: Enemy) -> Array:
+    return enemy.get_children().filter(func(c: Node) -> bool: return c is Line2D and not c.is_queued_for_deletion())
+
+
+## A long charge has to be readable: a stripe along the aim appears with the
+## windup and is gone once the charge starts.
+func test_the_windup_draws_a_stripe_that_is_gone_when_the_charge_starts() -> void:
+    var ctx := _make_charger()
+    var enemy: Enemy = ctx["enemy"]
+    var charge: ChargeMovementBehaviour = ctx["charge"]
+    enemy.global_position = Vector2.ZERO
+    (ctx["target"] as Node2D).global_position = Vector2(charge.stop_distance - 1.0, 0)
+
+    charge.process_movement(enemy, 0.016) # approach -> windup
+    charge.process_movement(enemy, 0.016)
+    assert_int(_telegraphs(enemy).size()).is_equal(1)
+
+    charge.process_movement(enemy, charge.windup_time) # windup ends -> charge
+    assert_int(_telegraphs(enemy).size()).is_equal(0)

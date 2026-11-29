@@ -74,20 +74,19 @@ const VARIANTS := [
 	{
 		"name": "Shieldbearer",
 		"scene": "res://src/Systems/enemies/EnemyShieldbearer.tscn",
-		# It still hurts on touch; the shield is what makes you approach it.
+		# It still hurts on touch; armor makes every hit land for less.
 		"weapon": "contact",
-		# It pays for the shield with speed. Health is set in game_config.json.
+		# It pays for the armor with speed. Health is set in game_config.json.
 		"slower_than_grunt": true,
-		"has_shield": true,
+		"has_armor": true,
 	},
 	{
 		"name": "Swarmer",
 		"scene": "res://src/Systems/enemies/EnemySwarmer.tscn",
 		# A pack of tiny bodies, each of which still hurts on touch.
 		"weapon": "contact",
-		# It is the opposite trade: one hit kills it, but it closes fast.
+		# The opposite trade: frailer than the grunt, and it keeps pace in a pack.
 		"fragile_than_grunt": true,
-		"faster_than_grunt": true,
 		"smaller_than_grunt": true,
 	},
 ]
@@ -399,10 +398,10 @@ func test_every_variant_carries_the_trick_its_role_says() -> void:
 			assert_object(enemy.get_node_or_null("AreaBurstOnEnter") as AreaBurstOnEnter).override_failure_message(
 				"%s carries no death burst" % variant["name"]
 			).is_not_null()
-		if variant.get("has_shield", false):
-			assert_object(enemy.get_node_or_null("FrontShield") as FrontShield).override_failure_message(
-				"%s carries no front shield" % variant["name"]
-			).is_not_null()
+		if variant.get("has_armor", false):
+			assert_float(enemy.stats.get_stat("armor")).override_failure_message(
+				"%s has no armor" % variant["name"]
+			).is_greater(0.0)
 
 
 func test_the_bulwark_hurts_on_touch() -> void:

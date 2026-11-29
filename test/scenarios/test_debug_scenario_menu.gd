@@ -33,7 +33,7 @@ func after_test() -> void:
 
 func test_menu_lists_a_button_per_scenario() -> void:
     assert_int(menu.SCENARIOS.size()).is_greater_equal(3)
-    var scenario_list: VBoxContainer = menu.get_node("Control/Center/Menu/ScenarioList")
+    var scenario_list: VBoxContainer = menu.get_node("Control/Menu/ScenarioScroll/ScenarioList")
     for index in menu.SCENARIOS.size():
         var button: Button = scenario_list.get_node_or_null(
             "ScenarioRow%d/ScenarioButton%d" % [index, index]
@@ -42,6 +42,22 @@ func test_menu_lists_a_button_per_scenario() -> void:
             "scenario %d has no button" % index
         ).is_not_null()
         assert_str(button.text).is_equal(menu.SCENARIOS[index]["title"])
+
+
+## Scenarios keep being added, so the list must scroll rather than push the rest of
+## the panel off the window. Checked by where the Back button lands once the layout
+## has settled: it must still be on screen, and the scroll box must have taken the
+## leftover height rather than collapsing to nothing.
+func test_scenario_list_scrolls_so_the_panel_fits_the_window() -> void:
+    var scroll: ScrollContainer = menu.get_node("Control/Menu/ScenarioScroll")
+    var scenario_list: VBoxContainer = menu.get_node("Control/Menu/ScenarioScroll/ScenarioList")
+    assert_object(scenario_list.get_parent()).is_same(scroll)
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var back: Button = menu.get_node("Control/Menu/BackButton")
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    assert_float(back.get_global_rect().end.y).is_less_equal(viewport_size.y)
+    assert_float(scroll.size.y).is_greater(0.0)
 
 
 func test_every_listed_scenario_scene_exists() -> void:
@@ -73,7 +89,7 @@ func test_each_row_button_opens_its_own_scenario() -> void:
     # different scenario than the one it is labelled with. `pressed` is connected
     # more than once (`UiMenuButton` adds its own sound hook), so this looks for
     # the menu among the targets rather than counting them.
-    var scenario_list: VBoxContainer = menu.get_node("Control/Center/Menu/ScenarioList")
+    var scenario_list: VBoxContainer = menu.get_node("Control/Menu/ScenarioScroll/ScenarioList")
     for index in menu.SCENARIOS.size():
         var button: Button = scenario_list.get_node(
             "ScenarioRow%d/ScenarioButton%d" % [index, index]
@@ -96,7 +112,7 @@ func test_out_of_range_index_is_refused() -> void:
 ## hands the value straight through, so a wider slider than the spawner accepts
 ## would silently clamp at one end and read as a bug in the scenario.
 func test_slider_range_matches_the_spawner_range() -> void:
-    var slider: HSlider = menu.get_node("Control/Center/Menu/MonsterRow/MonsterSlider")
+    var slider: HSlider = menu.get_node("Control/Menu/MonsterRow/MonsterSlider")
     assert_float(slider.min_value).is_equal_approx(EnemySpawner.MIN_SPAWN_MULTIPLIER, 0.001)
     assert_float(slider.max_value).is_equal_approx(EnemySpawner.MAX_SPAWN_MULTIPLIER, 0.001)
     assert_float(menu.MIN_MONSTER_MULTIPLIER).is_equal_approx(
@@ -114,7 +130,7 @@ func test_slider_defaults_to_a_normal_run() -> void:
 ## The picked density has to reach the scenario. The static is process-wide and
 ## outlives the test, so every test here sets it rather than relying on a default.
 func test_picked_density_is_handed_over() -> void:
-    var slider: HSlider = menu.get_node("Control/Center/Menu/MonsterRow/MonsterSlider")
+    var slider: HSlider = menu.get_node("Control/Menu/MonsterRow/MonsterSlider")
     slider.value = 7.5
     menu._publish_monster_multiplier()
     assert_float(DebugScenarioSetup.pending_monster_multiplier).is_equal_approx(7.5, 0.001)
@@ -161,7 +177,7 @@ func test_picked_character_replaces_the_scenario_character() -> void:
 
 
 func test_density_handed_over_is_clamped_to_the_range() -> void:
-    var slider: HSlider = menu.get_node("Control/Center/Menu/MonsterRow/MonsterSlider")
+    var slider: HSlider = menu.get_node("Control/Menu/MonsterRow/MonsterSlider")
     # Set past the slider's own range, which is what a stale value from a
     # previous run of the picker would look like.
     slider.set_value_no_signal(100.0)

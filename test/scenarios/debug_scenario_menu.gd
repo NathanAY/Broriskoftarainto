@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 ## Debug scenario picker, opened by the main menu's "Debug scenarios" button.
+## The rows sit in a scroll box, so adding a scenario never pushes the panel
+## off the screen.
 ##
 ## Dev-only: every scene it lists lives under `test/scenarios/`, and none of it
 ## ships. The default way to play is still the main menu's "New game" button ->
@@ -64,10 +66,11 @@ const CHARACTERS_DIR := "res://src/Assets/character"
 
 var character_picker: OptionButton
 
-@onready var scenario_list: VBoxContainer = $Control/Center/Menu/ScenarioList
-@onready var back_button: Button = $Control/Center/Menu/BackButton
-@onready var monster_slider: HSlider = $Control/Center/Menu/MonsterRow/MonsterSlider
-@onready var monster_value_label: Label = $Control/Center/Menu/MonsterRow/MonsterValueLabel
+@onready var scenario_scroll: ScrollContainer = $Control/Menu/ScenarioScroll
+@onready var scenario_list: VBoxContainer = $Control/Menu/ScenarioScroll/ScenarioList
+@onready var back_button: Button = $Control/Menu/BackButton
+@onready var monster_slider: HSlider = $Control/Menu/MonsterRow/MonsterSlider
+@onready var monster_value_label: Label = $Control/Menu/MonsterRow/MonsterValueLabel
 
 
 func _ready() -> void:
@@ -95,8 +98,9 @@ func _add_character_picker() -> void:
 					character_picker.item_count - 1,
 					CHARACTERS_DIR.path_join(dir_name).path_join(file_name)
 				)
-	scenario_list.add_sibling(character_picker)
-	scenario_list.get_parent().move_child(character_picker, scenario_list.get_index())
+	# Beside the scroll, not the list: the list lives inside the scroll.
+	scenario_scroll.add_sibling(character_picker)
+	scenario_scroll.get_parent().move_child(character_picker, scenario_scroll.get_index())
 
 
 ## The character path the dropdown shows ("" = scenario default).

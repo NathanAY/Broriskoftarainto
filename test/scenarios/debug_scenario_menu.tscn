@@ -13,59 +13,60 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Center" type="CenterContainer" parent="Control"]
+[node name="Menu" type="VBoxContainer" parent="Control"]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Menu" type="VBoxContainer" parent="Control/Center"]
-layout_mode = 2
+anchor_left = 0.3
+anchor_top = 0.08
+anchor_right = 0.7
+anchor_bottom = 0.92
 theme_override_constants/separation = 8
 
-[node name="TitleLabel" type="Label" parent="Control/Center/Menu"]
+[node name="TitleLabel" type="Label" parent="Control/Menu"]
 layout_mode = 2
 text = "Debug scenarios"
 horizontal_alignment = 1
 
-[node name="HintLabel" type="Label" parent="Control/Center/Menu"]
+[node name="HintLabel" type="Label" parent="Control/Menu"]
 layout_mode = 2
 text = "Not part of a normal run - \"New game\" is the default way to play."
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="ScenarioList" type="VBoxContainer" parent="Control/Center/Menu"]
+[node name="ScenarioScroll" type="ScrollContainer" parent="Control/Menu"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ScenarioList" type="VBoxContainer" parent="Control/Menu/ScenarioScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="MonsterRow" type="HBoxContainer" parent="Control/Center/Menu"]
+[node name="MonsterRow" type="HBoxContainer" parent="Control/Menu"]
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 8
 
-[node name="MonsterLabel" type="Label" parent="Control/Center/Menu/MonsterRow"]
+[node name="MonsterLabel" type="Label" parent="Control/Menu/MonsterRow"]
 layout_mode = 2
 size_flags_vertical = 1
 text = "Monsters"
 
-[node name="MonsterSlider" type="HSlider" parent="Control/Center/Menu/MonsterRow"]
-custom_minimum_size = Vector2(220, 0)
+[node name="MonsterSlider" type="HSlider" parent="Control/Menu/MonsterRow"]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 min_value = 0.1
 max_value = 20.0
 step = 0.1
 value = 1.0
 
-[node name="MonsterValueLabel" type="Label" parent="Control/Center/Menu/MonsterRow"]
+[node name="MonsterValueLabel" type="Label" parent="Control/Menu/MonsterRow"]
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 size_flags_vertical = 1
 text = "1.0x"
 
-[node name="BackButton" type="Button" parent="Control/Center/Menu"]
-custom_minimum_size = Vector2(220, 0)
+[node name="BackButton" type="Button" parent="Control/Menu"]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Back"

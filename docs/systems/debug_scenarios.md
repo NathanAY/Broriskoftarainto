@@ -104,7 +104,7 @@ Two floors, both deliberate:
 
 ## Key scripts / scenes
 
-- `test/scenarios/debug_scenario_menu.gd` — the picker. `SCENARIOS` is the list; a row (button + description) is generated per entry, so a scenario is one dict here plus one `.tscn`, and the list cannot drift from what is on disk. `scene_path_for(index)` is the routing seam the tests read.
+- `test/scenarios/debug_scenario_menu.gd` — the picker. `SCENARIOS` is the list; a row (button + description) is generated per entry, so a scenario is one dict here plus one `.tscn`, and the list cannot drift from what is on disk. The panel is anchored to a percentage of the screen (30%-70% wide, 8%-92% tall), and the rows sit in a `ScenarioScroll` box that takes the height left over, so the panel stays on screen as scenarios are added. `scene_path_for(index)` is the routing seam the tests read.
 - `test/scenarios/scenario_setup.gd` (`DebugScenarioSetup`) — the whole configuration of one scenario, as exports on a node at the end of the scenario scene.
 - `test/scenarios/sandbox_menu.gd` (`SandboxMenu`) — the sandbox panel, built in code by `_install_sandbox_menu()` when a scenario sets `sandbox = true`.
 - `test/scenarios/scenario_*.tscn` — each instances `src/Scenes/Game.tscn` and adds one `ScenarioSetup`.

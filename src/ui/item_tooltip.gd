@@ -72,7 +72,7 @@ const STAT_HINTS: Dictionary = {
     "area_size_multiplier": "Multiplier for the size of explosions and area effects.",
     "projectile_pierce": "Number of enemies a projectile can pass through before disappearing.",
     "projectile_speed_multiplier": "Multiplier for projectile travel speed.",
-    "life_leach": "Heals you for a share of the damage you deal, on every hit.\nFormula: damage dealt x life leach.\nExample: 0.05 life leach (5%) and a 40 damage hit heals 2 HP.",
+    "life_leach": "Every hit has this chance to heal you {life_leach_heal} HP, whatever the damage.\nAbove 100% each full 100% always heals, and the rest is the chance of one more.\nExample: 5% heals {life_leach_heal} HP on about 1 hit in 20.\nExample: 120% always heals {life_leach_heal} HP, plus {life_leach_heal} more 20% of the time.",
     "money": "Currency used to buy and reroll items in the shop.",
     "stock_investment": "Pays this many coins every time you enter the shop, then grows by {stock_investment_growth} of itself, so it pays more every stage.",
     "coin_gain": "Extra coins from every kill and boss bounty.\n0.03 = 3 percent more coins.",
@@ -91,6 +91,9 @@ static func stat_hint(stat_name: String, stats: Stats = null) -> String:
     if stat_name == "armor" and stats != null:
         var mitigation := 1.0 - Damage.armor_multiplier(stats.get_stat("armor"))
         hint += "\nCurrent mitigation: %d%%." % roundi(mitigation * 100.0)
+    if stat_name == "life_leach":
+        var heal := float(GameConfig.section("life_leach").get("heal", 1.0))
+        hint = hint.replace("{life_leach_heal}", format_value(heal))
     if stat_name == "stock_investment":
         var growth := float(GameConfig.section("economy").get("stock_investment_growth", 0.0))
         hint = hint.replace("{stock_investment_growth}", _percent_text(growth * 100.0))

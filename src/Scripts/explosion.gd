@@ -81,6 +81,9 @@ func _process(delta: float):
         queue_free()
 
 func _on_body_entered(body: Node):
+    # The blast never hurts whoever fired it (a shotgun's explosive shot at point-blank range).
+    if body == holder:
+        return
     if body.has_node("Health"):
         do_damage(body)
     else:

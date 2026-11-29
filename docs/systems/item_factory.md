@@ -60,7 +60,7 @@ func _generate_stat_modifiers(_chosen_stat, base_value) -> Dictionary:
 | `critical_chance` | 0.0 | **6.0 (floor)** | Set by `item_generation.stat_overrides.critical_chance.min_roll` in `game_config.json`: the constant 1.0 is raised to 6 pp of a 0-100 scale. |
 | `armor` | 0.0 | **1.0 (constant)** | +1 armor ≈ +10% EHP at 0 armor (`Damage.armor_multiplier`), and always exactly the same number. |
 | `flat_regen_per_second` / `percent_regen_per_second` | not in `DEFAULT_STATS`, and never rolled | — | Filtered out of the rollable pool (see above). The regen items already exist as effect items, and each publishes its per-second rate into the stat. |
-| `life_leach` | 0.0 | **0.05 (`roll` override)** | A fraction of damage dealt healed, so the roll is 5% leech. |
+| `life_leach` | 0.0 | **0.05 (`roll` override)** | A per-hit chance to heal a flat HP amount, so the roll is a 5% chance. |
 | `flat_weapon_damage` | 0.0 | **1.0 (constant)** | +10% WB on a Fist, +20% on a Shotgun. Unbounded vs weapon tier. |
 | `projectile_pierce` | 0.0 | **1.0 (constant)** | +1 target on a Pistol that already pierces 1 → **+100% WB**. |
 | `attack_range`, `area_radius` | 500.0 / 1.0 | 25-50 / 0.05-0.10 | **Nothing. No code reads either stat.** |

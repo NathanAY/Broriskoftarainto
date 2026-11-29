@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("2_05jwy")
 name = "Life leach"
-description = "Life leach +5%"
+description = "Life leach +5% chance"
 modifiers = {
 "life_leach": {
 "flat": 0.05

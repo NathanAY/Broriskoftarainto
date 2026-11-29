@@ -250,19 +250,46 @@ func test_player_crits_from_stat_alone() -> void:
 
 # ---------------- life leach ----------------
 
-## Life leach is a plain stat: a direct hit heals the attacker by `life_leach` x the
-## damage the hit dealt, derived here from the stat rather than pinned to a literal.
-func test_direct_hit_heals_attacker_by_life_leach_stat() -> void:
+## Life leach is a chance to heal a flat amount, not a share of the damage: at a
+## certain chance two very different hits heal the same configured amount.
+func test_life_leach_heals_a_flat_amount_whatever_the_damage() -> void:
+	var heal := float(GameConfig.section("life_leach").get("heal", 1.0))
+	for damage in [5.0, 200.0]:
+		var attacker := _entity("Attacker")
+		var target := _entity("Target")
+		_stats(attacker).add_modifier({"life_leach": {"flat": 1.0}})
+		_health(attacker).current_health = BIG_HEALTH / 2.0
+
+		Damage.deal(_hit(target, damage, BaseWeapon.new()), _bus(attacker))
+
+		assert_float(_health(attacker).current_health).is_equal_approx(BIG_HEALTH / 2.0 + heal, 0.001)
+
+
+## 250% is two guaranteed procs plus a 50% chance of a third.
+func test_life_leach_above_100_percent_guarantees_whole_procs_and_rolls_the_rest() -> void:
+	var heal := float(GameConfig.section("life_leach").get("heal", 1.0))
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).add_modifier({"life_leach": {"flat": 0.1}})
-	_health(attacker).current_health = BIG_HEALTH / 2.0
-	var ctx := _hit(target, 20.0, BaseWeapon.new())
+	_stats(attacker).add_modifier({"life_leach": {"flat": 2.5}})
+	var seen := {}
+	for i in 200:
+		_health(attacker).current_health = BIG_HEALTH / 2.0
+		Damage.deal(_hit(target, 1.0, BaseWeapon.new()), _bus(attacker))
+		seen[roundi((_health(attacker).current_health - BIG_HEALTH / 2.0) / heal)] = true
+	assert_array(seen.keys()).contains_exactly_in_any_order([2, 3])
 
-	Damage.deal(ctx, _bus(attacker))
 
-	var expected: float = BIG_HEALTH / 2.0 + ctx.final_amount * _stats(attacker).get_stat("life_leach")
-	assert_float(_health(attacker).current_health).is_equal_approx(expected, 0.001)
+func test_life_leach_chance_decides_how_often_a_hit_heals() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).add_modifier({"life_leach": {"flat": 0.5}})
+	var heals := 0
+	for i in 400:
+		_health(attacker).current_health = BIG_HEALTH / 2.0
+		Damage.deal(_hit(target, 1.0, BaseWeapon.new()), _bus(attacker))
+		if _health(attacker).current_health > BIG_HEALTH / 2.0:
+			heals += 1
+	assert_int(heals).is_between(120, 280)
 
 
 func test_no_life_leach_without_a_weapon_or_a_stat() -> void:
@@ -278,11 +305,13 @@ func test_no_life_leach_without_a_weapon_or_a_stat() -> void:
 	assert_float(_health(attacker).current_health).is_equal(BIG_HEALTH / 2.0)
 
 
-func test_negative_life_leach_hurts_the_attacker() -> void:
+func test_negative_life_leach_never_heals_or_hurts() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).add_modifier({"life_leach": {"flat": -0.1}})
+	_stats(attacker).add_modifier({"life_leach": {"flat": -0.5}})
+	_health(attacker).current_health = BIG_HEALTH / 2.0
 
-	Damage.deal(_hit(target, 20.0, BaseWeapon.new()), _bus(attacker))
+	for i in 20:
+		Damage.deal(_hit(target, 20.0, BaseWeapon.new()), _bus(attacker))
 
-	assert_float(_health(attacker).current_health).is_less(BIG_HEALTH)
+	assert_float(_health(attacker).current_health).is_equal(BIG_HEALTH / 2.0)

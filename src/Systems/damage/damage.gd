@@ -62,8 +62,10 @@ static func apply_armor(ctx: DamageContext, stats: Stats) -> void:
 	ctx.final_amount *= armor_multiplier(stats.get_stat("armor"))
 
 
-## Life leach: the attacker heals `life_leach` (a fraction, 0.05 = 5%) of the final
-## damage of a direct hit. Negative leach hurts the attacker, like a drain.
+## Life leach: every direct hit has a `life_leach` chance (a fraction, 0.05 = 5%)
+## to heal the attacker a flat `life_leach.heal` HP, whatever the hit's damage.
+## Above 100% the whole part is guaranteed procs and the remainder is the chance
+## of one more: 1.2 always heals once, and 20% of the time twice.
 static func _apply_life_leach(ctx: DamageContext) -> void:
 	if not is_instance_valid(ctx.attacker):
 		return
@@ -71,9 +73,12 @@ static func _apply_life_leach(ctx: DamageContext) -> void:
 	var health := _health_of(ctx.attacker)
 	if stats == null or health == null:
 		return
-	var leach := stats.get_stat("life_leach")
-	if leach != 0.0:
-		health.heal(ctx.final_amount * leach)
+	var chance := maxf(stats.get_stat("life_leach"), 0.0)
+	var procs := int(chance)
+	if randf() < chance - floorf(chance):
+		procs += 1
+	if procs > 0:
+		health.heal(procs * 1.0)
 
 
 static func _roll_crit(ctx: DamageContext, bus: EventManager) -> void:

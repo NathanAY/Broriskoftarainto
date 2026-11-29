@@ -271,6 +271,32 @@ func test_bound_explosive_shot_only_fires_on_its_weapon() -> void:
     test_scene.free()
 
 
+func test_explosion_never_damages_its_own_holder() -> void:
+    var runner := scene_runner(WeaponTestSupport.TEST_SCENE)
+    var test_scene := runner.scene()
+    get_tree().current_scene = test_scene
+
+    var character: Character = test_scene.get_node("Character")
+    var enemy: Enemy = test_scene.get_node("Enemy")
+    var player_health: Health = character.get_node("Health")
+    var enemy_health: Health = enemy.get_node("Health")
+    var player_before := player_health.current_health
+    var enemy_before := enemy_health.current_health
+
+    var explosion: Explosion = load("res://src/Scenes/Explosion.tscn").instantiate()
+    explosion.attachEventManager(character.get_node("EventManager"))
+    explosion.damage = 1.0
+    test_scene.add_child(explosion)
+
+    explosion._on_body_entered(character)
+    explosion._on_body_entered(enemy)
+
+    assert_float(player_health.current_health).is_equal(player_before)
+    assert_float(enemy_health.current_health).is_less(enemy_before)
+
+    test_scene.free()
+
+
 func _first_explosion(scene: Node) -> Explosion:
     for child in scene.get_children():
         if child is Explosion:

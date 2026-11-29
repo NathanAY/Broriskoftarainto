@@ -203,7 +203,7 @@ Every stat gets an explicit **Δ% per price-1 item**, plus a **cap on the total*
 | `movement_speed` | **+2%** | ×2.0 (600 px/s) | Both an offensive (kiting) and defensive tool — costs ~3% |
 | `critical_chance` | **+2 pp** | +60 pp | 0-100 scale, rolled in `Damage.deal()`; at 1.5× mult, 1 pp = +0.5% WB |
 | `critical_multiplier` | **+0.02** | ×3.0 | Only worth anything alongside `critical_chance` |
-| `life_leach` | **+0.05** (flat, fraction of damage dealt) | +0.10 total (10% life leech) | Double-dipping: it is simultaneously OFF and DEF |
+| `life_leach` | **+0.05** (flat, chance per hit to heal 1 HP) | +0.10 total (10% chance) | Re-score: it no longer scales with damage, so the old OFF/DEF double-dip note is obsolete |
 | `projectile_pierce` | **+1** | +2 | Only meaningful for projectile weapons; +1 is a doubling on a piercing one |
 | `projectile_speed_multiplier` | **+3%** | ×2.0 | Mostly uptime; low weight in the candidate pool |
 | `area_size_multiplier` | **+2%** | ×2.0 | Area damage scales ~r², so +2% radius = +4% AoE damage |

@@ -7,6 +7,9 @@ var ignore_groups: Array[StringName] = []
 var modifier_meta := "spawned_by_SpinningOrbsModifier"
 # Export so the value survives PackedScene.pack() if ever dynamically configured.
 @export var trigger_event := "on_hit"# "on_hit" "on_kill"
+## One of these clips plays for each direct hit that adds or refreshes an orb.
+## Set in `SpinningOrbsModifier.tscn` (`src/Assets/sounds/spinning_orbs/hit/`).
+@export var hit_sounds: Array[AudioStream] = []
 ## Live orbs, oldest first. A refresh moves the refreshed orb to the back.
 var _orbs: Array[SpinningOrb] = []
 ## The orbit slot each live orb holds. A slot is the orb's place on the ring and
@@ -54,6 +57,7 @@ func _add_orb():
     # cached from `on_stat_changes` would stay 0 until some stat changed.
     orb.damage = stats.get_stat("item_damage") * _damage_fraction() * stats.get_stat("damage")
     orb.ignore_groups = ignore_groups
+    orb.hit_sounds = hit_sounds
     orb.event_manager = event_manager
     orb.life_left = _duration()
     orb.set_meta(modifier_meta, true)

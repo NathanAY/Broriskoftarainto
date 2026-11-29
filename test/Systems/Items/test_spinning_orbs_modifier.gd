@@ -5,6 +5,7 @@ class_name SpinningOrbsModifierTest
 extends GdUnitTestSuite
 
 const SCENE := "res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn"
+const ORB := "res://src/Scenes/OrbitingOrb.tscn"
 
 
 func _config() -> Dictionary:
@@ -107,16 +108,16 @@ func test_a_refresh_leaves_every_orb_where_it_is() -> void:
 	for i in cap:
 		await _direct_hit(holder)
 	await await_idle_frame()
-	var before := _world_angles(holder)
+	var angles_before := _world_angles(holder)
 	await _direct_hit(holder)
 	await await_idle_frame()
 	await await_idle_frame()
-	var after := _world_angles(holder)
-	assert_int(after.size()).is_equal(cap)
-	var first: SpinningOrb = before.keys()[0]
-	var spun := fposmod(after[first] - before[first], 360.0)
-	for orb in before:
-		var moved := fposmod(after[orb] - before[orb], 360.0)
+	var angles_after := _world_angles(holder)
+	assert_int(angles_after.size()).is_equal(cap)
+	var first: SpinningOrb = angles_before.keys()[0]
+	var spun := fposmod(angles_after[first] - angles_before[first], 360.0)
+	for orb in angles_before:
+		var moved := fposmod(angles_after[orb] - angles_before[orb], 360.0)
 		assert_float(moved).is_equal_approx(spun, 0.5)
 
 
@@ -172,6 +173,56 @@ func test_damage_without_a_weapon_never_creates_an_orb() -> void:
 	Damage.deal(ctx, holder.get_node("EventManager"))
 	await await_idle_frame()
 	assert_int(_orbs(holder).size()).is_equal(0)
+
+
+## The scene must ship every cut clip, or a hit spawns its orb silently.
+func test_scene_has_every_cut_hit_sound() -> void:
+	var modifier = auto_free(load(SCENE).instantiate())
+	var clips := 0
+	for file in DirAccess.get_files_at("res://src/Assets/sounds/spinning_orbs/hit"):
+		if file.ends_with(".wav"):
+			clips += 1
+	assert_int(modifier.hit_sounds.size()).is_equal(clips)
+
+
+## The sound belongs to the orb touching an enemy, not to the weapon hit that spawns
+## it: the spawning hit itself stays silent.
+func test_a_direct_hit_that_spawns_an_orb_plays_no_sound() -> void:
+	SoundTestSupport.release_all_players()
+	var holder := _build_holder()
+	_attach(holder, 1)
+	SoundManager.sounds_to_play.clear()
+	var ctx := DamageContext.new()
+	ctx.weapon = BaseWeapon.new()
+	holder.get_node("EventManager").emit_event("on_hit", {"damage_context": ctx})
+	assert_int(SoundManager.sounds_to_play.size()).is_equal(0)
+
+
+## The queue drains in `_process`, so the clip is checked in the same call as the contact.
+func test_an_orb_touching_an_enemy_queues_one_of_the_hit_sounds() -> void:
+	SoundTestSupport.release_all_players()
+	var holder := _build_holder()
+	var modifier = _attach(holder, 1)
+	var orb: SpinningOrb = load(ORB).instantiate()
+	orb.orbit_center = holder
+	orb.event_manager = holder.get_node("EventManager")
+	orb.hit_sounds = modifier.hit_sounds
+	holder.add_child(orb)
+	orb.overlapping_bodies.append(_build_target())
+	SoundManager.sounds_to_play.clear()
+	orb._deal_contact_damage()
+	assert_int(SoundManager.sounds_to_play.size()).is_equal(1)
+	assert_bool(modifier.hit_sounds.has(SoundManager.sounds_to_play[0][SoundManager.SOUND])).is_true()
+	SoundManager.sounds_to_play.clear()
+
+
+func test_damage_without_a_weapon_stays_silent() -> void:
+	SoundTestSupport.release_all_players()
+	var holder := _build_holder()
+	_attach(holder, 1)
+	SoundManager.sounds_to_play.clear()
+	holder.get_node("EventManager").emit_event("on_hit", {"damage_context": DamageContext.new()})
+	assert_int(SoundManager.sounds_to_play.size()).is_equal(0)
 
 
 func test_tooltip_states_the_damage_share_and_orbs_per_stack() -> void:

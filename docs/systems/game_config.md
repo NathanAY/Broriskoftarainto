@@ -140,6 +140,7 @@ Read by `src/Systems/Items/modifiers/spinning_orbs_modifier.gd` and `src/Scenes/
 | `damage_fraction` | Share of `item_damage` each orb deals per hit (0.5 = 50%). |
 | `orbit_radius` | Orbit distance from the holder, in meters. |
 | `orbit_speed` | Orbit speed, in degrees per second. |
+| `hit_sound_db` | Volume offset (dB) of the swipe clip an orb plays when it hits an enemy. |
 
 ## `run_event`
 

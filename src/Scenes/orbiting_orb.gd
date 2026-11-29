@@ -17,6 +17,8 @@ class_name SpinningOrb
 
 var event_manager: EventManager
 var ignore_groups: Array[StringName] = []
+## One of these clips plays for each enemy the orb touches. Set by the spawning modifier.
+var hit_sounds: Array[AudioStream] = []
 var overlapping_bodies: Array = []
 var modifier_meta := "spawned_by_SpinningOrb"
 ## Seconds until the orb expires. The spawning modifier sets it; a hit at its cap
@@ -76,4 +78,5 @@ func _deal_contact_damage():
         ctx.final_amount = damage
         ctx.tags.append(modifier_meta)
         Damage.deal(ctx, event_manager)
+        SoundManager.play(hit_sounds.pick_random(), float(GameConfig.section("spinning_orbs").get("hit_sound_db", -20.0)), 0.0)
     overlapping_bodies.clear()

@@ -185,6 +185,21 @@ func test_a_freed_target_reads_as_no_target_rather_than_the_player() -> void:
     ).is_null()
 
 
+## Most stats are fractions (crit chance, multipliers), so the item creators must
+## keep a fractional value instead of rounding it to a whole number.
+func test_item_creator_fields_keep_fractional_values() -> void:
+    _spawn_entities()
+    _open_panel(null)
+    var list := "Control/VBoxContainer/WeaponsAndItemsContainer/ItemsContainer/ItemsHBox/AvailableItemsScroll/AvailableItemsList/"
+    for field in ["StatCreatorBox/StatValue", "BuffCreatorBox/BuffValue", "DebuffCreatorBox/DebuffValue"]:
+        var spin := panel.get_node(list + field) as SpinBox
+        for wanted in [0.15, -1.5]:
+            spin.value = wanted
+            assert_float(spin.value).override_failure_message(
+                "%s rounded %s to %s" % [field, wanted, spin.value]
+            ).is_equal_approx(wanted, 0.0001)
+
+
 func test_the_pause_menu_offers_a_configure_enemy_button() -> void:
     var pause_menu: Node = load(PAUSE_MENU).instantiate()
     add_child(pause_menu)

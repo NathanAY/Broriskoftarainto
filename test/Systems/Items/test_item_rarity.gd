@@ -38,7 +38,9 @@ func _count_lines(item: Item, gains: bool) -> int:
 	var count := 0
 	for stat_name in item.modifiers:
 		var flat := float(item.modifiers[stat_name]["flat"])
-		if (flat > 0.0) == gains:
+		# A neutral stat is always a gain line, whichever sign it rolled.
+		var is_gain: bool = flat > 0.0 or stat_name in Stats.NEUTRAL_STATS
+		if is_gain == gains:
 			count += 1
 	return count
 

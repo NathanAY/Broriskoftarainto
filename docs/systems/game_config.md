@@ -11,6 +11,7 @@ Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 | Key | Meaning |
 |---|---|
 | `negative_modifier_chance` | 0-1. How often a generated item's downside is a harmful **modifier** (a life drain) instead of a negated stat. `0` switches harmful modifiers off. |
+| `neutral_stat_negative_chance` | 0-1. Chance a rolled gain on a neutral stat (`enemy_spawn_rate`) points down (fewer enemies) instead of up. Neutral stats are never rolled as a loss. |
 | `repeat_item_chance_scale` | 0-1. Scales how often the shop / a drop re-offers an item generated earlier this run. The raw chance is `N / (N + 1)` for a pool of `N` items; this multiplies it. `1` is the old behaviour (almost always a repeat), `0.25` caps repeats at 25%, `0` is a new item every time. |
 | `stat_overrides` | Per-stat tweaks, keyed by stat name (any stat in `stats.gd` or a modifier's `provided_stat`). Each entry may set `roll`, `min_roll` and/or `pick_weight`, see below. |
 | `type_weights` | Relative chance of each generated item kind (`stat`, `effect`, `buff`, `debuff`). Default shares: stat 55%, effect 30%, buff 7.5%, debuff 7.5%. Weights are relative, not required to sum to 1. |
@@ -22,7 +23,7 @@ Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 - `min_roll`: smallest flat amount a rolled line for that stat can give (the roll is raised to it; a loss is negated afterwards).
 - `pick_weight`: relative chance the stat is picked when a stat item or an extra stat line is rolled. Unlisted stats weigh `1`; `0` means never.
 
-Example: `"stat_overrides": {"health": {"min_roll": 3.0, "pick_weight": 3}}`. Add another stat by adding another key. `life_leach` uses `"roll": 0.05` (a 5% chance per hit); the `life_leach` section's `heal` is the HP a proc restores. `critical_chance` uses `"min_roll": 6.0`, so a generated crit line is never below 6 pp.
+Example: `"stat_overrides": {"health": {"min_roll": 3.0, "pick_weight": 3}}`. Add another stat by adding another key. `enemy_spawn_rate` rolls `5%`..`15%` before its sign is picked. `life_leach` uses `"roll": 0.05` (a 5% chance per hit); the `life_leach` section's `heal` is the HP a proc restores. `critical_chance` uses `"min_roll": 6.0`, so a generated crit line is never below 6 pp.
 
 How the weights behave:
 - **They are relative within one pool.** Benefits compete with benefits (the effect item's upside) and costs with costs (the downside). Halving `PoisonModifier` makes poison items rarer and every other benefit slightly more common.
@@ -84,6 +85,14 @@ Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `
 | `health_bonus_cycle_step` | Added to every entry for each cycle already finished. `0` makes the pattern repeat unchanged. |
 
 With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
+
+## `enemy_spawn_rate`
+
+Read by `EnemySpawner.effective_spawn_multiplier()` and the stat's tooltip. The player's `enemy_spawn_rate` stat (+0.1 = 10% more enemies) scales wave size, group size and cadence like the debug `spawn_multiplier`: a positive rate adds linearly (`1 + rate`), a negative one divides hyperbolically (`1 / (1 + |rate|)`: -50% = 66.7%, -100% = 50%, -300% = 25%), so reductions have diminishing returns. `EnemySpawner.spawn_rate_factor()` holds the curve.
+
+| Key | Meaning |
+|---|---|
+| `min_multiplier` | Lowest share of a normal wave the stat can bring the spawns down to (`0.05` = 5%), however negative it gets. |
 
 ## `enemy_groups`
 

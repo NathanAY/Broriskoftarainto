@@ -56,7 +56,14 @@ const DEFAULT_STATS := {
     "interest_rate": 0.0,
     "shop_discount": 0.0,
     "resale_value": 0.0,
+    # Neutral stat (see `NEUTRAL_STATS`). Read by `EnemySpawner`, hidden while 0.
+    "enemy_spawn_rate": 0.0,
 }
+
+## Stats that are neither a gain nor a loss: more enemies is gold for a fighter
+## and danger for an economy build. The UI never paints them green or red, and
+## `ItemFactory` rolls them only as an item's gain, with either sign.
+const NEUTRAL_STATS: Array[String] = ["enemy_spawn_rate"]
 
 # Base stats
 @export var stats := DEFAULT_STATS.duplicate()

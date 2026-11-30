@@ -188,6 +188,14 @@ func test_base_stat_tone_follows_the_stats_default() -> void:
 	panel.set_resource(plain)
 	assert_int(_row_for(panel, "Health").tone).is_equal(ItemCardRow.Tone.NEUTRAL)
 
+	# A neutral stat is neither a gain nor a loss on either side of its default.
+	for rate in [0.2, -0.2]:
+		var swarm := CharacterData.new()
+		swarm.display_name = "Swarm"
+		swarm.base_stats = {"enemy_spawn_rate": rate}
+		panel.set_resource(swarm)
+		assert_int(_row_for(panel, "Enemy Spawn Rate").tone).is_equal(ItemCardRow.Tone.NEUTRAL)
+
 	panel.free()
 
 

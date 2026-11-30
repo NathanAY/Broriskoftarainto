@@ -11,7 +11,7 @@
 
 ## Data flow
 - Inputs: `character` reference, spawn timers, `spawn_active` flags, optional death-reward handler children.
-- Processing: `EnemySpawner` spawns enemies around the character and attaches death-reward handlers and phase scaling; `BossSpawner` spawns a single boss instance and scales by stage.
+- Processing: `EnemySpawner` spawns enemies around the character and attaches death-reward handlers and phase scaling; wave size, group size and cadence all read `effective_spawn_multiplier()` (the debug `spawn_multiplier` times `EnemySpawner.spawn_rate_factor()` of the character's `enemy_spawn_rate`: linear above 0, hyperbolic `1 / (1 + |rate|)` below, floored at `enemy_spawn_rate.min_multiplier`); `BossSpawner` spawns a single boss instance and scales by stage.
 - Outputs: instantiated enemy/boss nodes added to runtime `Nodes/Enemies` container.
 
 ## The spawn table

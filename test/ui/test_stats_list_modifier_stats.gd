@@ -298,3 +298,24 @@ func test_negative_stat_row_is_red_and_recovers() -> void:
 	ItemTooltip.show_stat_row(label, "Damage", "damage", 1.5)
 	assert_bool(label.has_theme_color_override("font_color")).is_false()
 	label.free()
+
+
+## More enemies is a gain for a fighter and a loss for an economy build, so the
+## spawn rate is never painted green or red, whichever way it points.
+func test_enemy_spawn_rate_is_a_neutral_stat_in_every_list() -> void:
+	for rate in [0.1, -0.1]:
+		var row: ItemCardRow = ItemTooltip.stat_rows({"enemy_spawn_rate": {"flat": rate}})[0]
+		assert_int(row.tone).is_equal(ItemCardRow.Tone.NEUTRAL)
+		assert_str(row.value).is_equal(ItemTooltip._signed(ItemTooltip._percent_text(rate * 100.0)))
+	var label := Label.new()
+	add_child(label)
+	ItemTooltip.show_stat_row(label, "Enemy Spawn Rate", "enemy_spawn_rate", -0.1)
+	assert_str(label.text).is_equal("Enemy Spawn Rate: -10%")
+	assert_bool(label.has_theme_color_override("font_color")).is_false()
+	label.free()
+
+
+func test_enemy_spawn_rate_hint_states_the_floor_from_config() -> void:
+	var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.0))
+	assert_str(ItemTooltip.stat_hint("enemy_spawn_rate")).contains(ItemTooltip._percent_text(floor_factor * 100.0))
+	assert_str(ItemTooltip.stat_hint("enemy_spawn_rate")).not_contains("{")

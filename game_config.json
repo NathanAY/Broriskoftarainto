@@ -1,6 +1,7 @@
 {
 	"item_generation": {
 		"negative_modifier_chance": 0.2,
+		"neutral_stat_negative_chance": 0.5,
 		"repeat_item_chance_scale": 0.1,
 		"type_weights": {"stat": 0.55, "effect": 0.3, "buff": 0.05, "debuff": 0.05},
 		"stat_overrides": {
@@ -15,7 +16,8 @@
 			"coin_gain": {"roll": 0.22},
 			"interest_rate": {"roll": 0.25},
 			"shop_discount": {"min_roll": 0.08, "max_roll": 0.4},
-			"resale_value": {"roll": 0.05}
+			"resale_value": {"roll": 0.05},
+			"enemy_spawn_rate": {"min_roll": 0.05, "max_roll": 0.15}
 		},
 		"modifier_weights": {
 			"ChainModifier": 1.0,
@@ -76,6 +78,7 @@
 		"resale_value_cap": 0.4
 	},
 	"enemy_scaling": {"health_bonus_pattern": [0.0, 0.2, 0.4, 0.2], "health_bonus_cycle_step": 0.2},
+	"enemy_spawn_rate": {"min_multiplier": 0.05},
 	"enemy_groups": {"stages_per_step": 3, "group_growth_per_step": 0.5, "interval_speedup_per_stage": 0.05},
 	"split_on_death": {"child_health_fraction": 0.5, "spread_radius": 120.0},
 	"egg_layer": {"egg_interval": 5.0, "max_eggs": 3, "keep_away": 450.0, "hatch_time": 6.0, "egg_health": 6.0, "lay_pause": 0.6, "hatch_telegraph": 1.0, "hatch_swell": 0.25},

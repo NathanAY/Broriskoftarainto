@@ -15,7 +15,7 @@ static var _effect_display_cache: Dictionary = {}
 ## Plain-text hints explaining what each stat does, shown in the Stats list tooltips.
 ## Multi-line strings render as separate lines inside the tooltip card.
 ## Stats stored as a fraction (0.08) but shown as a percent on every row.
-const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value"]
+const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value", "enemy_spawn_rate"]
 
 ## Stats already stored in percent points (10 = 10%), so only the sign is added.
 const POINT_PERCENT_STATS: Array[String] = ["critical_chance", "percent_regen_per_second"]
@@ -43,7 +43,7 @@ static func format_stat_value(stat_name: String, value: float) -> String:
 static func show_stat_row(label: Label, display_name: String, stat_name: String, value: float) -> void:
     var shown := format_stat_value(stat_name, value)
     label.text = "%s: %s" % [display_name, shown]
-    if shown.begins_with("-") and shown.to_float() != 0.0:
+    if shown.begins_with("-") and shown.to_float() != 0.0 and not stat_name in Stats.NEUTRAL_STATS:
         label.add_theme_color_override("font_color", ItemDisplayPanel.COLOR_NEGATIVE)
     else:
         label.remove_theme_color_override("font_color")
@@ -81,6 +81,7 @@ const STAT_HINTS: Dictionary = {
     "resale_value": "Added to the share of an item's price you get back when you sell it.\n0.05 = 5 percent more.",
     "free_rerolls": "Rerolls you get for free in every shop visit. Free rerolls do not make the next paid reroll more expensive.",
     "credit_limit": "How far your money may go below zero. You can spend into debt up to this amount in the shop.\nDebt grows every time you enter the shop and lowers your damage while you owe money.",
+    "enemy_spawn_rate": "Changes how many enemies each wave fields and how fast they come.\n10% = 10 percent more enemies.\nA negative value divides the wave by 1 + its size, so each point cuts less: -100% = half, -300% = a quarter.\nMore enemies means more coins, fewer means a safer wave.\nNever below {enemy_spawn_rate_floor} of a normal wave.",
 }
 
 
@@ -97,6 +98,9 @@ static func stat_hint(stat_name: String, stats: Stats = null) -> String:
     if stat_name == "stock_investment":
         var growth := float(GameConfig.section("economy").get("stock_investment_growth", 0.0))
         hint = hint.replace("{stock_investment_growth}", _percent_text(growth * 100.0))
+    if stat_name == "enemy_spawn_rate":
+        var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.05))
+        hint = hint.replace("{enemy_spawn_rate_floor}", _percent_text(floor_factor * 100.0))
     return hint
 
 
@@ -269,6 +273,8 @@ static func _append_stat_rows(rows: Array, modifiers: Dictionary, force_tone: in
             else:
                 row.value = _signed(str(value))
                 row.tone = _forced_tone(force_tone, _tone_for_number(_as_number(value)))
+            if str(stat_name) in Stats.NEUTRAL_STATS:
+                row.tone = ItemCardRow.Tone.NEUTRAL
             rows.append(row)
 
 

@@ -89,7 +89,10 @@ static func _append_base_stat_rows(rows: Array, character: CharacterData) -> voi
 			row.value = ItemTooltip.format_stat_value(key, float(value))
 		else:
 			row.value = ItemTooltip.format_value(value)
-		row.tone = _tone_vs_default(float(value), Stats.default_stat(key))
+		if key in Stats.NEUTRAL_STATS:
+			row.tone = ItemCardRow.Tone.NEUTRAL
+		else:
+			row.tone = _tone_vs_default(float(value), Stats.default_stat(key))
 		rows.append(row)
 
 

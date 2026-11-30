@@ -20,6 +20,9 @@ var weapon_resources: Array[BaseWeapon] = []
 ## missing key. See `docs/systems/game_config.md`.
 var negative_modifier_chance: float = float(GameConfig.section("item_generation").get("negative_modifier_chance", 0.35))
 
+## Chance a rolled gain on a `Stats.NEUTRAL_STATS` stat points down instead of up.
+var neutral_stat_negative_chance: float = float(GameConfig.section("item_generation").get("neutral_stat_negative_chance", 0.5))
+
 ## Scales how often `get_item_from_pool_or_generate()` re-offers an item it has
 ## already generated. 1.0 is the raw `N / (N + 1)` pool hit rate, 0.25 a quarter
 ## of it, 0.0 a brand new item every time.
@@ -168,7 +171,7 @@ func _gratable_stat_names() -> Array:
 ## Stats a buff or debuff may carry: the economy stats are only read at the
 ## shop or on a kill, so a few seconds of "+2 stock" would do nothing.
 func _temporary_stat_names() -> Array:
-    return _gratable_stat_names().filter(func(stat_name): return not stat_name in Wallet.ECONOMY_STATS)
+    return _gratable_stat_names().filter(func(stat_name): return not stat_name in Wallet.ECONOMY_STATS and not stat_name in Stats.NEUTRAL_STATS)
 
 func get_item_from_pool_or_generate() -> Item:
     var pool_size := drop_pool.size()
@@ -296,7 +299,8 @@ func _scale_flats(modifiers: Dictionary, gain: float, loss: float) -> void:
         var entry = modifiers[stat_name]
         if entry is Dictionary and entry.has("flat"):
             var flat := float(entry["flat"])
-            entry["flat"] = snappedf(flat * (gain if flat > 0.0 else loss), 0.01)
+            var is_gain: bool = flat > 0.0 or stat_name in Stats.NEUTRAL_STATS
+            entry["flat"] = snappedf(flat * (gain if is_gain else loss), 0.01)
 
 
 ## One more stat line on a stat the item does not modify yet, rolled like any
@@ -304,6 +308,9 @@ func _scale_flats(modifiers: Dictionary, gain: float, loss: float) -> void:
 func _add_stat_line(item: Item, scale: float) -> void:
     var candidates := []
     for stat_name in _gratable_stat_names():
+        # A neutral stat is only ever a gain line, never the extra loss.
+        if scale < 0.0 and stat_name in Stats.NEUTRAL_STATS:
+            continue
         if not item.modifiers.has(stat_name):
             candidates.append(stat_name)
     if candidates.is_empty():
@@ -463,7 +470,7 @@ func _roll_negative_stat(exclude: String, stat_names: Array, scale: float) -> Di
     for stat_name in stat_names:
         # A curse on a listener-only stat is as dead as the positive half would
         # be: on a character without the modifier, a negated regen rate changes nothing.
-        if stat_name != exclude and not stat_name in LISTENER_ONLY_STATS:
+        if stat_name != exclude and not stat_name in LISTENER_ONLY_STATS and not stat_name in Stats.NEUTRAL_STATS:
             candidates.append(stat_name)
     if candidates.is_empty():
         return {}
@@ -625,6 +632,11 @@ func _generate_stat_modifiers(chosen_stat, base_value) -> Dictionary:
     var min_roll = stat_overrides.get(str(chosen_stat), {}).get("min_roll")
     if min_roll != null:
         modifier_value["flat"] = maxf(float(modifier_value["flat"]), float(min_roll))
+    # A neutral stat is a gain either way (fewer enemies for an economy build,
+    # more for a fighter), so its gain line points down `neutral_stat_negative_chance`
+    # of the time. Callers never roll one as a loss.
+    if str(chosen_stat) in Stats.NEUTRAL_STATS and rng.randf() < neutral_stat_negative_chance:
+        modifier_value["flat"] = -float(modifier_value["flat"])
     return modifier_value
 
 func _generate_item_name(stat: String) -> String:

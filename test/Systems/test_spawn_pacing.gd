@@ -362,3 +362,56 @@ func test_multiplier_is_clamped_to_the_documented_range() -> void:
     assert_float(spawner.spawn_multiplier).is_equal_approx(
         EnemySpawner.MAX_SPAWN_MULTIPLIER, 0.001
     )
+
+
+## The player's `enemy_spawn_rate` stat scales a wave exactly like the debug
+## multiplier at the stat's factor, so a build at +50% sees the same wave as a
+## 1.5x debug run. Compared against a twin spawner rather than a literal, so a
+## change to the base wave size cannot break it.
+func test_enemy_spawn_rate_stat_scales_the_wave_like_the_multiplier() -> void:
+    for pair in [[0.5, 1.5], [-0.5, 1.0 / 1.5]]:
+        var ctx: Dictionary = _build_spawner()
+        var spawner: EnemySpawner = ctx["spawner"]
+        spawner.base_target_enemy_count = 40
+        spawner.character.stats.add_modifier({"enemy_spawn_rate": {"flat": pair[0]}})
+        spawner.start_wave()
+
+        var twin: EnemySpawner = _build_spawner()["spawner"]
+        twin.base_target_enemy_count = 40
+        twin.set_spawn_multiplier(pair[1])
+
+        assert_int(spawner.target_enemy_count).is_equal(twin.target_enemy_count)
+        assert_int(spawner.scaled_group_size()).is_equal(twin.scaled_group_size())
+        assert_float(spawner.scaled_spawn_interval()).is_equal_approx(twin.scaled_spawn_interval(), 0.0001)
+    # The twin check alone would pass if both ignored the rate.
+    var more: EnemySpawner = _build_spawner()["spawner"]
+    more.base_target_enemy_count = 40
+    more.character.stats.add_modifier({"enemy_spawn_rate": {"flat": 0.5}})
+    more.start_wave()
+    assert_int(more.target_enemy_count).is_equal(60)
+
+
+## A positive rate adds linearly, a negative one divides hyperbolically
+## (1 / (1 + |rate|)), so each extra point of reduction buys less: -100% halves
+## the wave, -300% quarters it, and no rate ever empties it. These are the
+## curve's definition, not balance numbers.
+func test_negative_enemy_spawn_rate_has_diminishing_returns() -> void:
+    var spawner: EnemySpawner = _build_spawner()["spawner"]
+    var expected := {0.0: 1.0, 1.0: 2.0, -0.5: 1.0 / 1.5, -1.0: 0.5, -2.0: 1.0 / 3.0, -3.0: 0.25, -10.0: 1.0 / 11.0}
+    var applied := {}
+    for rate in expected:
+        if applied.has("mod"):
+            spawner.character.stats.remove_modifier(applied["mod"])
+        applied["mod"] = {"enemy_spawn_rate": {"flat": rate}}
+        spawner.character.stats.add_modifier(applied["mod"])
+        assert_float(spawner.effective_spawn_multiplier()).is_equal_approx(expected[rate], 0.0001)
+
+
+## However far items push the rate down, the wave keeps the configured floor.
+func test_enemy_spawn_rate_never_drops_below_the_configured_floor() -> void:
+    var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", -1.0))
+    assert_float(floor_factor).is_greater(0.0)
+    var spawner: EnemySpawner = _build_spawner()["spawner"]
+    # Far enough that 1 / (1 + |rate|) lands under any sensible floor.
+    spawner.character.stats.add_modifier({"enemy_spawn_rate": {"flat": -1000.0}})
+    assert_float(spawner.effective_spawn_multiplier()).is_equal_approx(floor_factor, 0.0001)

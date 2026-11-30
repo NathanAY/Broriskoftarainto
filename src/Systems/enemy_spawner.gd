@@ -97,6 +97,26 @@ func set_spawn_multiplier(value: float) -> void:
     target_enemy_count = scaled_target_enemy_count()
 
 
+## The scale every wave size and cadence helper reads: the debug multiplier times
+## the player's `enemy_spawn_rate` factor. The wave target is re-sized in
+## `start_wave()`, so a stat bought in the shop lands next wave.
+func effective_spawn_multiplier() -> float:
+    var rate := 0.0
+    if is_instance_valid(character) and character.stats != null:
+        rate = character.stats.get_stat("enemy_spawn_rate")
+    return spawn_multiplier * spawn_rate_factor(rate)
+
+
+## A positive rate adds linearly (+0.5 = 1.5x). A negative one divides
+## hyperbolically, `1 / (1 + |rate|)`, so stacking reductions has diminishing
+## returns (-1.0 halves the wave, -3.0 quarters it) and never reaches zero. The
+## result never drops below `enemy_spawn_rate.min_multiplier`.
+static func spawn_rate_factor(rate: float) -> float:
+    var factor := 1.0 + rate if rate >= 0.0 else 1.0 / (1.0 - rate)
+    var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.05))
+    return maxf(floor_factor, factor)
+
+
 ## How many monsters should be alive in this wave. Floored at one, so a sub-1x
 ## multiplier means a trickle rather than an empty arena: `StageManager` only
 ## ends a phase once the arena is empty, so a phase that never fields anything
@@ -105,7 +125,7 @@ func scaled_target_enemy_count() -> int:
     # `base_target_enemy_count` is an untyped export, so the sum is a Variant and
     # has to be named before it can be typed.
     var wave_size: int = base_target_enemy_count + current_stage - 1
-    return maxi(1, roundi(float(wave_size) * spawn_multiplier))
+    return maxi(1, roundi(float(wave_size) * effective_spawn_multiplier()))
 
 
 ## The alive-enemy ceiling, scaled. `max_alive_enemies` is left as the 1.0 value
@@ -113,13 +133,13 @@ func scaled_target_enemy_count() -> int:
 ## the wave target, or the cap would fight the size the spawner is aiming for.
 func max_alive_for_multiplier() -> int:
     var cap_at_1x := maxi(max_alive_enemies, scaled_target_enemy_count())
-    return maxi(cap_at_1x, roundi(float(cap_at_1x) * spawn_multiplier))
+    return maxi(cap_at_1x, roundi(float(cap_at_1x) * effective_spawn_multiplier()))
 
 
 ## Monsters one spawned group holds. Floored at one, for the same reason
 ## `scaled_target_enemy_count()` is.
 func scaled_group_size() -> int:
-    return maxi(1, roundi(float(group_size) * group_stage_factor() * spawn_multiplier))
+    return maxi(1, roundi(float(group_size) * group_stage_factor() * effective_spawn_multiplier()))
 
 
 ## What every group cap is multiplied by on this stage: it gains
@@ -146,8 +166,8 @@ func stage_speedup() -> float:
 ## to price a tick. `randi_range` needs a sane pair, so the bounds can only ever
 ## be pushed apart, never crossed.
 func scaled_groups_per_tick() -> Array[int]:
-    var lowest := maxi(1, roundi(float(min_groups_per_spawn) * spawn_multiplier))
-    var highest := maxi(lowest, roundi(float(max_groups_per_spawn) * spawn_multiplier))
+    var lowest := maxi(1, roundi(float(min_groups_per_spawn) * effective_spawn_multiplier()))
+    var highest := maxi(lowest, roundi(float(max_groups_per_spawn) * effective_spawn_multiplier()))
     return [lowest, highest]
 
 
@@ -176,15 +196,15 @@ func spawn_budget() -> int:
 ## out - without this the two ends of the range differ only in how crowded the
 ## arena gets, and every value below 1x would behave identically.
 func scaled_spawn_interval() -> float:
-    return spawn_interval / (spawn_multiplier * stage_speedup())
+    return spawn_interval / (effective_spawn_multiplier() * stage_speedup())
 
 
 func scaled_min_spawn_wait() -> float:
-    return min_spawn_wait / (spawn_multiplier * stage_speedup())
+    return min_spawn_wait / (effective_spawn_multiplier() * stage_speedup())
 
 
 func scaled_max_spawn_wait() -> float:
-    return max_spawn_wait / spawn_multiplier
+    return max_spawn_wait / effective_spawn_multiplier()
 
 
 func _on_spawn_timer_timeout():
@@ -215,7 +235,7 @@ func _process(_delta: float) -> void:
     if _alive_count() == 0:
         # Divided like `scaled_spawn_interval()`: a 0.1x wave wants the refill
         # to be *slower*, which is the opposite of what a faster tick would do.
-        var refill := get_empty_refill_delay() / spawn_multiplier
+        var refill := get_empty_refill_delay() / effective_spawn_multiplier()
         if spawn_timer.time_left > refill:
             spawn_timer.wait_time = refill
             spawn_timer.start()
@@ -401,7 +421,7 @@ func spawn_enemy_group():
             # minute to walk 60 monsters into the arena.
             spawned += 1
             if j < in_this_group - 1:
-                await get_tree().create_timer(group_spawn_interval / spawn_multiplier).timeout
+                await get_tree().create_timer(group_spawn_interval / effective_spawn_multiplier()).timeout
 
 func spawn_enemy():
     if not character:
@@ -431,7 +451,7 @@ func group_size_for(entry: EnemySpawnEntry) -> int:
     if pack > 1:
         return pack
     var base_cap := int(_rarity(entry).get("group_max", group_size))
-    var cap := maxi(1, roundi(float(base_cap) * group_stage_factor() * spawn_multiplier))
+    var cap := maxi(1, roundi(float(base_cap) * group_stage_factor() * effective_spawn_multiplier()))
     return clampi(target_enemy_count - _alive_count(), 1, cap)
 
 

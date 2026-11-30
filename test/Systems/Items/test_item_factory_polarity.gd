@@ -55,6 +55,10 @@ func _batch(factory: ItemFactory, type: String) -> Array[Item]:
 
 func _has_negative_stat(item: Item) -> bool:
 	for stat_name in item.modifiers:
+		# A neutral stat is the item's upside whichever way it points, so a
+		# negative one is not a downside.
+		if stat_name in Stats.NEUTRAL_STATS:
+			continue
 		var mod = item.modifiers[stat_name]
 		if typeof(mod) != TYPE_DICTIONARY:
 			continue
@@ -193,7 +197,8 @@ func test_a_stat_item_with_a_cost_scene_keeps_its_positive_stat() -> void:
 			var mod = item.modifiers[stat_name]
 			if typeof(mod) == TYPE_DICTIONARY:
 				for mod_type in mod:
-					if float(mod[mod_type]) > 0.0:
+					# A neutral stat is the gain whichever sign it rolled.
+					if float(mod[mod_type]) > 0.0 or stat_name in Stats.NEUTRAL_STATS:
 						has_positive = true
 		assert_bool(has_positive).override_failure_message(
 			"'%s' carries a drain but no positive stat to trade against it" % item.name).is_true()
@@ -317,4 +322,67 @@ func test_a_debuff_keeps_its_own_curse_red() -> void:
 			).is_equal(ItemCardRow.Tone.NEGATIVE)
 			checked += 1
 	assert_int(checked).override_failure_message("no debuff ever rolled a stat curse").is_greater(0)
+	collect_orphan_node_details()
+
+
+# --- neutral stats ---------------------------------------------------------------
+
+## A factory whose stat items almost always pick `enemy_spawn_rate` as their gain,
+## so a batch exercises it many times. The curse roll ignores pick weights, so
+## this does not make the stat any likelier as a curse.
+func _spawn_rate_factory() -> ItemFactory:
+	var factory := _factory()
+	factory.stat_overrides = factory.stat_overrides.duplicate(true)
+	var override: Dictionary = factory.stat_overrides.get("enemy_spawn_rate", {})
+	override["pick_weight"] = 1000.0
+	factory.stat_overrides["enemy_spawn_rate"] = override
+	return factory
+
+
+## More or fewer enemies is a gain for some build either way, so the spawn rate
+## is rolled as a stat item's upside with either sign, and the item still
+## carries a separate curse.
+func test_spawn_rate_rolls_as_the_gain_with_either_sign() -> void:
+	var factory := _spawn_rate_factory()
+	var raised := 0
+	var lowered := 0
+	for item in _batch(factory, "stat"):
+		if not item.modifiers.has("enemy_spawn_rate"):
+			continue
+		var flat := float(item.modifiers["enemy_spawn_rate"]["flat"])
+		if flat > 0.0:
+			raised += 1
+		elif flat < 0.0:
+			lowered += 1
+		assert_bool(_cost_scenes(item).size() > 0 or _has_negative_stat(item)).override_failure_message(
+			"'%s' has the spawn rate but no curse" % item.name).is_true()
+	assert_int(raised).is_greater(0)
+	assert_int(lowered).is_greater(0)
+	collect_orphan_node_details()
+
+
+## The curse, an extra loss line and a buff payload never pick a neutral stat:
+## "-10% enemies" is no penalty for a weak build, and a few seconds of spawn rate
+## would only land on the next wave.
+func test_spawn_rate_is_never_a_curse_or_a_buff() -> void:
+	var factory := _factory()
+	assert_bool(factory._gratable_stat_names().has("enemy_spawn_rate")).is_true()
+	assert_bool(factory._temporary_stat_names().has("enemy_spawn_rate")).is_false()
+	for i in range(BATCH):
+		var curse := factory._roll_negative_stat("", factory._candidate_stat_names(), 1.0)
+		assert_bool(curse.has("enemy_spawn_rate")).is_false()
+		var item := ItemBuilder.make_stat_item("Test", "", {})
+		factory._add_stat_line(item, -1.0)
+		assert_bool(item.modifiers.has("enemy_spawn_rate")).is_false()
+	collect_orphan_node_details()
+
+
+## A lowered spawn rate is a gain, so rarity grows it like one.
+func test_rarity_scales_a_lowered_spawn_rate_as_a_gain() -> void:
+	var factory := _factory()
+	var legendary := BaseWeapon.Rarity.LEGENDARY
+	var item := ItemBuilder.make_stat_item("Test", "", {"enemy_spawn_rate": {"flat": -0.1}})
+	factory.apply_rarity(item, legendary)
+	assert_float(float(item.modifiers["enemy_spawn_rate"]["flat"])).is_equal_approx(
+		snappedf(-0.1 * Item.rarity_value("positive_multipliers", legendary), 0.01), 0.001)
 	collect_orphan_node_details()

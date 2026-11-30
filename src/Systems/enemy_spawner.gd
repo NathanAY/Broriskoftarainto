@@ -573,8 +573,9 @@ func _apply_stage_scaling(enemy: Node) -> void:
 ## The fraction of its own health an enemy gains at `stage` (0.2 = +20%). The
 ## `enemy_scaling` config gives a pattern that repeats every `pattern.size()`
 ## stages, so hard and easy stages alternate (a sawtooth), plus a step added once
-## per finished cycle so each cycle's peak is higher than the last.
-func health_bonus(stage: int) -> float:
+## per finished cycle so each cycle's peak is higher than the last. Static, so
+## `TreeSpawner` scales its trees by the same curve.
+static func health_bonus(stage: int) -> float:
     var scaling := GameConfig.section("enemy_scaling")
     var pattern: Array = scaling.get("health_bonus_pattern", [0.0])
     if pattern.is_empty():

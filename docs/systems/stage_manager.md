@@ -12,6 +12,7 @@ Data flow
 - Processing: advances `current_phase` and `current_stage`, toggles spawners, spawns the shop portal when a boss is cleared, and offers the end-of-run choice after the last guaranteed stage.
 - Outputs: starts/stops spawners, spawns the shop portal, the stage-choice portals and run end screens.
 - Wave entry (`go_to_phase(1)`) calls `EnemySpawner.start_wave()` so each Wave restarts at ~1s cadence. Stage 1 end rule is unchanged: time-expired + kill-all mop-up.
+- The optional `TreeSpawner` child follows the wave: `start_wave()` on entry, `stop_spawning()` when the timer runs out, `clear_trees()` when the wave ends. Trees live in `Nodes/Trees`, so they never hold a wave open. See `docs/systems/trees.md`.
 
 ## Phases
 

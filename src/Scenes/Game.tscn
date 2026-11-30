@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyEggLayer.tscn" id="32_egglayer"]
 [ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyTerritorialGiant.tscn" id="33_giant"]
 [ext_resource type="Script" uid="uid://ohd6tns7mrgu" path="res://src/ui/low_health_vignette.gd" id="31_vignette"]
+[ext_resource type="Script" path="res://src/Systems/tree_spawner.gd" id="34_trees"]
 
 [sub_resource type="Resource" id="Resource_grunt"]
 script = ExtResource("21_entry")
@@ -107,6 +108,11 @@ itemFactory = NodePath("../../../ItemFactory")
 [node name="BossSpawner" parent="StageManager" unique_id=1173319054 node_paths=PackedStringArray("character") instance=ExtResource("5_rajel")]
 character = NodePath("../../Character")
 
+[node name="TreeSpawner" type="Node" parent="StageManager" node_paths=PackedStringArray("character", "item_factory")]
+script = ExtResource("34_trees")
+character = NodePath("../../Character")
+item_factory = NodePath("../../ItemFactory")
+
 [node name="Character" parent="." unique_id=1846662333 instance=ExtResource("9_i0vto")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=243920994 node_paths=PackedStringArray("target")]
@@ -124,6 +130,8 @@ target = NodePath("../Character")
 [node name="death_marks" type="Node" parent="Nodes" unique_id=255365751]
 
 [node name="Enemies" type="Node" parent="Nodes" unique_id=1778048857]
+
+[node name="Trees" type="Node" parent="Nodes"]
 
 [node name="InteractionManager" type="Node" parent="." unique_id=1353302931]
 script = ExtResource("17_0iyqm")

@@ -41,6 +41,11 @@ const FINAL_BOSS_STAGE := 3
 @onready var enemy_spawner: EnemySpawner = $EnemySpawner
 @onready var boss_spawner: BossSpawner   = $BossSpawner
 
+## Optional: a run without one (test harnesses) simply has no trees. A getter,
+## not `@onready`, so it is valid the moment the node is parented.
+func tree_spawner() -> TreeSpawner:
+    return get_node_or_null("TreeSpawner") as TreeSpawner
+
 var shop_portal_scene = preload("res://src/Systems/ShopPortal.tscn")
 var run_end_screen = preload("res://src/Scenes/menu/RunEndScreen.tscn")
 ## The two "final boss or one more stage?" portals, spawned after the shop of
@@ -74,6 +79,8 @@ func _process_enemy_phase(delta: float) -> void:
     phase_time_elapsed += delta
     if phase_time_elapsed >= phase_duration:
         enemy_spawner.spawn_active = false
+        if tree_spawner():
+            tree_spawner().stop_spawning()
         # wait until all enemies die
         if enemiesNode.get_child_count() == 0:
             _end_phase()
@@ -92,7 +99,9 @@ func _end_phase() -> void:
 
     match current_phase:
         PHASE_WAVE:
-            # finish enemy wave → go to boss phase
+            # finish enemy wave → go to boss phase. Trees belong to the wave.
+            if tree_spawner():
+                tree_spawner().clear_trees()
             go_to_phase(PHASE_BOSS)
         PHASE_BOSS:
             # finish boss → spawn shop portal and wait for player
@@ -234,6 +243,8 @@ func go_to_phase(phase: int) -> void:
                 enemy_spawner.start_wave()
             else:
                 enemy_spawner.spawn_active = true
+            if tree_spawner():
+                tree_spawner().start_wave()
             # NOTE:
             # We purposely DON'T call enemy_spawner._on_next_stage() here,
             # because start_new_stage() already calls that when beginning a new stage.

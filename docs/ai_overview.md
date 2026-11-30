@@ -44,6 +44,7 @@ Start here, then follow one system at a time. Every path below is repo-root-rela
 | `player.md` | The runtime player entity and its scene |
 | `save_system.md` | The `SaveManager` autoload and `<project>/saves/save.json`: file format, location, how to add a section |
 | `spawners.md` | `enemy_spawner.gd`, `boss_spawner.gd`, spawn pacing |
+| `trees.md` | Fruit trees: the separate `TreeSpawner`, their flat spawn roll, loot and wave-end clearing |
 | `stage_manager.md` | Wave → boss → shop orchestration, stage progression, and the end-of-run final-boss / one-more-stage choice |
 | `run_history.md` | `RunHistory.record`: floating text over the player and the Run history tab for effects that pay out (bounty, dividend, stat on kill) |
 | `stats.md` | Stat storage, modifiers, conditions, modifier-owned (provided) stats |

@@ -272,3 +272,19 @@ Read by `src/Systems/movement/bahaviour/territorial_movement_behaviour.gd`.
 | `angry_speed_scale`, `calm_speed_scale` | Shares of its movement-speed stat. Above 1 gains nothing: `Enemy` clamps to the stat. |
 | `wander_radius` | How far a calm wander point is picked from the giant. |
 | `burrow_time` | Seconds of the sink-away at wave end, before it frees itself without a reward. |
+
+## `trees`
+
+Read by `src/Systems/tree_spawner.gd`. `docs/systems/trees.md` has the mechanics.
+
+| Key | Meaning |
+|---|---|
+| `roll_interval` | Seconds between spawn rolls during a wave. |
+| `spawn_chance` | 0-1. Chance one roll adds a tree. Expected trees per wave = `phase_duration / roll_interval * spawn_chance`. Never scales with the stage. |
+| `health` | A tree's health on stage 1, multiplied by the enemy stage curve (`enemy_scaling`). |
+| `coins_min`, `coins_max` | Coins paid for a felled tree, rolled inclusive, then scaled by `coin_gain`. |
+| `item_drop_chance` | 0-1. Chance a felled tree also drops an item pickup. The fruit (heal pickup) always drops. |
+| `min_player_distance` | Pixels from the player a tree must spawn at least. |
+| `arena_margin` | Pixels from the arena edge a tree keeps. |
+| `spawn_attempts` | Re-picks of the spot before a tree spawns closer than `min_player_distance`. |
+| `sprout_time` | Seconds the `TreeSprout` effect plays before a rolled tree appears. |

@@ -82,6 +82,7 @@
 	"enemy_groups": {"stages_per_step": 3, "group_growth_per_step": 0.5, "interval_speedup_per_stage": 0.05},
 	"split_on_death": {"child_health_fraction": 0.5, "spread_radius": 120.0},
 	"egg_layer": {"egg_interval": 5.0, "max_eggs": 3, "keep_away": 450.0, "hatch_time": 6.0, "egg_health": 6.0, "lay_pause": 0.6, "hatch_telegraph": 1.0, "hatch_swell": 0.25},
+	"trees": {"roll_interval": 2.0, "spawn_chance": 0.15, "health": 20.0, "coins_min": 3, "coins_max": 6, "item_drop_chance": 0.1, "min_player_distance": 250.0, "arena_margin": 120.0, "spawn_attempts": 10, "sprout_time": 1.0},
 	"territorial_giant": {"aggro_radius": 350.0, "leash_radius": 550.0, "calm_down_time": 2.0, "angry_speed_scale": 1.0, "calm_speed_scale": 0.3, "wander_radius": 250.0, "burrow_time": 1.0},
 	"enemy_roles": {
 		"horde_types_stage_1": 1, "horde_types": 2,

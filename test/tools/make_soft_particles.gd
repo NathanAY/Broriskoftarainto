@@ -43,7 +43,9 @@ func _init() -> void:
 	# A shard: a small soft lozenge, stretched by the emitter into the debris that
 	# rides the shockwave out to the blast edge.
 	_save("particle_shard.png", _shard())
-	print("make_soft_particles: wrote 4 sprites to ", OUT_DIR)
+	# A leaf: a pointed blade with a darker midrib, tinted green by the tree sprout.
+	_save("particle_leaf.png", _leaf())
+	print("make_soft_particles: wrote 5 sprites to ", OUT_DIR)
 	quit()
 
 
@@ -145,6 +147,29 @@ func _shard() -> Image:
 				continue
 			var value := pow(clampf(1.0 - distance, 0.0, 1.0), 1.7)
 			image.set_pixel(x, y, Color(value, value, value, smoothstep(1.0, 0.4, distance)))
+	return image
+
+
+## A leaf blade pointing along +X: the overlap of two offset circles (a
+## vesica), so both tips are sharp, with a dimmer midrib so a spinning leaf
+## reads as a leaf rather than a lozenge. Luminance only, so a tint colours it.
+func _leaf() -> Image:
+	var image := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var half := float(SIZE) * 0.5
+	# Circle radius and centre offset that put the tips at x = +-0.9.
+	var offset := 0.55
+	var circle := sqrt(0.9 * 0.9 + offset * offset)
+	for y in SIZE:
+		for x in SIZE:
+			var uv := Vector2(float(x) - half, float(y) - half) / half
+			# Signed distance inside both circles: positive is inside the blade.
+			var inside := minf(circle - uv.distance_to(Vector2(0, offset)), circle - uv.distance_to(Vector2(0, -offset)))
+			if inside <= 0.0:
+				image.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var rib := 1.0 - 0.35 * smoothstep(0.06, 0.0, absf(uv.y)) * smoothstep(0.9, 0.2, absf(uv.x))
+			var value := lerpf(0.75, 1.0, smoothstep(0.0, 0.25, inside)) * rib
+			image.set_pixel(x, y, Color(value, value, value, smoothstep(0.0, 0.06, inside)))
 	return image
 
 

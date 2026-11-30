@@ -249,7 +249,7 @@ func test_health_bonus_repeats_the_pattern_and_rises_each_cycle() -> void:
     # the shape on a higher base.
     var expected := [0.0, 0.5, 1.0, 0.5, 0.25, 0.75, 1.25, 0.75, 0.5]
     for i in expected.size():
-        assert_float(spawner.health_bonus(i + 1)).override_failure_message(
+        assert_float(EnemySpawner.health_bonus(i + 1)).override_failure_message(
             "stage %d health bonus left the sawtooth" % (i + 1)
         ).is_equal_approx(expected[i], 0.0001)
 
@@ -284,7 +284,7 @@ func test_health_bonus_is_zero_without_a_config_block() -> void:
     var spawner: EnemySpawner = _build_tree()["spawner"]
     var saved := _with_scaling([], 0.5)
 
-    assert_float(spawner.health_bonus(4)).is_equal(0.0)
+    assert_float(EnemySpawner.health_bonus(4)).is_equal(0.0)
 
     _restore_scaling(saved)
 

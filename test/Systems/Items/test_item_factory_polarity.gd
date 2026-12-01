@@ -20,6 +20,9 @@ const SEED: int = 20260930
 ## How many items to draw per batch. Sized so the modifier chance fires many times
 ## while the seed keeps the exact count fixed.
 const BATCH: int = 200
+## A regen or drain effect shows only its stat line on the card, so these rows
+## count as that effect's line.
+const REGEN_RATE_STATS: Array[String] = ["flat_regen_per_second", "percent_regen_per_second"]
 
 
 func _factory() -> ItemFactory:
@@ -217,7 +220,7 @@ func test_a_stat_item_with_a_cost_scene_renders_both_halves() -> void:
 		var stat_rows := 0
 		for row in rows:
 			var typed: ItemCardRow = row
-			if typed.kind == ItemCardRow.Kind.EFFECT:
+			if typed.kind == ItemCardRow.Kind.EFFECT or typed.stat_name in REGEN_RATE_STATS:
 				effect_rows += 1
 			elif typed.kind == ItemCardRow.Kind.STAT:
 				stat_rows += 1
@@ -243,7 +246,7 @@ func test_a_buff_item_with_a_drain_names_the_drain() -> void:
 		var drain_seen := false
 		for row in ItemTooltip.card_rows(item):
 			var typed: ItemCardRow = row
-			if typed.kind == ItemCardRow.Kind.EFFECT and typed.tone == ItemCardRow.Tone.NEGATIVE:
+			if (typed.kind == ItemCardRow.Kind.EFFECT or typed.stat_name in REGEN_RATE_STATS) and typed.tone == ItemCardRow.Tone.NEGATIVE:
 				drain_seen = true
 		assert_bool(drain_seen).override_failure_message(
 			"'%s' hides its drain on the card" % item.name).is_true()

@@ -12,7 +12,7 @@ script = ExtResource("1_soldier")
 display_name = "Soldier"
 description = "Armored shotgunner: steady and hard to kill, but hits softly."
 base_stats = {
-"attack_speed": 0.9,
+"attack_speed": 1.1,
 "damage": 0.85,
 "health": 20.0,
 "movement_speed": 0.9,

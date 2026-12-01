@@ -86,6 +86,33 @@ func test_shop_weapon_offer_follows_player_stats() -> void:
     assert_str(card.info_label.text).contains("(%s)" % expected)
 
 
+## Mid-stage the card must show what the weapon has dealt so far, not only the
+## finished stage's figure.
+func test_tooltip_shows_damage_dealt_so_far_this_stage() -> void:
+    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    weapon.stats = _make_stats()
+    weapon.record_damage(3.5)
+    assert_str(_row(weapon, "Stage Damage")).is_equal(ItemTooltip.format_value(snappedf(3.5, 0.01)))
+
+
+## A shop offer has not been used yet, so its card has no stage damage to report.
+func test_shop_offer_has_no_stage_damage_row() -> void:
+    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    assert_str(_row(weapon, "Stage Damage")).is_empty()
+
+
+func test_stage_damage_is_the_last_row_of_the_card() -> void:
+    # A description adds a flavor row after the stat rows, so this would fail
+    # while the stage row sat before it.
+    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    weapon.stats = _make_stats()
+    weapon.description = "A test description."
+    var rows: Array = ItemTooltip.weapon_card_rows(weapon)
+    var last: ItemCardRow = rows.back()
+    assert_int(last.kind).is_equal(ItemCardRow.Kind.WEAPON)
+    assert_str(last.label).is_equal("Stage Damage")
+
+
 func test_neutral_stats_add_no_parentheses() -> void:
     # Default stats (damage 1, no flat, attack_speed 1) do not change anything,
     # so the card stays as short as an unequipped weapon's.

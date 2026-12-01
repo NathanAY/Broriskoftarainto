@@ -1,6 +1,6 @@
 extends "res://src/Systems/Items/modifiers/regen_modifier.gd"
 
-@export var health_delta: float = 4.0  # signed flat HP per tick; negative drains
+@export var health_delta: float = 0.5  # signed flat HP per tick; negative drains (0.5 / 0.5s = 1 HP/s)
 
 func _init():
     display_name = "Flat Regen"

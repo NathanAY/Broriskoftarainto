@@ -146,7 +146,6 @@ func test_an_elite_row_scales_the_enemy_from_its_unlock_stage() -> void:
     var spawner: EnemySpawner = ctx["spawner"]
     var enemies: Node = ctx["enemies"]
     spawner.use_group_spawning = false
-    spawner.damage_growth_per_stage = 0.0
     var entry := _entry(ENEMY_SCENE)
     entry.elite_min_stage = 3
     spawner.spawn_table = [entry]

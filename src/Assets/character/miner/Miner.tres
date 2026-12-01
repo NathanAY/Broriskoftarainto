@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://b174fx02jtd8q" path="res://src/Systems/characters/CharacterData.gd" id="1_miner"]
 [ext_resource type="Script" uid="uid://2vl1rp4agc1u" path="res://src/Systems/weapon/BaseWeapon.gd" id="2_miner"]
 [ext_resource type="Resource" uid="uid://fov62q3eb6q7" path="res://src/Resources/weapons/Shotgun.tres" id="3_miner"]
-[ext_resource type="PackedScene" uid="uid://bawoljn4cu4rs" path="res://src/Systems/Items/modifiers/MinerMineModifier.tscn" id="4_miner"]
+[ext_resource type="PackedScene" uid="uid://drxbixhs7u31m" path="res://src/Systems/Items/modifiers/MinerMineModifier.tscn" id="4_miner"]
 [ext_resource type="Texture2D" uid="uid://iovygik3jtdn" path="res://src/Assets/character/miner/miner_body.png" id="7_miner"]
 [ext_resource type="Texture2D" uid="uid://de4tkeebgypl" path="res://src/Assets/character/miner/miner_eyes.png" id="5_miner"]
 [ext_resource type="Texture2D" uid="uid://dei32e7nt77v3" path="res://src/Assets/character/miner/miner_mouth.png" id="6_miner"]

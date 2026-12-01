@@ -54,6 +54,15 @@ func _regen_stat_name() -> String:
 func _regen_per_second() -> float:
     return 0.0
 
+## The stat and per-second rate a shop card states for this modifier: the same
+## numbers the stat panel shows once it is bought. Empty when the subclass
+## publishes nothing.
+func tooltip_stat() -> Dictionary:
+    var stat_name := _regen_stat_name()
+    if stat_name.is_empty():
+        return {}
+    return {"stat_name": stat_name, "value": _regen_per_second()}
+
 func _on_regen_tick():
     if stacks.is_empty():
         return

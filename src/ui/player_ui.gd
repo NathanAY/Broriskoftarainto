@@ -24,7 +24,7 @@ func _process(_delta: float) -> void:
     var objective := objective_text(stage_manager.current_stage, stage_manager.current_phase, stage_manager.phase_duration, stage_manager.phase_time_elapsed)
     if _show_stage_scaleing and objective.contains("Survive"):
         var health_growth_per_stage = " enemy health +%d%%" % roundi(EnemySpawner.health_bonus(stage_manager.enemy_spawner.current_stage) * 100.0)
-        var damage_growth_per_stage = " damage +" + str(stage_manager.enemy_spawner.damage_growth_per_stage * (stage_manager.enemy_spawner.current_stage))
+        var damage_growth_per_stage = " enemy damage +%d%%" % roundi((EnemySpawner.damage_multiplier(stage_manager.enemy_spawner.current_stage) - 1.0) * 100.0)
         objective += " scaling " + health_growth_per_stage + damage_growth_per_stage
     stageTimer.text = objective
 

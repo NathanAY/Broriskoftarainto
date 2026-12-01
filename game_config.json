@@ -77,7 +77,7 @@
 		"interest_cap": 15,
 		"resale_value_cap": 0.4
 	},
-	"enemy_scaling": {"health_bonus_pattern": [0.0, 0.2, 0.4, 0.2], "health_bonus_cycle_step": 0.2},
+	"enemy_scaling": {"health_bonus_pattern": [0.0, 0.2, 0.4, 0.2], "health_bonus_cycle_step": 0.2, "damage_growth_per_stage": 0.2},
 	"enemy_spawn_rate": {"min_multiplier": 0.05},
 	"enemy_groups": {"stages_per_step": 3, "group_growth_per_step": 0.5, "interval_speedup_per_stage": 0.05},
 	"split_on_death": {"child_health_fraction": 0.5, "spread_radius": 120.0},
@@ -104,8 +104,8 @@
 		"EnemyTerritorialGiant": {"role": "special", "weight": 0.08, "base_health": 40.0, "group_max": 1}
 	},
 	"economy_modifiers": {
-		"GildedEdgeModifier": {"per_unit": 0.003, "cap": 0.15, "cap_per_extra_stack": 0.05},
-		"MarketRallyModifier": {"per_unit": 0.01, "cap": 0.15, "cap_per_extra_stack": 0.05},
+		"GildedEdgeModifier": {"per_unit": 0.003},
+		"MarketRallyModifier": {"per_unit": 0.01},
 		"InsurancePolicyModifier": {"premium_base": 10, "premium_per_stage": 10, "survive_health": 1},
 		"BountyMarkModifier": {"interval": 10.0, "coins_base": 7, "coins_per_stage": 4, "bonus_per_extra_stack": 0.5},
 		"FireSaleModifier": {"stock_per_coin": 0.5, "bonus_per_extra_stack": 0.5},

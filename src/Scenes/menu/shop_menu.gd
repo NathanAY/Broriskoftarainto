@@ -290,6 +290,7 @@ func _add_item_entry(item: Item):
     var card: ShopItemCard = SHOP_ITEM_CARD_SCENE.instantiate()
     card.set_meta("item", item)
     items_container.add_child(card)
+    card.stat_tooltip = tooltip
     card.set_item_display(item)
     card.primary_button.text = "Take"
     var sell_price: int = price_analyzer.get_sell_price(item, Wallet.sell_ratio(character))
@@ -321,6 +322,7 @@ func _add_shop_item_entry(offer: Resource, existing_id: String = ""):
     card.set_meta("item", offer)
     card.set_meta("id", entry_id)
     items_container.add_child(card)
+    card.stat_tooltip = tooltip
     card.holder_stats = character.stats if character else null
     card.set_item_display(offer)
 

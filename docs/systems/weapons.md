@@ -34,6 +34,10 @@ The SMG (`src/Systems/weapon/smg_weapon.gd`, `src/Resources/weapons/Smg.tres`)
 Weapon tooltip contract (`BaseWeapon`)
 - `ItemTooltip.weapon_card_rows` owns the card's row format; a weapon only reports *what* to show, through two virtual methods on `BaseWeapon`. `tooltip_details()` returns extra `[label, value]` rows for numbers only the subclass knows — `ShotgunWeapon` adds `Pellets` — and `has_tooltip_range()` lets a weapon drop the shared `Range` row: `ContactWeapon` returns `false`, because Thorns damages whatever enters the holder's hitbox and has no reach to report. Adding a weapon type therefore means overriding these on the weapon script, never adding an `if weapon is ...` branch to `ItemTooltip`.
 
+Damage per stage (`BaseWeapon`, `Damage.deal`, `StageManager.go_to_phase`)
+- Every direct hit adds its final damage (after armor) to `damage_this_stage`. The card's `Stage Damage` row, always the card's last line, shows it. The number keeps its value through the shop, so the shop shows the stage just fought, and `start_new_stage()` clears it with `reset_stage_damage()` when the next stage begins.
+- Secondary damage (explosions, orbs, poison ticks) has no weapon behind it, so it is not counted.
+
 Debug visibility (`weapon_holder.gd`, `weapon_visual.gd`)
 - A weapon is a `Resource`, so it can never be a child itself. `WeaponHolder._create_visual` therefore builds the one node per weapon that represents it in the tree: a `WeaponVisual` (a `Sprite2D` subclass) child of the `WeaponHolder`, named after the weapon (`Shotgun`, and `Shotgun2` for a second copy).
 - `weapons` stays the single source of truth. There is no weapon -> node lookup table: `BaseWeapon.sprite_node` points at the weapon's own `WeaponVisual`, and the node points back through its exported `weapon` field, so selecting the node in the inspector shows the weapon. `_reposition_weapons` and weapon scripts (spawn position, aim, melee) all read `sprite_node` directly. `remove_weapon` frees it via `BaseWeapon.remove_from`.

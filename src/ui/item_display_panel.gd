@@ -44,6 +44,8 @@ var holder_stats: Stats = null
 
 func _ready() -> void:
     _apply_panel_style(PANEL_BORDER)
+    # Stat lines are links only so hover can find them; they must not look like links.
+    info_label.meta_underlined = false
 
 
 ## Turns the body into a content-hugging block instead of a scroll area.
@@ -171,7 +173,11 @@ static func _row_bbcode(row: ItemCardRow) -> String:
         ItemCardRow.Kind.EFFECT:
             return "[color=#%s]%s[/color]" % [effect_tone_color(row.tone).to_html(false), row.text]
         _:
-            return "[color=#%s]%s[/color]" % [tone_color(row.tone).to_html(false), row.to_display()]
+            var body := "[color=#%s]%s[/color]" % [tone_color(row.tone).to_html(false), row.to_display()]
+            # A stat line links to its stat so hovering it can show that stat's hint.
+            if row.kind == ItemCardRow.Kind.STAT and not row.stat_name.is_empty():
+                return "[url=%s]%s[/url]" % [row.stat_name, body]
+            return body
 
 
 ## Gold is the *neutral* effect colour, so a plain effect line keeps the

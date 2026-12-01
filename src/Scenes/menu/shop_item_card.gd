@@ -21,6 +21,8 @@ const FADE_OUT_TIME := 0.15
 
 var price: int = 0
 var money: float = 0.0
+## The shop's stats-panel tooltip. Set by ShopMenu; a hovered stat line shows its hint here.
+var stat_tooltip: TooltipUi = null
 
 var _locked: bool = false
 var _affordable: bool = true
@@ -39,6 +41,22 @@ func _ready() -> void:
     mouse_exited.connect(func() -> void:
         _hovered = false
         _refresh_border())
+    info_label.meta_hover_started.connect(_on_stat_line_hovered)
+    info_label.meta_hover_ended.connect(_on_stat_line_left)
+
+
+## A stat line is a `[url]` link named after its stat. Hover shows the same hint
+## the stats panel shows for that stat.
+func _on_stat_line_hovered(stat: Variant) -> void:
+    if stat_tooltip == null:
+        return
+    var stat_name := str(stat)
+    stat_tooltip.show_text(ItemTooltip.stat_hint(stat_name, holder_stats), Stats.get_stat_icon(stat_name))
+
+
+func _on_stat_line_left(_stat: Variant) -> void:
+    if stat_tooltip != null:
+        stat_tooltip.hide_tooltip()
 
 
 ## Card-specific alias so existing callers keep their vocabulary.

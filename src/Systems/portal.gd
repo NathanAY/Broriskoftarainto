@@ -47,6 +47,9 @@ func default_action():
 		aura.surge(ENTRY_DURATION)
 	_on_entry_started()
 	await _sink(character)
+	# Every portal is a gate between fights, so the character walks through at full health.
+	if character is Character:
+		(character as Character).heal_to_full()
 	var tint := aura.color * modulate if aura else modulate
 	PortalAura.flash(get_parent(), global_position, _world_radius(), tint)
 	_on_entered()

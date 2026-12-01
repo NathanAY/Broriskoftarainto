@@ -229,10 +229,12 @@ func test_declared_regen_shows_its_own_amount_on_the_character_card() -> void:
 	if declared == null:
 		return
 	var configured: Node = declared.instantiate()
-	# The card is built by reflecting on the scene, so the configured number -
-	# not the scene's export default - is what the player reads.
-	assert_str("\n".join(CharacterTooltip.tooltip_lines(data))).contains(
-		str(configured.health_delta))
+	# The card is built by reflecting on the scene, so the configured tick - not
+	# the scene's export default - is what the player reads. It shows the rate per
+	# second, so the expected text is derived from the tick and interval.
+	var rate := snappedf(float(configured.health_delta) / float(configured.interval), 0.01)
+	var expected := "Regenerates %s health every second" % ItemTooltip.format_value(rate)
+	assert_str("\n".join(CharacterTooltip.tooltip_lines(data))).contains(expected)
 	assert_str("\n".join(CharacterTooltip.tooltip_lines(data))).contains("Flat Regen")
 	configured.free()
 

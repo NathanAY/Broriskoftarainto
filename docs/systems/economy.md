@@ -41,8 +41,8 @@ Economy modifiers
 
 | Scene | Script | What it does |
 |---|---|---|
-| `GildedEdgeModifier` | `economy_scaling_modifier.gd` | +`damage` per coin held, capped. Republished on every `money` change, so spending lowers it. |
-| `MarketRallyModifier` | `economy_scaling_modifier.gd` | +`attack_speed` per point of `stock_investment`, capped. |
+| `GildedEdgeModifier` | `economy_scaling_modifier.gd` | +`damage` per coin held, uncapped (no `cap` in its config block). Shown as a percent, e.g. `0.003` is +0.3%. Republished on every `money` change, so spending lowers it. |
+| `MarketRallyModifier` | `economy_scaling_modifier.gd` | +`attack_speed` per point of `stock_investment`, uncapped (no `cap` in its config block). Shown as a percent. |
 | `InsurancePolicyModifier` | `insurance_policy_modifier.gd` | A lethal hit instead leaves `survive_health` HP and costs a premium that grows per stage. One claim per stack per stage (reset by `on_shop_enter`); nothing happens if the premium cannot be paid. Runs at `Damage.PHASE_ABSORB + 1`, after the energy shield. |
 | `BountyMarkModifier` | `bounty_mark_modifier.gd` | Every `interval` s marks a random enemy with a gold ring; killing it pays a bounty (source `bounty`) scaled by `coin_gain`. |
 | `RegularCustomerModifier` | `regular_customer_modifier.gd` | Publishes `free_rerolls` (one per stack, no cap). The shop's first rerolls each visit are free and do not raise the surcharge. |
@@ -56,7 +56,7 @@ Credit Line and the Tycoon
 - On `on_shop_enter`, before payday, a debt grows by `ceil(debt × debt_interest)` through `Wallet.charge()`, which, unlike `spend`, can push past the credit limit. Payday interest and Tax Collector ignore a negative balance.
 - Its generation weight is 0, so it never appears on a generated item, and its `credit_limit` is not a stat item candidate (it is set at attach, so the factory's scan of `provided_stat` never sees it).
 
-- `EconomyScalingModifier` is one script behind two scenes: the scene sets `source_stat` and `target_stat`, and the config block sets `per_unit`, `cap` and `cap_per_extra_stack`.
+- `EconomyScalingModifier` is one script behind two scenes: the scene sets `source_stat` and `target_stat`, and the config block sets `per_unit`, and optionally `cap` and `cap_per_extra_stack`. Both cash-out modifiers are uncapped, so neither block has a `cap`.
 
 Events (character bus, schemas in `src/Scripts/event_contract.gd`)
 | Event | Payload | Emitted |

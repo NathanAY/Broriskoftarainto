@@ -49,9 +49,11 @@ func _on_target_attack(_event: Dictionary) -> void:
     shake(attack_shake)
 
 
+## A life drain or negative regen is the holder's own tick, not a blow, so it
+## does not shake: it arrives here as damage with the "drain" type.
 func _on_target_damaged(event: Dictionary) -> void:
     var ctx: DamageContext = event["damage_context"]
-    if ctx.final_amount > 0.0:
+    if ctx.final_amount > 0.0 and ctx.damage_type != "drain":
         shake(damage_shake)
 
 

@@ -77,12 +77,15 @@ The per-item amount of each economy stat is its `roll` in `item_generation.stat_
 
 ## `enemy_scaling`
 
-Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `1 + bonus` after rarity and elite scaling, so the bonus is a percentage of its own health. The pattern repeats every `pattern.size()` stages (hard and easy stages alternate, a sawtooth), and the step is added once per finished cycle so each cycle's peak is higher. Damage still grows flat, from `EnemySpawner.damage_growth_per_stage`.
+Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `1 + bonus` after rarity and elite scaling, so the bonus is a percentage of its own health. The pattern repeats every `pattern.size()` stages (hard and easy stages alternate, a sawtooth), and the step is added once per finished cycle so each cycle's peak is higher.
+
+Damage is read by `EnemySpawner.damage_multiplier(stage)`, which enemies and bosses both use. It is geometric: each stage past the first multiplies the damage stat by `1 + damage_growth_per_stage`.
 
 | Key | Meaning |
 |---|---|
 | `health_bonus_pattern` | Bonus per stage within a cycle, as a fraction (`0.2` = +20%). Index 0 is stage 1. An empty list means no health scaling. |
 | `health_bonus_cycle_step` | Added to every entry for each cycle already finished. `0` makes the pattern repeat unchanged. |
+| `damage_growth_per_stage` | Damage step per stage, as a fraction (`0.2` = +20% per stage, compounding). Stage 2 = ×1.2, stage 3 = ×1.44. `0` means no damage scaling. |
 
 With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
 
@@ -141,13 +144,13 @@ One block per economy modifier, keyed by its scene name in `src/Systems/Items/mo
 
 | Block | Keys |
 |---|---|
-| `GildedEdgeModifier` | `per_unit` (damage per coin held), `cap`, `cap_per_extra_stack` |
-| `MarketRallyModifier` | `per_unit` (attack speed per point of stock), `cap`, `cap_per_extra_stack` |
+| `GildedEdgeModifier` | `per_unit` (damage per coin held). No `cap`: uncapped. |
+| `MarketRallyModifier` | `per_unit` (attack speed per point of stock). No `cap`: uncapped. |
 | `InsurancePolicyModifier` | `premium_base` (coins on stage 1), `premium_per_stage`, `survive_health` (HP left after a saved hit) |
 | `BountyMarkModifier` | `interval` (seconds between marks), `coins_base`, `coins_per_stage`, `bonus_per_extra_stack` |
 | `FireSaleModifier` | `stock_per_coin` (stock per coin of sale price), `bonus_per_extra_stack` |
 | `TaxCollectorModifier` | `tax_rate` (share of money taken), `tax_rate_per_extra_stack` |
-| `CreditLineModifier` | `credit_limit` (coins of debt allowed), `debt_interest` (share a debt grows by each shop), `debt_damage_penalty` (damage lost while in debt) |
+| `CreditLineModifier` | `credit_limit` (coins of debt allowed), `debt_interest` (share a debt grows by each shop), `debt_damage_penalty` (damage lost while in debt; the `credit_limit` stat tooltip reads this value) |
 
 ## `miner_mine`
 

@@ -75,12 +75,12 @@ const STAT_HINTS: Dictionary = {
     "life_leach": "Every hit has this chance to heal you {life_leach_heal} HP, whatever the damage.\nAbove 100% each full 100% always heals, and the rest is the chance of one more.\nExample: 5% heals {life_leach_heal} HP on about 1 hit in 20.\nExample: 120% always heals {life_leach_heal} HP, plus {life_leach_heal} more 20% of the time.",
     "money": "Currency used to buy and reroll items in the shop.",
     "stock_investment": "Pays this many coins every time you enter the shop, then grows by {stock_investment_growth} of itself, so it pays more every stage.",
-    "coin_gain": "Extra coins from every kill and boss bounty.\n0.03 = 3 percent more coins.",
-    "interest_rate": "When you enter the shop, pays this share of all the money you hold, coins earned this wave included.\nCapped per shop.\n0.1 = 10 percent.",
+    "coin_gain": "Extra coins from every kill and boss bounty.",
+    "interest_rate": "When you enter the shop, pays this share of all the money you hold, coins earned this wave included.\nCapped per shop.",
     "shop_discount": "Divides every item price in the shop by 1 + this. Rerolls are not discounted.\n100% = half price. Each extra point buys less than the last.",
-    "resale_value": "Added to the share of an item's price you get back when you sell it.\n0.05 = 5 percent more.",
+    "resale_value": "Added to the share of an item's price you get back when you sell it.",
     "free_rerolls": "Rerolls you get for free in every shop visit. Free rerolls do not make the next paid reroll more expensive.",
-    "credit_limit": "How far your money may go below zero. You can spend into debt up to this amount in the shop.\nDebt grows every time you enter the shop and lowers your damage while you owe money.",
+    "credit_limit": "How far your money may go below zero. You can spend into debt up to this amount in the shop.\nDebt grows every time you enter the shop and lowers your damage by {debt_damage_penalty} while you owe money.",
     "enemy_spawn_rate": "Changes how many enemies each wave fields and how fast they come.\n10% = 10 percent more enemies.\nA negative value divides the wave by 1 + its size, so each point cuts less: -100% = half, -300% = a quarter.\nMore enemies means more coins, fewer means a safer wave.\nNever below {enemy_spawn_rate_floor} of a normal wave.",
 }
 
@@ -98,6 +98,9 @@ static func stat_hint(stat_name: String, stats: Stats = null) -> String:
     if stat_name == "stock_investment":
         var growth := float(GameConfig.section("economy").get("stock_investment_growth", 0.0))
         hint = hint.replace("{stock_investment_growth}", _percent_text(growth * 100.0))
+    if stat_name == "credit_limit":
+        var penalty := float(GameConfig.section("economy_modifiers").get("CreditLineModifier", {}).get("debt_damage_penalty", 0.0))
+        hint = hint.replace("{debt_damage_penalty}", _percent_text(penalty * 100.0))
     if stat_name == "enemy_spawn_rate":
         var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.05))
         hint = hint.replace("{enemy_spawn_rate_floor}", _percent_text(floor_factor * 100.0))
@@ -198,6 +201,10 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
     for line in WeaponBuiltinEffects.builtin_tooltip_lines(weapon):
         var split := _split_key_value(line)
         _append_weapon_row(rows, humanize_effect_name(split[0]), split[1])
+    # Always the last line of the card. A shop offer is not equipped (no `stats`
+    # bound yet), so it has no fight to report.
+    if weapon.stats != null:
+        _append_weapon_row(rows, "Stage Damage", format_value(snappedf(weapon.damage_this_stage, 0.01)))
     return rows
 
 
@@ -303,9 +310,35 @@ static func _append_effect_rows(rows: Array, item: Item, start_index: int = 0, h
 
 
 static func _append_effect_row(rows: Array, item: Item, index: int, holder_stats: Stats = null) -> void:
-    var row := effect_row(resolve_effect_display_for_item(item, index), holder_stats)
+    var display := resolve_effect_display_for_item(item, index)
+    # A regen or drain effect is shown as its stat line alone: the prose would
+    # repeat the same rate ("Regenerates 8 health every second" beside "+8").
+    var stat_row := _effect_stat_row(display)
+    if stat_row != null:
+        rows.append(stat_row)
+        return
+    var row := effect_row(display, holder_stats)
     if row != null:
         rows.append(row)
+
+
+## The rate a regen or drain effect feeds into its stat, as a STAT row like the
+## item's own modifier rows. The stat panel shows it once the item is bought, so
+## the card states the same number up front. Null for an effect with no stat.
+static func _effect_stat_row(display: Dictionary) -> ItemCardRow:
+    var stat: Dictionary = display.get("stat", {})
+    var stat_name := str(stat.get("stat_name", ""))
+    if stat_name.is_empty():
+        return null
+    var value := float(stat.get("value", 0.0))
+    var row := ItemCardRow.new()
+    row.kind = ItemCardRow.Kind.STAT
+    row.stat_name = stat_name
+    row.icon = Stats.get_stat_icon(stat_name)
+    row.label = humanize_effect_name(stat_name)
+    row.value = _signed(format_stat_value(stat_name, value))
+    row.tone = _tone_for_number(value)
+    return row
 
 
 ## The EFFECT row for one effect display dictionary, or null when it has no name.
@@ -595,6 +628,7 @@ static func _empty_effect_display() -> Dictionary:
         "trigger": "",
         "effect_kind": BaseModifier.EffectKind.BENEFIT,
         "item_damage_fraction": 0.0,
+        "stat": {},
     }
 
 
@@ -625,6 +659,8 @@ static func display_from_node(instance: Node, fallback_name: String) -> Dictiona
         display["stats"] = str(instance.call("get_tooltip_stats"))
     if instance.has_method("tooltip_item_damage_fraction"):
         display["item_damage_fraction"] = float(instance.call("tooltip_item_damage_fraction"))
+    if instance.has_method("tooltip_stat"):
+        display["stat"] = instance.call("tooltip_stat")
     if props.has("trigger_event"):
         var trig = instance.get("trigger_event")
         if trig != null:

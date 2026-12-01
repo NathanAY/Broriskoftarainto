@@ -28,7 +28,7 @@ Entry points
 | Stat item (55%) | `_generate_stat_item` `:188` | 1 random stat, 1 flat value | ×1.0 |
 | Effect item (30%) | `_generate_effect_item` `:214` | 1 random BENEFIT modifier scene | ×2.0 negated stat |
 | Buff item (7.5%) | `_generate_buff_item` `:263` | 1 stat, injected into `buff.tscn` | ×1.0 |
-| Debuff item (7.5%) | `_generate_debuff_item` `:288` | 1 stat, **negated**, into `DebuffSource.tscn` | ×2.0 |
+| Debuff item (7.5%) | `_generate_debuff_item` `:288` | 1 stat from `DEBUFF_STATS` (`damage`, `attack_speed`, `movement_speed` only), **negated**, into `DebuffSource.tscn` | ×2.0 |
 
 The shares come from `item_generation.type_weights` in `game_config.json` (picked by `_pick_item_type`), not from literals in the script.
 
@@ -93,7 +93,8 @@ Every generated item is a positive half plus a curse, and the curse is one of tw
 - All four generators (`_generate_stat_item`, `_generate_effect_item`, `_generate_buff_item`, `_generate_debuff_item`) roll it.
 - **The positive half may only roll a BENEFIT and the curse only a COST.** `_benefit_effect_scenes()` / `_cost_effect_scenes()` partition `effect_scenes` by `BaseModifier.effect_kind` (built once by `_rebuild_scene_pools()`). Without the split the shop can offer "Grants special effect: Life Drain" as an upside. Adding a harmful modifier to the folder and tagging it `COST` is all it takes to widen the pool.
 - A harmful scene is appended **after** the positive one, so `effect_scene[0]` still reads as the gift and `effect_scene_condition` stays aligned.
-- **Neutral stats (`Stats.NEUTRAL_STATS`, today `enemy_spawn_rate`) are only ever the gift.** More or fewer enemies helps some build either way, so `_generate_stat_modifiers` flips the rolled value negative `neutral_stat_negative_chance` of the time, and `_roll_negative_stat`, the extra loss line in `_add_stat_line` and `_temporary_stat_names()` (buffs/debuffs) all skip them. `apply_rarity` scales a neutral line by the positive multiplier whatever its sign.
+- **Neutral stats (`Stats.NEUTRAL_STATS`, today `enemy_spawn_rate`) are only ever the gift.** More or fewer enemies helps some build either way, so `_generate_stat_modifiers` flips the rolled value negative `neutral_stat_negative_chance` of the time, and `_roll_negative_stat`, the extra loss line in `_add_stat_line` and `_temporary_stat_names()` (buffs) all skip them.
+- **Debuff items are restricted to `DEBUFF_STATS`** (`damage`, `attack_speed`, `movement_speed`). Enemies barely read the other stats. The payload, the curse and the extra rarity lines all draw from that list (`_add_stat_line` checks `ItemTooltip.is_debuff_item`). A debuff's harmful-modifier curse is still a COST scene, not a stat, and is not restricted. `apply_rarity` scales a neutral line by the positive multiplier whatever its sign.
 - `_roll_negative_stat(exclude, ...)` never picks the stat the positive half already uses. Picking it again collapses both halves onto one key, and since `Dictionary.merge()` does **not** overwrite by default the curse would silently vanish, yielding a free item.
 - A **stat** item's curse scene is its only entry, so its positive stat remains in `modifiers`. The card tones every stat modifier by its own sign on every item type (`ItemTooltip._append_modifier_rows`), because rarity can put gain lines on an effect or buff item too.
 - Buff/debuff items render their payload from scene 0 and any appended curse from scene 1 onwards, on both the card and the flat tooltip.

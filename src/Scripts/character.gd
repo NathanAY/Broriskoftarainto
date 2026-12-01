@@ -70,6 +70,16 @@ func _on_area_2d_area_entered(area: Area2D) -> void:
         area.get_parent().queue_free()
         print("Enemy destroyed!")  
 
+## Refills health to the maximum. Used between stages, so each fight starts at
+## full health. Heals only the missing amount, so a full character emits nothing.
+func heal_to_full() -> void:
+    var health := get_node_or_null("Health") as Health
+    if health == null:
+        return
+    var missing := health.max_health - health.current_health
+    if missing > 0.0:
+        health.heal(missing)
+
 func _die(event: Dictionary):
     character_died.emit(DeathReport.from_context(event.get("damage_context")))
     queue_free()

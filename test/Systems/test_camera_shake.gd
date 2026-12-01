@@ -60,6 +60,17 @@ func test_zero_damage_does_not_shake() -> void:
 
 ## An area weapon fires `on_attack` once per enemy in range, so many kicks in
 ## one frame must not add up to more than one attack's shake.
+## A life drain or negative regen is the holder's own tick, not a blow, so it
+## must not shake the screen. It reaches the camera as `after_take_damage` with
+## the same shape `RegenModifier._drain_health` gives it.
+func test_life_drain_does_not_shake() -> void:
+    var ctx := DamageContext.new()
+    ctx.final_amount = 1.0
+    ctx.damage_type = "drain"
+    _events.emit_event("after_take_damage", {"damage_context": ctx})
+    assert_float(_camera.shake_strength).is_equal(0.0)
+
+
 func test_repeated_attacks_do_not_stack() -> void:
     for i in 10:
         _attack()

@@ -101,6 +101,16 @@ func test_stock_hint_states_the_configured_growth() -> void:
 	assert_str(ItemTooltip.stat_hint("stock_investment")).contains(ItemTooltip._percent_text(percent))
 
 
+## The credit limit tooltip states how much damage debt costs, so the player can
+## judge the item before buying. The penalty is read from the CreditLineModifier
+## block of the config, the same place the modifier reads it.
+func test_credit_limit_hint_states_the_debt_damage_penalty() -> void:
+	var penalty := float(GameConfig.section("economy_modifiers").get("CreditLineModifier", {}).get("debt_damage_penalty", 0.0))
+	var hint := ItemTooltip.stat_hint("credit_limit")
+	assert_str(hint).contains(ItemTooltip._percent_text(penalty * 100.0))
+	assert_str(hint).not_contains("{")
+
+
 func test_negative_stock_pays_nothing() -> void:
 	var character := _build_character()
 	character.stats.set_base_stat("stock_investment", -3.0)

@@ -14,13 +14,14 @@ const DRAIN_ITEM := "res://src/Resources/items/LifeDrain.tres"
 const REGEN_ITEM := "res://src/Resources/items/RegenPassive.tres"
 
 
+## A regen or drain effect shows only its stat line on the card (the prose would
+## repeat the number), so those rows count as the effect's own row here.
+const REGEN_RATE_STATS: Array[String] = ["flat_regen_per_second", "percent_regen_per_second"]
+
+
 func _effect_row(resource_path: String) -> ItemCardRow:
-	var rows: Array = ItemTooltip.card_rows(load(resource_path))
-	for row in rows:
-		var typed: ItemCardRow = row
-		if typed.kind == ItemCardRow.Kind.EFFECT:
-			return typed
-	return null
+	var rows := _effect_rows_for(load(resource_path))
+	return rows[0] if not rows.is_empty() else null
 
 
 func test_base_modifier_defaults_to_benefit() -> void:
@@ -58,15 +59,12 @@ func test_drain_item_effect_row_is_toned_negative() -> void:
 	var row := _effect_row(DRAIN_ITEM)
 	assert_that(row).is_not_null()
 	assert_int(row.tone).is_equal(ItemCardRow.Tone.NEGATIVE)
-	# The tone lives on the row, not baked into the text, so the line still reads
-	# as prose and the colour is a pure presentation concern.
-	assert_str(row.text).contains("Life Drain")
 
 
-func test_benefit_item_effect_row_stays_neutral() -> void:
+func test_benefit_regen_item_stat_line_stays_green() -> void:
 	var row := _effect_row(REGEN_ITEM)
 	assert_that(row).is_not_null()
-	assert_int(row.tone).is_equal(ItemCardRow.Tone.NEUTRAL)
+	assert_int(row.tone).is_equal(ItemCardRow.Tone.POSITIVE)
 
 
 func test_drain_item_effect_line_renders_red() -> void:
@@ -77,9 +75,10 @@ func test_drain_item_effect_line_renders_red() -> void:
 
 
 func test_benefit_item_effect_line_keeps_heading_gold() -> void:
-	var item: Resource = load(REGEN_ITEM)
+	# Regression guard: a neutral prose effect line must not drift off gold. A regen
+	# effect has no prose line any more, so use a benefit that is not a stat.
+	var item := _polarity_item([load(KNOCKBACK_SCENE)])
 	var bbcode: String = ItemDisplayPanel.build_bbcode(ItemTooltip.card_rows(item), item)
-	# Regression guard: the neutral effect line must not drift off gold.
 	assert_str(bbcode).contains(ItemDisplayPanel.COLOR_HEADING.to_html(false))
 	assert_str(bbcode).not_contains(ItemDisplayPanel.COLOR_NEGATIVE.to_html(false))
 
@@ -118,13 +117,9 @@ func test_cached_item_metadata_drives_the_red_row() -> void:
 	factory._store_effect_display(item, [load(FLAT_DRAIN_SCENE)])
 	factory.free()
 
-	var rows: Array = ItemTooltip.card_rows(item)
-	for row in rows:
-		var typed: ItemCardRow = row
-		if typed.kind == ItemCardRow.Kind.EFFECT:
-			assert_int(typed.tone).is_equal(ItemCardRow.Tone.NEGATIVE)
-			return
-	fail("no EFFECT row on the cached display")
+	var rows := _effect_rows_for(item)
+	assert_int(rows.size()).is_equal(1)
+	assert_int(rows[0].tone).is_equal(ItemCardRow.Tone.NEGATIVE)
 
 
 # --- multi-effect items: every scene gets its own toned row -------------------
@@ -133,12 +128,13 @@ func _effect_rows(resource_path: String) -> Array:
 	return _effect_rows_for(load(resource_path))
 
 
-## Every EFFECT row of an item, in `effect_scene` order.
+## Every effect row of an item, in `effect_scene` order: a prose EFFECT row, or
+## the stat line of a regen / drain effect.
 func _effect_rows_for(item: Item) -> Array:
 	var found := []
 	for row in ItemTooltip.card_rows(item):
 		var typed: ItemCardRow = row
-		if typed.kind == ItemCardRow.Kind.EFFECT:
+		if typed.kind == ItemCardRow.Kind.EFFECT or typed.stat_name in REGEN_RATE_STATS:
 			found.append(typed)
 	return found
 
@@ -157,19 +153,19 @@ func test_card_renders_one_effect_row_per_scene() -> void:
 	var rows := _effect_rows_for(item)
 	# The old code only ever read effect_scene[0], which hid the downside.
 	assert_int(rows.size()).is_equal(2)
-	assert_str(rows[0].text).contains("Flat Regen")
-	assert_str(rows[1].text).contains("Life Drain")
+	assert_str(rows[0].stat_name).is_equal("flat_regen_per_second")
+	assert_str(rows[1].stat_name).is_equal("flat_regen_per_second")
 
 
 func test_each_effect_row_is_toned_by_its_own_kind() -> void:
 	var item := _polarity_item([load(FLAT_REGEN_SCENE), load(FLAT_DRAIN_SCENE)])
 	var rows := _effect_rows_for(item)
-	assert_int(rows[0].tone).is_equal(ItemCardRow.Tone.NEUTRAL)
+	assert_int(rows[0].tone).is_equal(ItemCardRow.Tone.POSITIVE)
 	assert_int(rows[1].tone).is_equal(ItemCardRow.Tone.NEGATIVE)
 
 
 func test_multi_effect_bbcode_carries_both_gold_and_red() -> void:
-	var item := _polarity_item([load(FLAT_REGEN_SCENE), load(FLAT_DRAIN_SCENE)])
+	var item := _polarity_item([load(KNOCKBACK_SCENE), load(FLAT_DRAIN_SCENE)])
 	var bbcode: String = ItemDisplayPanel.build_bbcode(ItemTooltip.card_rows(item), item)
 	assert_str(bbcode).contains(ItemDisplayPanel.COLOR_HEADING.to_html(false))
 	assert_str(bbcode).contains(ItemDisplayPanel.COLOR_NEGATIVE.to_html(false))
@@ -261,5 +257,5 @@ func test_cached_multi_scene_item_tints_every_row() -> void:
 
 	var rows := _effect_rows_for(item)
 	assert_int(rows.size()).is_equal(2)
-	assert_int(rows[0].tone).is_equal(ItemCardRow.Tone.NEUTRAL)
+	assert_int(rows[0].tone).is_equal(ItemCardRow.Tone.POSITIVE)
 	assert_int(rows[1].tone).is_equal(ItemCardRow.Tone.NEGATIVE)

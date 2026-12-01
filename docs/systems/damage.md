@@ -38,6 +38,7 @@ Dead targets: `Health` latches `is_dead` on the killing blow and rejects every l
 
 ## Direct hits and secondary damage
 - A **direct hit** is one a weapon landed: projectiles fired by a weapon (`Projectile.source_weapon`), melee swings, aura and contact weapons. Only these emit `on_hit`, so only they proc on-hit effects (poison, knockback, chain, explosive shot, bombs).
+- A direct hit also credits its final damage to `ctx.weapon` (`BaseWeapon.record_damage`) for the weapon's per-stage total. See `docs/systems/weapons.md`.
 - **Secondary damage** has no weapon: explosions, orbs, death bursts, poison ticks, and projectiles spawned by modifiers (chain, homing rocket, reflect). It still deals damage, crits, shows numbers and reports `on_kill`, but never procs on-hit effects — so effects cannot chain into more of themselves.
 - **Damage over time never crits.** `poison_effect.gd` sets `can_crit = false`.
 - **Life leach** is a core step too: after `on_hit`, `Damage.deal` gives the attacker a `life_leach` chance (a fraction, `0.05` = 5%) to heal a flat `life_leach.heal` HP (`game_config.json`, 1 by default), whatever the damage. Above 100% the whole part is guaranteed procs and the remainder is the chance of one more (120% = 1 HP always, 2 HP 20% of the time). A negative stat never procs. A life leach item is a plain stat item.

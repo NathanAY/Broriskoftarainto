@@ -105,6 +105,20 @@ func test_dead_target_is_rejected_silently() -> void:
 	assert_array(_log).is_empty()
 
 
+## The weapon is credited with the amount the hit actually did (after armor), so
+## the stage total matches what the target lost.
+func test_direct_hit_adds_its_damage_to_the_weapon() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).set_base_stat("critical_chance", 0.0)
+	var weapon := BaseWeapon.new()
+
+	var ctx := _hit(target, 10.0, weapon)
+	assert_bool(Damage.deal(ctx, _bus(attacker))).is_true()
+
+	assert_float(weapon.damage_this_stage).is_equal_approx(ctx.final_amount, 0.001)
+
+
 # ---------------- crit ----------------
 
 ## 100 is the top of the 0-100 scale, so every hit crits: a property of the

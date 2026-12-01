@@ -48,7 +48,7 @@ shield_pool  = energy_shield + heal_per_second × 10.0
 EHP          = (max_health + shield_pool) / mitigation
 ```
 
-The 10-second window is what makes regen and life leech scoreable: a +4 HP/0.5s regen (`regen_modifier.gd:36`) is +80 EHP, not a rounding error.
+The 10-second window is what makes regen and life leech scoreable: a +0.5 HP/0.5s regen (`flat_regen_modifier.gd`, the shop default) is +10 EHP, not a rounding error.
 
 **Δ% = (after − before) / before**, per axis. Report both.
 
@@ -92,7 +92,7 @@ Measured for a purchase in the **stage-1 shop**, against the **income profile** 
 Not checked, and why:
 - `resale_value` and `FireSaleModifier` return coins only when something is sold, and the profile has no sales data.
 - `InsurancePolicyModifier` is a `DEF` item whose value is a death avoided, not coins.
-- The Tycoon is checked by the character budget (§5) on `WB_solo` and EHP; his Credit Line and starting stock are an economy kit that table does not see.
+- The Tycoon's `WB_solo` and EHP are shown in the character table (§5), which no longer enforces a band; his Credit Line and starting stock are an economy kit that table does not see.
 
 ---
 
@@ -219,7 +219,7 @@ Every generated item gets exactly one downside, 35% of the time a real `COST` mo
 - **Curse magnitude = 1.0 … 1.2× the gift.** Use the §3.1 table for the gift, then take 1.0-1.2× of *that* — never a second independent roll. Today the curse is re-rolled independently (`_roll_negative_stat` calls `_generate_stat_modifiers` again), so a 0.5-HP gift can carry a 1.0-HP curse and a 1.0-HP gift a 0.5-HP curse.
 - **The curse must never be a no-op.** A `-0.5 health` line on a 120 HP Soldier is a free item. Rule: if the curse's Δ% of the relevant axis is under **-1%**, re-roll the stat.
 - **The curse may not target a stat the gift already used** — `_roll_negative_stat`'s `exclude` argument handles this, and the reason is in the code comment: `Dictionary.merge()` does not overwrite, so picking the same key would erase the curse.
-- **`COST` modifiers are per-second drains, not one-time costs.** A `-2 HP / 0.5s` flat life drain is -4 HP/s = **-80 EHP over the §1.1 window**. Price a `COST` item's curse at 1.2× and do not let a drain item also carry a negated-stat curse.
+- **`COST` modifiers are per-second drains, not one-time costs.** A `-0.25 HP / 0.5s` flat life drain (the shop default) is -0.5 HP/s = **-10 EHP over the §1.1 window**. Price a `COST` item's curse at 1.2× and do not let a drain item also carry a negated-stat curse.
 
 ---
 
@@ -434,17 +434,16 @@ The test needs `tier` on `BaseWeapon` (see `balance_audit.md`), and the range ba
 | Multitasker (default) | `health 20` | — | Fist | 10.0 | **7.0** |
 | Brawler | `attack_speed 1.05`, `damage 1.2`, `health 20`, `movement_speed 0.9`, `armor 4` | — | Fist | 12.6 | **8.8** |
 | Ranger | `attack_speed 1.0`, `damage 0.85`, `health 20`, `movement_speed 1.25` | — | Pistol (starts with the Spread item) | 7.8 | **6.6** |
-| Soldier | `attack_speed 0.9`, `damage 0.85`, `health 20`, `movement_speed 0.9`, `armor 5` | — | Shotgun (`Σ 17.5`) | 8.9 | **7.6** |
-| Wildling | `attack_speed 1.15`, `damage 1.05`, `health 20`, `movement_speed 1.1` | `WildlingRegenModifier` (1 HP / 0.5 s) | Thorns (contact) | 9.7 | **8.7** |
+| Soldier | `attack_speed 0.85`, `damage 0.85`, `health 20`, `movement_speed 0.9`, `armor 5` | — | Shotgun (`Σ 17.5`) | 10.1 | **8.6** |
+| Wildling | `attack_speed 1.15`, `damage 1.05`, `health 20`, `movement_speed 1.1` | `WildlingRegenModifier` (0.25 HP / 0.5 s) | Thorns (contact) | 9.7 | **8.7** |
 | Tycoon | `damage 0.9`, `health 20`, `stock_investment 5`, `coin_gain −0.25` | `CreditLineModifier` | SMG (`2.0 × 5`) | 9.0 | **7.7** |
-| Miner | `movement_speed 1.05` (default `health` and `damage`) | `MinerMineModifier` | Shotgun (`Σ 17.5`), fired through mines at ×1.5 | 10.5 | **8.9** |
+| Miner | `attack_speed 0.7`, `movement_speed 1.05` (default `health` and `damage`) | `MinerMineModifier` | Shotgun (`Σ 17.5`), fired through mines at ×1.5 | 9.8 | **8.3** |
 
 The seven characters live in `src/Assets/character/<id>/<Id>.tres`; `docs/systems/characters.md` is the format reference. Five attack archetypes are represented: melee arc (Multitasker, Brawler), ranged single shot (Ranger), rapid fire (Tycoon), pellet cone (Soldier), contact (Wildling) and mines (Miner). The Miner's ×1.5 mine damage is outside `WB_solo`: it pays for shots flying in random directions and only firing when an enemy walks over a mine.
 
-**Rules [PROPOSED]:**
+**Character balance is judged by playtesting, not by a number band.** The `WB_solo` and EHP columns above describe a kit's raw strength only. They cannot see what makes a character play differently: the Miner's mine disables all of his weapons while it is active, and the Soldier's slower movement means enemies hit him more often, which EHP does not count. The former `WB_solo` ±30% and EHP ±60% bands were removed for that reason, and no test enforces them any more. `test/Systems/characters/test_character_power_budget.gd` checks only that every character starts armed and that no two kits are identical.
 
-- A character's starting `WB_solo` must be within **±30%** of the reference character (Multitasker, 7.0). The band is enforced by `test/Systems/characters/test_character_power_budget.gd`, which derives every figure from the `.tres` rather than pinning literals.
-- A character's starting `EHP` must be within **±60%** of the reference (20). Character `health` is capped at **20**; the default is 10 (the Miner keeps it). **[CURRENT]** EHP spread:
+Character `health` is capped at **20**; the default is 10 (the Miner keeps it). EHP spread, for reference:
 
 | Character | `health` | `armor` | Mitigation | `EHP` | vs reference |
 |---|---|---|---|---|---|
@@ -456,10 +455,10 @@ The seven characters live in `src/Assets/character/<id>/<Id>.tres`; `docs/system
 | Brawler | 20 | 4 | 0.714 | **28** | 1.40× |
 | Soldier | 20 | 5 | 0.667 | **30** | 1.50× |
 
-- **A character's own regen is outside the EHP table.** EHP counts armor, which reduces each hit; a regen tick recovers health over time, so folding it in would need a damage-rate model the budget test deliberately does not have. The Wildling's `1 HP / 0.5 s` is therefore an unmeasured sustain add-on on top of its listed `EHP 20` — set it low, and prefer the archetype it reinforces (the Wildling trades hits taken for speed and contact damage) over raw throughput.
+- **A character's own regen is outside the EHP table.** EHP counts armor, which reduces each hit; a regen tick recovers health over time, so folding it in would need a damage-rate model the table deliberately does not have. The Wildling's `0.25 HP / 0.5 s` (half the shop regen's rate) is therefore an unmeasured sustain add-on on top of its listed `EHP 20` — set it low, and prefer the archetype it reinforces (the Wildling trades hits taken for speed and contact damage) over raw throughput.
 - **A character that starts with no weapon is a design error until it has one.** All seven now start armed.
-- **Ranger's Spread is a deliberate clear-power exception.** `SpreadModifier` is +200% clear `WB` (audit row 1) and is kept as-is by design; Ranger is a glass cannon whose solo `WB_solo` (6.6) is in band while its pack damage is not. The budget test measures the weapon only, not the item.
-- Each character owns a distinct kit: no two share the same `base_stats` + weapon + item signature (also asserted by the budget test).
+- **Ranger's Spread is a deliberate clear-power exception.** `SpreadModifier` is +200% clear `WB` (audit row 1) and is kept as-is by design; Ranger is a glass cannon whose solo `WB_solo` (6.6) sits below the Multitasker's 7.0 while its pack damage is far above. The `WB_solo` column measures the weapon only, not the item.
+- Each character owns a distinct kit: no two share the same `base_stats` + weapon + item signature (asserted by `test_characters_have_distinct_kits`).
 
 ---
 

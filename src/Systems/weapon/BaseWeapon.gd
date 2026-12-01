@@ -139,6 +139,19 @@ func attack_speed_with(holder_stats: Stats) -> float:
         return base_attack_speed
     return base_attack_speed * holder_stats.get_stat("attack_speed")
 
+## Damage this weapon's direct hits have dealt in the current stage. It keeps its
+## value through the shop and is cleared when the next stage starts
+## (`StageManager.start_new_stage`), so the shop still shows the stage just fought.
+var damage_this_stage: float = 0.0
+
+## Credits a direct hit's damage. Called by `Damage.deal` only for hits a weapon landed.
+func record_damage(amount: float) -> void:
+    damage_this_stage += amount
+
+## Starts the count over for a new stage.
+func reset_stage_damage() -> void:
+    damage_this_stage = 0.0
+
 var _current_attack_speed
 
 var holder_ref: WeakRef

@@ -11,7 +11,6 @@ class_name EnemySpawner
 @export var min_spawn_wait: float = 0.4 # fastest tick when arena is empty (strong builds stay in danger)
 @export var max_spawn_wait: float = 4.0 # slowest tick when overpopulated (never boring, caps old 30s bug)
 @export var max_alive_enemies: int = 100 # perf + weak-build protection: skip ticks above this
-@export var damage_growth_per_stage: float = 1
 @export var base_target_enemy_count = 5 # initial target enemies per phase
 @export var current_stage: int = 1
 @export var spawn_active: bool = true
@@ -565,9 +564,17 @@ func _apply_stage_scaling(enemy: Node) -> void:
     if not stats:
         return
     # Scale only by phase
-    var extra_damage = damage_growth_per_stage * (current_stage - 1)
     stats.set_base_stat("health", stats.stats["health"] * (1.0 + health_bonus(current_stage)))
-    stats.set_base_stat("damage", stats.stats["damage"] + extra_damage)
+    stats.set_base_stat("damage", stats.stats["damage"] * damage_multiplier(current_stage))
+
+
+## The factor every enemy and boss damage stat is multiplied by at `stage`. Each
+## stage past the first multiplies by the same step, so the curve is geometric:
+## with `damage_growth_per_stage` 0.2 it is 1.0, 1.2, 1.44, 1.728, ... Shared by
+## `BossSpawner`, so bosses and enemies follow one curve.
+static func damage_multiplier(stage: int) -> float:
+    var step := 1.0 + float(GameConfig.section("enemy_scaling")["damage_growth_per_stage"])
+    return pow(step, maxi(stage - 1, 0))
 
 
 ## The fraction of its own health an enemy gains at `stage` (0.2 = +20%). The

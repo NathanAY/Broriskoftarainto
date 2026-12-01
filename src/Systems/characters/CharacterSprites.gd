@@ -16,6 +16,10 @@ const DEFAULT_BODY := "res://src/Assets/character/potato.png"
 const FIT_META := &"character_fit"
 const FEET_META := &"character_feet"
 
+## Alpha at which a pixel counts as part of the figure when cropping the portrait. A
+## visual cut-off for the art's anti-aliased edge, not a balance value.
+const OPAQUE_ALPHA := 0.5
+
 
 ## Bottom-to-top layers for `character`, as `[slot: StringName, texture: Texture2D]`.
 static func layers(character: CharacterData) -> Array:
@@ -114,10 +118,7 @@ static func make_icon(character: CharacterData, plate_size: Vector2) -> Control:
 		atlas.atlas = layer[1]
 		var units := _canvas_units(layer[1])
 		atlas.region = Rect2(Vector2(region.position) * units, Vector2(region.size) * units)
-		var rect := TextureRect.new()
-		rect.texture = atlas
-		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var rect := ItemIconGenerator.make_icon_rect(atlas)
 		rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		container.add_child(rect)
 	return container
@@ -165,10 +166,31 @@ static func _opaque_bounds(texture: Texture2D) -> Rect2i:
 		return _bounds_cache[key]
 	var fits := Rect2i(Vector2i.ZERO, Vector2i(texture.get_size()))
 	var image := texture.get_image()
-	var bounds := image.get_used_rect() if image != null else fits
+	var bounds := _alpha_bounds(image) if image != null else fits
 	if key != "":
 		_bounds_cache[key] = bounds
 	return bounds
+
+
+## The box around pixels at least `OPAQUE_ALPHA` opaque. `Image.get_used_rect()` is not
+## used: it counts any non-zero alpha, and background removal leaves faint specks across
+## the canvas that would stretch the crop to the whole texture.
+static func _alpha_bounds(image: Image) -> Rect2i:
+	var min_x := image.get_width()
+	var min_y := image.get_height()
+	var max_x := -1
+	var max_y := -1
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).a < OPAQUE_ALPHA:
+				continue
+			min_x = mini(min_x, x)
+			min_y = mini(min_y, y)
+			max_x = maxi(max_x, x)
+			max_y = maxi(max_y, y)
+	if max_x < 0:
+		return Rect2i()
+	return Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
 
 
 static func _body_texture(character: CharacterData) -> Texture2D:

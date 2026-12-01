@@ -102,6 +102,21 @@ func _finish_stage(stage_number: int) -> void:
     manager._on_shop_next_pressed()
 
 
+## A weapon's stage damage stays readable in the shop, and is only cleared when the
+## next stage starts (after the shop is left).
+func test_weapon_stage_damage_stays_in_shop_and_clears_when_next_stage_starts() -> void:
+    var manager := _manager()
+    manager.character.weapon_holder.add_weapon(load("res://src/Resources/weapons/Pistol.tres"))
+    var weapon: BaseWeapon = manager.character.weapon_holder.weapons.back()
+    weapon.record_damage(12.5)
+
+    manager.go_to_phase(StageManager.PHASE_SHOP)
+    assert_float(weapon.damage_this_stage).is_equal_approx(12.5, 0.001)
+
+    manager._on_shop_next_pressed()
+    assert_float(weapon.damage_this_stage).is_equal_approx(0.0, 0.001)
+
+
 ## The live portals for the end-of-run choice, in tree order. Portals that have
 ## been answered are only queued for deletion until the end of the frame, so
 ## they must not count as a still-open question.
@@ -131,6 +146,38 @@ func _run_end_screen() -> RunEndScreen:
         if child is RunEndScreen:
             return child
     return null
+
+
+# ------------------------------ healing ------------------------------------
+
+func _character() -> Character:
+    return _root.get_node("Character") as Character
+
+
+## Hurts the character down to a sliver, so a heal is visible in the assertion.
+func _wound_character() -> Health:
+    var health: Health = _character().get_node("Health")
+    health.current_health = 1.0
+    return health
+
+
+## Starting a new stage refills the character, so the run does not carry the
+## previous stage's damage into the next fight.
+func test_starting_a_new_stage_heals_the_character_to_full() -> void:
+    var health := _wound_character()
+    _finish_stage(2)
+
+    assert_float(health.current_health).is_equal(health.max_health)
+
+
+## Entering the final-boss gate also refills the character before the boss fight.
+## The gate does not start a stage, so this pins the portal's own heal.
+func test_entering_a_portal_heals_the_character_to_full() -> void:
+    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    var health := _wound_character()
+    await _enter(_portal(StageChoicePortal.Choice.FINAL_BOSS))
+
+    assert_float(health.current_health).is_equal(health.max_health)
 
 
 # ------------------------- where the choice is offered ------------------------

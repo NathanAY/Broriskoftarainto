@@ -1,15 +1,15 @@
-# The ECO budget from docs/systems/balance.md §1.3: an economy item bought in the
+# The ECO budget from docs/systems/balance.md Â§1.3: an economy item bought in the
 # stage-1 shop must pay back 2-3x its price, in stage-1 coins, by the stage-3 shop.
 #
 # Every number about the items is read from game_config.json and run through the
 # real code (`Wallet.payday`, `BossSpawner.bounty_for`), so a rebalance moves the
 # figures without rotting the suite. The one thing pinned is the INCOME PROFILE
 # below: it is a measurement of play, not a balance value, and is re-measured
-# (and updated here and in balance.md §1.3) when enemy pacing changes.
+# (and updated here and in balance.md Â§1.3) when enemy pacing changes.
 class_name EconomyRoiBudgetTest
 extends GdUnitTestSuite
 
-## Measured 2026-11-22, Multitasker, stages 1-3 (docs/systems/balance.md §1.3).
+## Measured 2026-11-22, Multitasker, stages 1-3 (docs/systems/balance.md Â§1.3).
 ## Index 0 is unused so the arrays read by stage number.
 const KILLS := [0, 45, 70, 62]
 ## Coins spent in each stage's shop.
@@ -19,11 +19,11 @@ const CARRIED := [0, 0, 8, 33]
 ## Seconds of wave per stage (`StageManager.phase_duration`).
 const WAVE_SECONDS := 20.0
 
-## §1.3: coin-returning items pay back 2-3x.
+## Â§1.3: coin-returning items pay back 2-3x.
 const ROI_MIN := 2.0
 const ROI_MAX := 3.0
 ## A free reroll is worth the better offer it finds, which coins saved do not
-## capture, so shop-quality items are held to a lower floor (§1.3).
+## capture, so shop-quality items are held to a lower floor (Â§1.3).
 const SHOP_QUALITY_ROI_MIN := 1.5
 
 
@@ -133,10 +133,3 @@ func test_regular_customer_is_in_the_shop_quality_band() -> void:
 		var reroll: float = float(economy.get("reroll_base_cost", 1)) + float(economy.get("reroll_stage_step", 2)) * (stage - 1)
 		returned += reroll / _deflator(stage)
 	_assert_band("RegularCustomerModifier", returned / _price("effect"), SHOP_QUALITY_ROI_MIN)
-
-
-## The cash-out modifiers are not coin items: they are budgeted on the core
-## +15% rule (balance.md §1), at their cap, for the first stack.
-func test_cash_out_modifiers_stay_under_the_item_cap() -> void:
-	for scene_name in ["GildedEdgeModifier", "MarketRallyModifier"]:
-		assert_float(_modifier(scene_name, "cap")).override_failure_message(scene_name).is_less_equal(0.15)

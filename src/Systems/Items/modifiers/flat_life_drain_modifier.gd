@@ -4,7 +4,7 @@ extends "res://src/Systems/Items/modifiers/regen_modifier.gd"
 ## nothing special: a negative delta on the regen base, which routes through
 ## `Health.apply_damage` so the drain can kill and so armor / energy shield /
 ## death FX all still run.
-@export var health_delta: float = -2.0  # flat HP lost per tick
+@export var health_delta: float = -0.25  # flat HP lost per tick (-0.25 / 0.5s = -0.5 HP/s)
 
 func _init():
     display_name = "Life Drain"

@@ -133,9 +133,7 @@ func spawn_shop_portal() -> void:
 ## Moves the run into its shop phase without spawning a portal: the state a real
 ## boss kill puts it in, split out so a test can reach the shop without a portal.
 func set_phase_shop() -> void:
-    current_phase = PHASE_SHOP
-    phase_time_elapsed = 0.0
-    phase_active = false   # wait for player
+    go_to_phase(PHASE_SHOP)
 
 
 func _on_shop_next_pressed() -> void:
@@ -209,6 +207,14 @@ func _on_extra_stage_chosen(_choice: int) -> void:
 func start_new_stage() -> void:
     # increment stage counter and advance enemy spawner difficulty
     current_stage += 1
+
+    # Each stage starts with the character at full health.
+    if character:
+        character.heal_to_full()
+        # ...and every weapon's stage damage starts counting from zero.
+        if character.weapon_holder:
+            for weapon in character.weapon_holder.weapons:
+                weapon.reset_stage_damage()
 
     # Inform boss spawner about new stage (so boss scaling uses stage count)
     if boss_spawner:

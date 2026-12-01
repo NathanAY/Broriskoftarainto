@@ -496,3 +496,32 @@ func test_rare_offer_wears_its_rarity_on_border_and_name() -> void:
     assert_that(_border_color(card)).is_equal(ItemDisplayPanel.PANEL_BORDER)
     assert_that(card.name_label.get_theme_color("font_color")).is_equal(common_name_color)
     card.free()
+
+
+# Hovering a stat line in a shop card must show the same hint the stats panel
+# shows for that stat. The stat name is read from the item, so a rebalance that
+# swaps the stat does not break the test.
+func test_hovering_a_stat_line_in_a_shop_card_shows_the_stats_panel_hint() -> void:
+    var shop = load(SHOP_SCENE).instantiate()
+    add_child(shop)
+    shop.character = _build_character()
+    var item: Item = load(PLUS_DAMAGE_ITEM)
+    shop._add_shop_item_entry(item)
+    var card: ShopItemCard = shop.items_container.get_child(0)
+
+    var stat_name: String = item.modifiers.keys()[0]
+    var hint := ItemTooltip.stat_hint(stat_name, shop.character.get_node("Stats"))
+    assert_str(hint).is_not_empty()
+    # The stat line is a link named after its stat, so the hover knows which hint to show.
+    assert_str(card.info_label.text).contains("[url=%s]" % stat_name)
+
+    assert_bool(shop.tooltip.visible).is_false()
+    card.info_label.meta_hover_started.emit(stat_name)
+    assert_bool(shop.tooltip.visible).is_true()
+    assert_str(shop.tooltip.label.text).contains(hint)
+
+    card.info_label.meta_hover_ended.emit(stat_name)
+    assert_bool(shop.tooltip.visible).is_false()
+
+    shop.character.free()
+    shop.free()

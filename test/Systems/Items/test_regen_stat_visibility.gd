@@ -13,6 +13,7 @@ const FLAT_DRAIN := preload("res://src/Systems/Items/modifiers/flat_life_drain_m
 const PERCENT_DRAIN := preload("res://src/Systems/Items/modifiers/percent_life_drain_modifier.gd")
 const FLAT_REGEN_SCENE := "res://src/Systems/Items/modifiers/FlatRegenModifier.tscn"
 const PERCENT_REGEN_SCENE := "res://src/Systems/Items/modifiers/PercentRegenModifier.tscn"
+const FLAT_DRAIN_SCENE := "res://src/Systems/Items/modifiers/FlatLifeDrainModifier.tscn"
 const FACTORY_SCENE := "res://test/SceneWithItemFactory.tscn"
 const CHARACTER_UI_SCENE := "res://src/ui/CharacterUI.tscn"
 
@@ -146,7 +147,7 @@ func test_regen_and_drain_items_cancel_through_the_item_holder() -> void:
 
 	var regen: float = stats.get_stat("flat_regen_per_second")
 	assert_float(regen).override_failure_message(
-		"regen 4 HP / 0.5s and a 2 HP / 0.5s drain did not cancel to 4.00 HP/s").is_equal_approx(4.0, 0.001)
+		"regen and drain did not net to the sum of their rates").is_equal_approx(_default_net_rate(), 0.001)
 
 	character.free()
 
@@ -254,6 +255,82 @@ func test_a_declared_baseline_regen_shows_in_full() -> void:
 	assert_float(stats.get_stat("flat_regen_per_second")).is_equal_approx(expected, 0.001)
 
 	character.free()
+
+
+# ---------------- the shop card states the rate before it is bought ----------------
+
+## The net HP/s of a shop regen item plus a shop drain item, read from their
+## scenes, so a balance pass to either amount does not touch this test.
+func _default_net_rate() -> float:
+	var regen: Node = load(FLAT_REGEN_SCENE).instantiate()
+	var drain: Node = load(FLAT_DRAIN_SCENE).instantiate()
+	var net: float = regen.health_delta / regen.interval + drain.health_delta / drain.interval
+	regen.free()
+	drain.free()
+	return net
+
+
+func _stat_row(rows: Array, stat_name: String) -> ItemCardRow:
+	for row in rows:
+		var typed: ItemCardRow = row
+		if typed.kind == ItemCardRow.Kind.STAT and typed.stat_name == stat_name:
+			return typed
+	return null
+
+
+## The card row is the same number the stat panel shows once the item is bought,
+## so the player compares like with like.
+func test_regen_card_states_the_rate_the_panel_will_show() -> void:
+	var character := _build_character()
+	var stats: Stats = character.get_node("Stats")
+	var item := ItemBuilder.make_effect_item("Flat Regen", "regen", load(FLAT_REGEN_SCENE))
+	var row := _stat_row(ItemTooltip.card_rows(item), "flat_regen_per_second")
+	assert_that(row).override_failure_message("a regen card has no stat row").is_not_null()
+	assert_int(row.tone).is_equal(ItemCardRow.Tone.POSITIVE)
+
+	character.get_node("ItemHolder").add_item(item)
+	assert_float(row.value.to_float()).is_equal_approx(stats.get_stat("flat_regen_per_second"), 0.01)
+
+	character.free()
+
+
+## The stat line already states the rate, so the card does not also carry the
+## effect prose ("Regenerates 8 health every second") that repeats it.
+func test_regen_card_shows_the_stat_line_and_no_effect_prose() -> void:
+	var item := ItemBuilder.make_effect_item("Flat Regen", "regen", load(FLAT_REGEN_SCENE))
+	var rows: Array = ItemTooltip.card_rows(item)
+	for row in rows:
+		var typed: ItemCardRow = row
+		assert_int(typed.kind).override_failure_message(
+			"a regen card carries an effect prose row: %s" % typed.to_display()).is_not_equal(ItemCardRow.Kind.EFFECT)
+
+
+func test_drain_card_row_is_negative_and_red() -> void:
+	var item := ItemBuilder.make_effect_item("Life Drain", "drain", load(FLAT_DRAIN_SCENE))
+	var row := _stat_row(ItemTooltip.card_rows(item), "flat_regen_per_second")
+	assert_that(row).override_failure_message("a drain card has no stat row").is_not_null()
+	assert_str(row.value).starts_with("-")
+	assert_int(row.tone).is_equal(ItemCardRow.Tone.NEGATIVE)
+
+
+func test_percent_regen_card_row_is_in_percent() -> void:
+	var item := ItemBuilder.make_effect_item("Percent Regen", "regen", load(PERCENT_REGEN_SCENE))
+	var row := _stat_row(ItemTooltip.card_rows(item), "percent_regen_per_second")
+	assert_that(row).override_failure_message("a percent regen card has no stat row").is_not_null()
+	assert_str(row.value).ends_with("%")
+
+
+## Generated items read their display from the build-time cache, not the scene,
+## so the row has to survive that path too.
+func test_generated_regen_item_card_keeps_the_stat_row() -> void:
+	var item := Item.new()
+	item.name = "Generated Regen"
+	item.effect_scene = [load(FLAT_REGEN_SCENE)]
+	var factory := ItemFactory.new()
+	factory._store_effect_display(item, [load(FLAT_REGEN_SCENE)])
+	factory.free()
+
+	assert_that(_stat_row(ItemTooltip.card_rows(item), "flat_regen_per_second")).is_not_null()
 
 
 # ---------------- the factory must not hand out an inert rate ----------------

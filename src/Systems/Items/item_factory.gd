@@ -159,6 +159,10 @@ const LISTENER_ONLY_STATS: Array[String] = [
 	"percent_regen_per_second",
 ]
 
+## The only stats a debuff may carry, on its payload, its curse and its rarity
+## lines. Enemies barely read the other stats, so a debuff on them is wasted.
+const DEBUFF_STATS: Array = ["damage", "attack_speed", "movement_speed"]
+
 ## The candidates a stat value may be rolled from: the full candidate list minus
 ## the listener-only stats.
 func _gratable_stat_names() -> Array:
@@ -307,7 +311,8 @@ func _scale_flats(modifiers: Dictionary, gain: float, loss: float) -> void:
 ## other stat value and multiplied by `scale` (negative for a loss).
 func _add_stat_line(item: Item, scale: float) -> void:
     var candidates := []
-    for stat_name in _gratable_stat_names():
+    var pool: Array = DEBUFF_STATS if ItemTooltip.is_debuff_item(item) else _gratable_stat_names()
+    for stat_name in pool:
         # A neutral stat is only ever a gain line, never the extra loss.
         if scale < 0.0 and stat_name in Stats.NEUTRAL_STATS:
             continue
@@ -424,7 +429,7 @@ func _generate_buff_item(index: int = -1) -> Item:
     return item
 
 func _generate_debuff_item(_index: int = -1) -> Item:
-    var stat_names = _temporary_stat_names()
+    var stat_names = DEBUFF_STATS
     var chosen_scene: PackedScene = debuff_scene
 
     var chosen_stat = stat_names[rng.randi_range(0, stat_names.size() - 1)]
@@ -513,6 +518,7 @@ func _read_effect_display(scene: PackedScene) -> Dictionary:
         "stats": "",
         "trigger": "",
         "effect_kind": int(BaseModifier.EffectKind.BENEFIT),
+        "stat": {},
     }
     if scene == null:
         return display
@@ -535,6 +541,9 @@ func _read_effect_display(scene: PackedScene) -> Dictionary:
     var item_damage_fraction := 0.0
     if instance.has_method("tooltip_item_damage_fraction"):
         item_damage_fraction = float(instance.call("tooltip_item_damage_fraction"))
+    var tooltip_stat: Dictionary = {}
+    if instance.has_method("tooltip_stat"):
+        tooltip_stat = instance.call("tooltip_stat")
     if props.has("trigger_event"):
         var trig = instance.get("trigger_event")
         if trig != null:
@@ -554,6 +563,7 @@ func _read_effect_display(scene: PackedScene) -> Dictionary:
     display["trigger"] = trigger
     display["effect_kind"] = effect_kind
     display["item_damage_fraction"] = item_damage_fraction
+    display["stat"] = tooltip_stat
     return display
 
 # Read the actual trigger_event off a (possibly dynamically configured) scene.

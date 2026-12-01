@@ -33,6 +33,9 @@ static func deal(ctx: DamageContext, bus: EventManager) -> bool:
 		_roll_crit(ctx, bus)
 	if not health.apply_damage(ctx):
 		return false
+	# Only a weapon's direct hit is credited to it; secondary damage has no weapon.
+	if ctx.weapon != null:
+		ctx.weapon.record_damage(ctx.final_amount)
 	if bus != null:
 		bus.emit_event("after_deal_damage", {"damage_context": ctx})
 		# A direct hit is one a weapon landed. Explosions, orbs, poison ticks and

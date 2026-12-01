@@ -48,11 +48,31 @@ func test_gilded_edge_grants_damage_per_coin_held() -> void:
 	var character := _build_character()
 	_attach(character, "GildedEdgeModifier")
 	var per_coin := _cfg("GildedEdgeModifier", "per_unit")
-	var coins := 0.5 * _cfg("GildedEdgeModifier", "cap") / per_coin  # half way to the cap
+	var coins := 1000.0
 
 	Wallet.earn(character, coins, "kill")
 
 	assert_float(character.stats.get_stat("damage")).is_equal_approx(1.0 + coins * per_coin, 0.0001)
+
+
+## Gilded Edge has no cap: the bonus keeps growing with the coins held.
+func test_gilded_edge_is_unlimited() -> void:
+	var character := _build_character()
+	_attach(character, "GildedEdgeModifier")
+	var coins := 100000.0
+
+	Wallet.earn(character, coins, "kill")
+
+	assert_float(character.stats.get_stat("damage")).is_equal_approx(1.0 + coins * _cfg("GildedEdgeModifier", "per_unit"), 0.0001)
+
+
+## Shown as a percent of damage per coin, so the player can see what a coin is worth.
+func test_gilded_edge_tooltip_shows_its_rate_as_a_percent() -> void:
+	var modifier := _attach(_build_character(), "GildedEdgeModifier")
+	var rate := ItemTooltip.format_value(snappedf(_cfg("GildedEdgeModifier", "per_unit") * 100.0, 0.1)) + "%"
+
+	assert_str(modifier.get_tooltip_stats()).contains(rate)
+	assert_str(modifier.get_tooltip_stats()).not_contains("max")
 
 
 func test_gilded_edge_follows_spending_down() -> void:
@@ -61,14 +81,6 @@ func test_gilded_edge_follows_spending_down() -> void:
 	Wallet.earn(character, 20.0, "kill")
 	Wallet.spend(character, 20.0, "buy")
 	assert_float(character.stats.get_stat("damage")).is_equal(1.0)
-
-
-func test_gilded_edge_cap_grows_with_extra_stacks() -> void:
-	var character := _build_character()
-	_attach(character, "GildedEdgeModifier", 2)
-	Wallet.earn(character, 100000.0, "kill")
-	var cap := _cfg("GildedEdgeModifier", "cap") + _cfg("GildedEdgeModifier", "cap_per_extra_stack")
-	assert_float(character.stats.get_stat("damage")).is_equal_approx(1.0 + cap, 0.0001)
 
 
 func test_gilded_edge_takes_its_damage_back_on_detach() -> void:
@@ -86,18 +98,20 @@ func test_market_rally_grants_attack_speed_per_stock() -> void:
 	var character := _build_character()
 	_attach(character, "MarketRallyModifier")
 	var per_stock := _cfg("MarketRallyModifier", "per_unit")
-	var stock := 0.5 * _cfg("MarketRallyModifier", "cap") / per_stock
+	var stock := 1000.0
 
 	character.stats.set_base_stat("stock_investment", stock)
 
 	assert_float(character.stats.get_stat("attack_speed")).is_equal_approx(1.0 + stock * per_stock, 0.0001)
 
 
-func test_market_rally_is_capped() -> void:
+## Market Rally has no cap: the bonus keeps growing with the stock held.
+func test_market_rally_is_unlimited() -> void:
 	var character := _build_character()
 	_attach(character, "MarketRallyModifier")
-	character.stats.set_base_stat("stock_investment", 100000.0)
-	assert_float(character.stats.get_stat("attack_speed")).is_equal_approx(1.0 + _cfg("MarketRallyModifier", "cap"), 0.0001)
+	var stock := 100000.0
+	character.stats.set_base_stat("stock_investment", stock)
+	assert_float(character.stats.get_stat("attack_speed")).is_equal_approx(1.0 + stock * _cfg("MarketRallyModifier", "per_unit"), 0.0001)
 
 
 # --- Insurance Policy: coins -> survive a lethal hit ---------------------------

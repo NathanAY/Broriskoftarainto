@@ -14,7 +14,6 @@ class_name BossSpawner
 @export var final_boss_scene: PackedScene = preload("res://src/Systems/enemies/EnemyFinalBoss.tscn")
 @export var current_stage: int = 1
 @export var health_growth_per_stage: float = 250
-@export var damage_growth_per_stage: float = 1
 ## Extra stages' worth of scaling the final boss carries on top of the stage the
 ## player reached. The final boss is faced *instead* of another stage, so it has
 ## to sit above the stage that led to it - and it keeps climbing with
@@ -124,9 +123,8 @@ func _apply_scaling(stage: int, is_final: bool = false) -> void:
         return
     # Scale only by phase
     var extra_health = health_growth_per_stage * stage
-    var extra_damage = damage_growth_per_stage * stage
     stats.set_base_stat("health", stats.stats["health"] + extra_health)
-    stats.set_base_stat("damage", stats.stats["damage"] + extra_damage)
+    stats.set_base_stat("damage", stats.stats["damage"] * EnemySpawner.damage_multiplier(stage))
     
     #boss_instance.item_holder.add_item(load("res://src/Resources/items/HealthMeat.tres"))
     # Clamped: the weapon ramp stops at `LOADOUT_STAGE_CAP` so a boss scaled past

@@ -42,6 +42,10 @@ The portals are the **Finale Gate** (`Choice.FINAL_BOSS`) and the **Deeper Gate*
 
 Taking an extra stage does **not** close the choice off: clearing it returns to the same two-portal question. Only the final boss ends the run in a win, and only `character_died` ends it in a loss.
 
+**Healing between fights:** `start_new_stage()` and every `Portal` (shop and stage-choice) refill the character to full health through `Character.heal_to_full()`, so damage from one stage does not carry into the next. The heal goes after the portal entry animation and before `_on_entered()`.
+
+**Stage damage:** `start_new_stage()` resets every weapon's stage damage, so the shop shows the stage just fought until the next stage starts. See `docs/systems/weapons.md`.
+
 **The win fires on the final boss dying, not on leaving a shop.** `_end_phase()` in `PHASE_FINAL_BOSS` is the only path to `_show_win_screen()`, and the only way out of that phase is killing the boss or dying.
 
 `StageChoicePortal` is a dumb reporter extending `Portal` (`src/Systems/portal.gd`) — it emits `chosen(choice)` once the player has entered it and the entry animation has played (about 0.8s after Enter, see `docs/systems/effects.md`) and knows nothing about stages or bosses, so it can be driven from a test with no `StageManager` present. `StageManager.offer_stage_choice()` spawns one of each, keeps both in `stage_portals`, and frees both through `clear_stage_portals()` as soon as either is entered.

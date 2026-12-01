@@ -2,6 +2,7 @@ extends BaseModifier
 class_name EconomyScalingModifier
 ## Turns an economy value into a combat stat: `target_stat` gains
 ## `per_unit × source_stat`, capped at `cap + cap_per_extra_stack × (stacks - 1)`.
+## A block with no `cap` key is uncapped (both scenes today).
 ## One script, two scenes:
 ## - `GildedEdgeModifier`: coins held (`money`) -> `damage`
 ## - `MarketRallyModifier`: `stock_investment` -> `attack_speed`
@@ -18,10 +19,13 @@ class_name EconomyScalingModifier
 
 
 func get_tooltip_stats() -> String:
-    return "+%s %s per %s (max +%s, +%s per stack)" % [
-        ItemTooltip.format_value(_per_unit()).trim_prefix("+"), target_stat.capitalize(), source_label,
-        ItemTooltip.format_value(_cap()).trim_prefix("+"),
-        ItemTooltip.format_value(float(_economy_config().get("cap_per_extra_stack", 0.0))).trim_prefix("+")]
+    var rate := "+%s%% %s per %s" % [ItemTooltip.format_value(snappedf(_per_unit() * 100.0, 0.1)), target_stat.capitalize(), source_label]
+    if not _economy_config().has("cap"):
+        return rate
+    return "%s (max +%s%%, +%s%% per stack)" % [
+        rate,
+        ItemTooltip.format_value(snappedf(_cap() * 100.0, 0.1)),
+        ItemTooltip.format_value(snappedf(float(_economy_config().get("cap_per_extra_stack", 0.0)) * 100.0, 0.1))]
 
 
 func attachEventManager(em: Node):
@@ -43,9 +47,12 @@ func _per_unit() -> float:
     return float(_economy_config().get("per_unit", 0.0))
 
 
+## Infinite when the block has no `cap`, so `minf` leaves the bonus alone.
 func _cap() -> float:
     var config := _economy_config()
-    return float(config.get("cap", 0.0)) + float(config.get("cap_per_extra_stack", 0.0)) * (_active_stacks() - 1)
+    if not config.has("cap"):
+        return INF
+    return float(config["cap"]) + float(config.get("cap_per_extra_stack", 0.0)) * (_active_stacks() - 1)
 
 
 func _refresh() -> void:

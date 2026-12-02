@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3 uid="uid://bq3artchar001"]
+
+[ext_resource type="Script" uid="uid://b174fx02jtd8q" path="res://src/Systems/characters/CharacterData.gd" id="1_artificer"]
+[ext_resource type="Texture2D" path="res://src/Assets/character/artificer/artificer_body.png" id="2_artificer"]
+[ext_resource type="Texture2D" path="res://src/Assets/character/artificer/artificer_eyes.png" id="3_artificer"]
+[ext_resource type="Texture2D" path="res://src/Assets/character/artificer/artificer_mouth.png" id="4_artificer"]
+[ext_resource type="Resource" path="res://src/Resources/weapons/Smg.tres" id="5_artificer"]
+[ext_resource type="PackedScene" path="res://src/Systems/Items/modifiers/ArtificerModifier.tscn" id="6_artificer"]
+[ext_resource type="Script" uid="uid://d8eh8t03p7l" path="res://src/Systems/Items/Item.gd" id="7_artificer"]
+[ext_resource type="Resource" path="res://src/Resources/items/SpiningOrb.tres" id="8_artificer"]
+[ext_resource type="Script" uid="uid://2vl1rp4agc1u" path="res://src/Systems/weapon/BaseWeapon.gd" id="9_artificer"]
+[ext_resource type="Resource" path="res://src/Resources/items/RegenPassive.tres" id="10_artificer"]
+[ext_resource type="Resource" path="res://src/Resources/items/NeedleExplosion.tres" id="11_artificer"]
+
+[resource]
+script = ExtResource("1_artificer")
+display_name = "Artificer"
+description = "His guns do no damage of their own. Everything he deals comes from items, so he builds around orbs and other item damage."
+base_stats = {
+"item_damage": 10.0
+}
+body_scale = 0.45
+face_scale = 1.2
+modifiers = [ExtResource("6_artificer")]
+starting_items = Array[ExtResource("7_artificer")]([ExtResource("8_artificer"), ExtResource("8_artificer"), ExtResource("10_artificer"), ExtResource("11_artificer")])
+starting_weapons = Array[ExtResource("9_artificer")]([ExtResource("5_artificer")])
+body = ExtResource("2_artificer")
+eyes = ExtResource("3_artificer")
+mouth = ExtResource("4_artificer")
+metadata/_custom_type_script = "uid://b174fx02jtd8q"

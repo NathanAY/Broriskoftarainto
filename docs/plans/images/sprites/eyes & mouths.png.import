@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qvgvda6umdbx"
-path="res://.godot/imported/A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp (2)-Photoroom.png-198526da62d38365202ad44da43b18c9.ctex"
+uid="uid://dnb6tjm2351b1"
+path="res://.godot/imported/eyes & mouths.png-54fee13be32f5c5b60299525737d12ec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/plans/images/sprites/A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp (2)-Photoroom.png"
-dest_files=["res://.godot/imported/A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp (2)-Photoroom.png-198526da62d38365202ad44da43b18c9.ctex"]
+source_file="res://docs/plans/images/sprites/eyes & mouths.png"
+dest_files=["res://.godot/imported/eyes & mouths.png-54fee13be32f5c5b60299525737d12ec.ctex"]
 
 [params]
 

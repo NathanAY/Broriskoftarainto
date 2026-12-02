@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bq3artmodif01"]
+
+[ext_resource type="Script" path="res://src/Systems/Items/modifiers/artificer_modifier.gd" id="1_artificer"]
+
+[node name="ArtificerModifier" type="Node"]
+script = ExtResource("1_artificer")

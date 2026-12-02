@@ -46,7 +46,8 @@ static func apply_to_rig(character: CharacterData, rig: Sprite2D) -> void:
 			child.free()
 	rig.texture = null
 	var stack := layers(character)
-	var fit := _apply_fit(rig, stack, character)
+	_apply_fit(rig, stack, character)
+	var face_scale := character.face_scale if character != null else 1.0
 	for i in range(stack.size()):
 		var slot: StringName = stack[i][0]
 		var texture: Texture2D = stack[i][1]
@@ -56,9 +57,11 @@ static func apply_to_rig(character: CharacterData, rig: Sprite2D) -> void:
 		var layer := Sprite2D.new()
 		layer.name = String(slot)
 		layer.texture = texture
-		# Face parts are authored on the character canvas, so they sit at their own
-		# size whatever scale the body's fit put on the rig's parent.
-		layer.scale = Vector2.ONE / fit
+		# A face is drawn `body width / its own width` times its texture size, so
+		# it covers the same part of the body whatever resolution it was cut at.
+		# Canvas-sized faces on a canvas-sized body get 1; the body's fit is undone
+		# by the rig's parent scale.
+		layer.scale = Vector2.ONE * (float(stack[0][1].get_width()) / texture.get_width()) * face_scale
 		rig.add_child(layer)
 
 
@@ -113,13 +116,18 @@ static func make_icon(character: CharacterData, plate_size: Vector2) -> Control:
 	if stack.is_empty():
 		return container
 	var region := _portrait_region(stack)
-	for layer in stack:
+	for i in stack.size():
+		var layer = stack[i]
 		var atlas := AtlasTexture.new()
 		atlas.atlas = layer[1]
 		var units := _canvas_units(layer[1])
 		atlas.region = Rect2(Vector2(region.position) * units, Vector2(region.size) * units)
 		var rect := ItemIconGenerator.make_icon_rect(atlas)
 		rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# Faces shrink by the same `face_scale` the rig applies, about the plate centre.
+		if i > 0:
+			rect.pivot_offset_ratio = Vector2(0.5, 0.5)
+			rect.scale = Vector2.ONE * character.face_scale
 		container.add_child(rect)
 	return container
 

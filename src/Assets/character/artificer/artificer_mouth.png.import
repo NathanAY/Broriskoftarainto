@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://do5reuqworemm"
-path="res://.godot/imported/A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp (1)-Photoroom.png-9955dee600644378e6fcb23b5d598bb8.ctex"
+uid="uid://cbyeulsn8hkwl"
+path="res://.godot/imported/artificer_mouth.png-8852eada7d182a36a2a393f632fd52ed.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/plans/images/sprites/A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp (1)-Photoroom.png"
-dest_files=["res://.godot/imported/A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp (1)-Photoroom.png-9955dee600644378e6fcb23b5d598bb8.ctex"]
+source_file="res://src/Assets/character/artificer/artificer_mouth.png"
+dest_files=["res://.godot/imported/artificer_mouth.png-8852eada7d182a36a2a393f632fd52ed.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

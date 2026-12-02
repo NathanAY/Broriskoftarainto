@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bp625l8babnp0"
-path="res://.godot/imported/A_single_2D_top-down_arena_roguelite_playable_character_body-Photoroom.png-4b1dea7b1b52a59fb430640c30577d37.ctex"
+uid="uid://biyvgwb53cceo"
+path="res://.godot/imported/eyes & mouths (3).png-85801121d9c97f2f4a19fe5abcc0c8dc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/plans/images/sprites/A_single_2D_top-down_arena_roguelite_playable_character_body-Photoroom.png"
-dest_files=["res://.godot/imported/A_single_2D_top-down_arena_roguelite_playable_character_body-Photoroom.png-4b1dea7b1b52a59fb430640c30577d37.ctex"]
+source_file="res://docs/plans/images/sprites/eyes & mouths (3).png"
+dest_files=["res://.godot/imported/eyes & mouths (3).png-85801121d9c97f2f4a19fe5abcc0c8dc.ctex"]
 
 [params]
 

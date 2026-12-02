@@ -5,10 +5,7 @@
 		"repeat_item_chance_scale": 0.1,
 		"type_weights": {"stat": 0.55, "effect": 0.3, "buff": 0.05, "debuff": 0.05},
 		"stat_overrides": {
-			"health": {
-				"min_roll": 3.0,
-				"pick_weight": 3
-			},
+			"health": {"min_roll": 3.0, "pick_weight": 3},
 			"critical_chance_increase": {"min_roll": 0.4, "max_roll": 0.6},
 			"critical_multiplier_increase": {"min_roll": 0.25, "max_roll": 0.35},
 			"energy_shield": {"min_roll": 5.0},

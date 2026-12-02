@@ -136,7 +136,21 @@ var current_damage: float:
 func damage_with(holder_stats: Stats) -> float:
     if not is_instance_valid(holder_stats):
         return rarity_damage()
+    if _holder_disarms_weapons():
+        return 0.0
     return (rarity_damage() + holder_stats.get_stat("flat_weapon_damage")) * holder_stats.get_stat("damage")
+
+## Whether the holder this weapon is equipped on deals no weapon damage (the
+## Artificer). A weapon not equipped yet has no holder, so its shop card shows
+## the normal number.
+func _holder_disarms_weapons() -> bool:
+    if holder_ref == null:
+        return false
+    var owner_node := holder_ref.get_ref() as Node
+    if owner_node == null:
+        return false
+    var weapon_holder := owner_node.get_node_or_null("WeaponHolder") as WeaponHolder
+    return weapon_holder != null and weapon_holder.weapons_deal_no_damage
 
 ## Chance a direct hit crits, as `holder_stats` sees it: this weapon's own chance
 ## times (1 + the holder's `critical_chance_increase`). Also asked of a shop offer,

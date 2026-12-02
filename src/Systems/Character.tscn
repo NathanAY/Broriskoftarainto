@@ -35,7 +35,7 @@ radius = 36.1248
 [sub_resource type="CircleShape2D" id="CircleShape2D_7ibl6"]
 radius = 30.0
 
-[node name="Character" type="CharacterBody2D" unique_id=1395820321]
+[node name="Character" type="CharacterBody2D" unique_id=1395820321 groups=["character", "damageable"]]
 script = ExtResource("1_cw27m")
 
 [node name="HitFlashManager" parent="." unique_id=311505824 instance=ExtResource("15_flash")]

@@ -51,6 +51,10 @@ class_name CharacterData
 # Scales the whole figure (body and face) when its art is drawn larger than the
 # potato's. Legs and shadow keep their size.
 @export var body_scale: float = 1.0
+# Scales the eyes and mouth on top of the body. A face is drawn at its texture's
+# size relative to the body's, so a face authored at the body's own resolution
+# (the Artificer's) is sized here, in the same way `body_scale` sizes the body.
+@export var face_scale: float = 1.0
 # Multiplies the shared legs art: the black outline stays black, the fill takes
 # the colour. Set it to the body colour.
 @export var legs_tint: Color = Color.WHITE

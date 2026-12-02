@@ -61,9 +61,12 @@ func test_every_body_is_drawn_at_the_canvas_width() -> void:
 		var drawn := rig.texture.get_width() * holder.scale.x
 		assert_float(drawn).override_failure_message(
 			"%s body is drawn %s px wide" % [path, drawn]).is_equal_approx(AssetSizes.CHARACTER_SPRITE * data.body_scale, 0.01)
-		var eyes := rig.get_node("eyes") as Sprite2D
-		assert_float(eyes.texture.get_width() * eyes.scale.x * holder.scale.x).is_equal_approx(
-			float(data.eyes.get_width()) * data.body_scale, 0.01)
+		# A face covers the same part of the body whatever resolution it was cut at:
+		# its drawn width is the canvas width times the body and face scales.
+		for face in [["eyes", data.eyes], ["mouth", data.mouth]]:
+			var layer := rig.get_node(face[0]) as Sprite2D
+			assert_float(layer.texture.get_width() * layer.scale.x * holder.scale.x).is_equal_approx(
+				AssetSizes.CHARACTER_SPRITE * data.body_scale * data.face_scale, 0.01)
 		var legs := holder.get_node("Legs") as Node2D
 		assert_float(legs.scale.x * holder.scale.x).is_equal_approx(1.0, 0.001)
 		character.free()

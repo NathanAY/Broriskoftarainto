@@ -30,6 +30,9 @@ var ranged_only: bool = false
 ## Weapons keep aiming but never fire on their own timer. Also the Miner's:
 ## the mine fires their shots instead.
 var hold_fire: bool = false
+## Weapons still fire and hit, but deal no damage of their own: `BaseWeapon.damage_with`
+## returns 0, and only item effects hurt. Set by the Artificer's `ArtificerModifier`.
+var weapons_deal_no_damage: bool = false
 # visual placement config
 ## How far from the holder each weapon sprite orbits, in **meters**. Converted
 ## to pixels in `_get_weapon_position`, the only place a `Vector2` is built.

@@ -31,7 +31,23 @@ const BODY_SHEET := SPRITES + "A_single_2D_top-down_arena_roguelite_playable_cha
 const FACE_SHEET := SPRITES + "A_sprite_sheet_of_four_separate_2D_cartoon_facial_feature_sp-Photoroom.png"
 const POTATO := "res://src/Assets/character/potato.png"
 const BODIES_SHEET := SPRITES + "A_sprite_sheet_of_four_separate_2D_top-down_arena_roguelite (2)-Photoroom.png"
-const OVERLAY_SHEET := SPRITES + "Only_if_you_keep_the_overlay_systemA_sprite_sheet_of_eight_s (1)-Photoroom.png"
+const FACES_SHEET := SPRITES + "eyes & mouths (2).png"
+const EYES_SHEET := SPRITES + "eyes & mouths (8).png"
+const ARTIFICER_SHEET :=SPRITES + "A_sprite_sheet_of_four_separate_2D_top-down_arena_roguelite (1)-Photoroom.png"
+
+## Source-size parts, kept at their sheet resolution (docs/visual_style.md, "Source-size
+## art"). Every part is cut at its own pixels and placed on one canvas of the same size,
+## the body's crop. The body is centred on that canvas, and each face is centred at an
+## offset from the canvas centre, so every layer lines up with the others and
+## `CharacterData.face_scale` sizes the faces in-scene.
+const SOURCE_BODY := [ARTIFICER_SHEET, Rect2i(0, 530, 500, 494), "artificer/artificer_body"]
+const SOURCE_CANVAS := Vector2i(500, 494)
+## "<id>/<file>" -> [sheet, source rect, fill holes?, offset from the canvas centre]
+const SOURCE_FACES := {
+	"artificer/artificer_eyes": [EYES_SHEET, Rect2i(20, 255, 240, 140), true, Vector2i(0, -50)],
+	"artificer/artificer_mouth": [FACES_SHEET, Rect2i(770, 905, 240, 119), true, Vector2i(0, 45)],
+}
+const OVERLAY_SHEET :=SPRITES + "Only_if_you_keep_the_overlay_systemA_sprite_sheet_of_eight_s (1)-Photoroom.png"
 const MINES_SHEET := "res://docs/plans/images/mines/mines_1.png"
 const OUT_DIR := "res://src/Assets/character/"
 
@@ -57,6 +73,7 @@ func _init() -> void:
 	var potato := _load(POTATO)
 	var footprint := _solid_rect(potato)
 	var only := OS.get_cmdline_user_args()
+	_write_source_parts(only)
 	for part_name: String in PARTS:
 		if not only.is_empty() and not only.has(part_name.get_slice("/", 0)):
 			continue
@@ -86,6 +103,34 @@ func _init() -> void:
 			return
 		print("wrote ", path)
 	quit()
+
+
+## Writes the source-size parts named in `only` (all of them when `only` is empty).
+func _write_source_parts(only: PackedStringArray) -> void:
+	var names := [SOURCE_BODY[2]] + SOURCE_FACES.keys()
+	for part_name: String in names:
+		if not only.is_empty() and not only.has(part_name.get_slice("/", 0)):
+			continue
+		var part: Image
+		var offset := Vector2i.ZERO
+		if part_name == SOURCE_BODY[2]:
+			part = _load(SOURCE_BODY[0]).get_region(SOURCE_BODY[1])
+			part = part.get_region(_solid_rect(part))
+		else:
+			var spec: Array = SOURCE_FACES[part_name]
+			part = _load(spec[0]).get_region(spec[1])
+			part = part.get_region(_solid_rect(part))
+			if spec[2]:
+				_fill_holes_white(part)
+			offset = spec[3]
+		var out := Image.create(SOURCE_CANVAS.x, SOURCE_CANVAS.y, false, Image.FORMAT_RGBA8)
+		out.blend_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), SOURCE_CANVAS / 2 + offset - part.get_size() / 2)
+		var path := OUT_DIR + part_name + ".png"
+		if out.save_png(path) != OK:
+			printerr("extract_character_parts: could not write ", path)
+			quit(1)
+			return
+		print("wrote ", path)
 
 
 func _load(path: String) -> Image:

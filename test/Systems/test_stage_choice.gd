@@ -102,19 +102,25 @@ func _finish_stage(stage_number: int) -> void:
     manager._on_shop_next_pressed()
 
 
-## A weapon's stage damage stays readable in the shop, and is only cleared when the
-## next stage starts (after the shop is left).
-func test_weapon_stage_damage_stays_in_shop_and_clears_when_next_stage_starts() -> void:
+## A weapon's and a held item's stage damage stay readable in the shop, and are only
+## cleared when the next stage starts (after the shop is left).
+func test_stage_damage_stays_in_shop_and_clears_when_next_stage_starts() -> void:
     var manager := _manager()
     manager.character.weapon_holder.add_weapon(load("res://src/Resources/weapons/Pistol.tres"))
     var weapon: BaseWeapon = manager.character.weapon_holder.weapons.back()
     weapon.record_damage(12.5)
+    var item := Item.new()
+    item.effect_scene = [load("res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn")]
+    manager.character.item_holder.add_item(item)
+    item.record_damage(4.0)
 
     manager.go_to_phase(StageManager.PHASE_SHOP)
     assert_float(weapon.damage_this_stage).is_equal_approx(12.5, 0.001)
+    assert_float(item.damage_this_stage).is_equal_approx(4.0, 0.001)
 
     manager._on_shop_next_pressed()
     assert_float(weapon.damage_this_stage).is_equal_approx(0.0, 0.001)
+    assert_float(item.damage_this_stage).is_equal_approx(0.0, 0.001)
 
 
 ## The live portals for the end-of-run choice, in tree order. Portals that have

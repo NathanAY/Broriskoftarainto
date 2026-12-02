@@ -316,3 +316,54 @@ func _weapon_hit() -> DamageContext:
 	var ctx := DamageContext.new()
 	ctx.weapon = BaseWeapon.new()
 	return ctx
+
+
+## The orb's damage is the item's own stage damage: it is credited to the item that
+## holds the orb, and that item is the only place the number is read from.
+## The modifier must sit under an ItemHolder for the credit to find its item.
+func test_orb_damage_is_credited_to_the_item_that_holds_it() -> void:
+	var holder := _build_holder()
+	var item_holder := ItemHolder.new()
+	item_holder.name = "ItemHolder"
+	holder.add_child(item_holder)
+	var item := Item.new()
+	item.name = "Spinning Orbs"
+	item.effect_scene = [load(SCENE)]
+	item_holder.add_item(item)
+	await _direct_hit(holder)
+	var orb: SpinningOrb = _orbs(holder)[0]
+	var target := _build_target()
+	var health: Health = target.get_node("Health")
+	var before := health.current_health
+	orb.overlapping_bodies.append(target)
+	orb._deal_contact_damage()
+	var dealt := before - health.current_health
+	assert_float(dealt).is_greater(0.0)
+	assert_float(item.damage_this_stage).is_equal_approx(dealt, 0.001)
+
+
+## Two copies of the same damaging item share one orb modifier, and each copy reports
+## the full damage its modifier dealt: the number is global to the modifier, not split.
+func test_every_copy_of_a_damaging_item_reports_the_full_damage() -> void:
+	var holder := _build_holder()
+	var item_holder := ItemHolder.new()
+	item_holder.name = "ItemHolder"
+	holder.add_child(item_holder)
+	var first := Item.new()
+	first.name = "Spinning Orbs"
+	first.effect_scene = [load(SCENE)]
+	var second := Item.new()
+	second.name = "Spinning Orbs"
+	second.effect_scene = [load(SCENE)]
+	item_holder.add_item(first)
+	item_holder.add_item(second)
+	await _direct_hit(holder)
+	var orb: SpinningOrb = _orbs(holder)[0]
+	var target := _build_target()
+	var health: Health = target.get_node("Health")
+	var before := health.current_health
+	orb.overlapping_bodies.append(target)
+	orb._deal_contact_damage()
+	var dealt := before - health.current_health
+	assert_float(first.damage_this_stage).is_equal_approx(dealt, 0.001)
+	assert_float(second.damage_this_stage).is_equal_approx(dealt, 0.001)

@@ -104,6 +104,21 @@ func _create_item_node(item: Item) -> ItemNode:
     add_child(node)
     return node
 
+# Credits `amount` of item damage that `effect` dealt to every item it belongs to.
+# Copies of one item share an effect node, and each copy reports the full amount:
+# the stage number belongs to the modifier, not to a copy.
+func credit_item_damage(effect: Node, amount: float) -> void:
+    for item in items:
+        for scene in item.effect_scene:
+            if _find_effect_node(scene) == effect:
+                item.record_damage(amount)
+                break
+
+# Starts every held item's stage damage over, for a new stage.
+func reset_stage_damage() -> void:
+    for item in items:
+        item.reset_stage_damage()
+
 # Items are shared Resources, so the holder looks its node up by the item it
 # carries instead of keeping a map.
 func _find_item_node(item: Item) -> ItemNode:

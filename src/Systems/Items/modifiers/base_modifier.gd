@@ -232,6 +232,13 @@ func detach() -> void:
 	_unpublish_all_stat_values()
 	_unsubscribe_all()
 
+## Credits the item damage of one hit this modifier dealt to the items that hold it.
+## Only a modifier attached under an ItemHolder has items to credit.
+func record_item_damage(amount: float) -> void:
+	var item_holder := get_parent() as ItemHolder
+	if item_holder:
+		item_holder.credit_item_damage(self, amount)
+
 ## The holder's Health node, or null when it is missing.
 func get_health() -> Health:
 	if not holder or not is_instance_valid(holder):

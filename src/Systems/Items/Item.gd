@@ -26,6 +26,17 @@ static func rarity_value(key: String, item_rarity: int) -> float:
     var values: Array = GameConfig.section("item_rarity").get(key, RARITY_DEFAULTS[key])
     return float(values[clampi(item_rarity, 0, values.size() - 1)])
 
+## Damage this item's own effect (an orb, a reflected shot) has dealt in the current
+## stage. Credited by `ItemHolder.credit_item_damage`, cleared by `reset_stage_damage`
+## when the next stage starts, and kept through the shop like a weapon's.
+var damage_this_stage: float = 0.0
+
+func record_damage(amount: float) -> void:
+    damage_this_stage += amount
+
+func reset_stage_damage() -> void:
+    damage_this_stage = 0.0
+
 # Apply modifiers / effects to a holder (holder = Node that has "Stats" child)
 func apply_to(holder: Node) -> void:
     if not holder:

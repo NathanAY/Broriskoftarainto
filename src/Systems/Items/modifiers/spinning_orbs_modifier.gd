@@ -59,6 +59,7 @@ func _add_orb():
     orb.ignore_groups = ignore_groups
     orb.hit_sounds = hit_sounds
     orb.event_manager = event_manager
+    orb.source_modifier = self
     orb.life_left = _duration()
     orb.set_meta(modifier_meta, true)
     holder.add_child(orb)

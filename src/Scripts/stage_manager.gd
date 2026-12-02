@@ -215,6 +215,8 @@ func start_new_stage() -> void:
         if character.weapon_holder:
             for weapon in character.weapon_holder.weapons:
                 weapon.reset_stage_damage()
+        if character.item_holder:
+            character.item_holder.reset_stage_damage()
 
     # Inform boss spawner about new stage (so boss scaling uses stage count)
     if boss_spawner:

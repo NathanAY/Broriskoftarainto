@@ -36,6 +36,7 @@ Weapon tooltip contract (`BaseWeapon`)
 
 Damage per stage (`BaseWeapon`, `Damage.deal`, `StageManager.go_to_phase`)
 - Every direct hit adds its final damage (after armor) to `damage_this_stage`. The card's `Stage Damage` row, always the card's last line, shows it. The number keeps its value through the shop, so the shop shows the stage just fought, and `start_new_stage()` clears it with `reset_stage_damage()` when the next stage begins.
+- An item whose own effect deals item damage (SpinningOrbs, ReflectProjectile) gets the same last-line `Stage Damage` row. `Damage.deal()` hands the hit to `BaseModifier.record_item_damage()`, which `ItemHolder.credit_item_damage()` credits in full to every held item that carries that effect, so two copies each show the damage the modifier dealt. `ItemHolder.reset_stage_damage()` clears it alongside the weapons.
 - Secondary damage (explosions, orbs, poison ticks) has no weapon behind it, so it is not counted.
 
 Debug visibility (`weapon_holder.gd`, `weapon_visual.gd`)

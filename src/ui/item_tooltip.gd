@@ -164,7 +164,19 @@ static func card_rows(resource: Resource, holder_stats: Stats = null) -> Array:
         _append_name_row(rows, item.name)
         _append_effect_rows(rows, item, 0, holder_stats)
         _append_modifier_rows(rows, item)
+    _append_item_stage_damage_row(rows, item)
     return rows
+
+
+## An item whose own effect deals damage gets the weapon's `Stage Damage` line, as
+## the card's last row, so the shop shows what it dealt in the stage just fought.
+static func _append_item_stage_damage_row(rows: Array, item: Item) -> void:
+    if not has_effect_scene(item):
+        return
+    for i in item.effect_scene.size():
+        if float(resolve_effect_display_for_item(item, i).get("item_damage_fraction", 0.0)) > 0.0:
+            _append_weapon_row(rows, "Stage Damage", format_value(snappedf(item.damage_this_stage, 0.01)))
+            return
 
 
 ## `holder_stats` is whose stats the final "(16)" values are computed with: an

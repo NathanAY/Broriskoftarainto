@@ -16,6 +16,8 @@ class_name SpinningOrb
 @onready var collision_shape: CollisionShape2D = $Area2D/CollisionShape2D
 
 var event_manager: EventManager
+## The spawning modifier, credited with the orb's damage so its item shows it.
+var source_modifier: BaseModifier
 var ignore_groups: Array[StringName] = []
 ## One of these clips plays for each enemy the orb touches. Set by the spawning modifier.
 var hit_sounds: Array[AudioStream] = []
@@ -77,6 +79,7 @@ func _deal_contact_damage():
         ctx.base_amount = damage
         ctx.final_amount = damage
         ctx.tags.append(modifier_meta)
+        ctx.item_effect = source_modifier
         Damage.deal(ctx, event_manager)
         SoundManager.play(hit_sounds.pick_random(), float(GameConfig.section("spinning_orbs").get("hit_sound_db", -20.0)), 0.0)
     overlapping_bodies.clear()

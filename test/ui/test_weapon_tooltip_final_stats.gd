@@ -113,6 +113,29 @@ func test_stage_damage_is_the_last_row_of_the_card() -> void:
     assert_str(last.label).is_equal("Stage Damage")
 
 
+## An item whose own effect deals damage gets the same Stage Damage line as a weapon,
+## last on its card.
+func test_damage_dealing_item_shows_stage_damage_last() -> void:
+    var item := Item.new()
+    item.name = "Spinning Orbs"
+    item.effect_scene = [load("res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn")]
+    item.record_damage(3.5)
+    var rows: Array = ItemTooltip.card_rows(item)
+    var last: ItemCardRow = rows.back()
+    assert_int(last.kind).is_equal(ItemCardRow.Kind.WEAPON)
+    assert_str(last.label).is_equal("Stage Damage")
+    assert_str(last.value).is_equal(ItemTooltip.format_value(snappedf(3.5, 0.01)))
+
+
+## An item that deals no damage of its own has nothing to report in a stage.
+func test_item_without_item_damage_has_no_stage_damage_row() -> void:
+    var item := Item.new()
+    item.name = "Damage Plus"
+    item.modifiers = {"damage": {"flat": 0.5}}
+    for row in ItemTooltip.card_rows(item):
+        assert_str((row as ItemCardRow).label).is_not_equal("Stage Damage")
+
+
 func test_neutral_stats_add_no_parentheses() -> void:
     # Default stats (damage 1, no flat, attack_speed 1) do not change anything,
     # so the card stays as short as an unequipped weapon's.

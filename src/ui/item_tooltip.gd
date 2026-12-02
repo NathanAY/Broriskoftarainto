@@ -374,7 +374,7 @@ static func effect_row(display: Dictionary, holder_stats: Stats = null) -> ItemC
         body_parts.append(stats)
     var item_fraction := float(display.get("item_damage_fraction", 0.0))
     if item_fraction > 0.0:
-        body_parts.append("Damage: " + _item_damage_text(item_fraction, holder_stats))
+        body_parts.append("Damage: " + _item_damage_text(item_fraction, float(display.get("item_armor_ratio", 0.0)), holder_stats))
     var crit_chance := float(display.get("item_crit_chance", 0.0))
     if crit_chance > 0.0:
         body_parts.append(_item_crit_text(crit_chance, float(display.get("item_crit_multiplier", 1.0)), holder_stats))
@@ -388,15 +388,19 @@ static func effect_row(display: Dictionary, holder_stats: Stats = null) -> ItemC
     return row
 
 
-## "2.5 (3)" for an effect that deals `fraction` of `item_damage`, in the
-## weapon tooltip's "base (final)" shape. Whose stats: the given holder's, else the
-## player's, else the defaults (base number only).
-static func _item_damage_text(fraction: float, holder_stats: Stats) -> String:
+## "10 (25)" for an effect that deals `fraction` of `item_damage` plus `armor_ratio` of the
+## holder's armor, in the weapon tooltip's "base (final)" shape. The base is the item damage
+## alone; the final adds the armor share and the holder's `damage` multiplier. Whose stats:
+## the given holder's, else the player's, else the defaults (base number only).
+static func _item_damage_text(fraction: float, armor_ratio: float, holder_stats: Stats) -> String:
     holder_stats = _holder_or_player(holder_stats)
     if not is_instance_valid(holder_stats):
         return format_value(snappedf(Stats.default_stat("item_damage") * fraction, 0.01))
-    var base := holder_stats.get_stat("item_damage") * fraction
-    return _with_final(base, base * holder_stats.get_stat("damage"))
+    var item_damage := holder_stats.get_stat("item_damage")
+    var armor := maxf(holder_stats.get_stat("armor"), 0.0)
+    var base := item_damage * fraction
+    var final := (item_damage + armor * armor_ratio) * fraction * holder_stats.get_stat("damage")
+    return _with_final(base, final)
 
 
 ## "Crit Chance: 10% (15%), Crit Damage: 2x (3x)" for an effect's own crit: its base
@@ -665,6 +669,7 @@ static func _empty_effect_display() -> Dictionary:
         "trigger": "",
         "effect_kind": BaseModifier.EffectKind.BENEFIT,
         "item_damage_fraction": 0.0,
+        "item_armor_ratio": 0.0,
         "item_crit_chance": 0.0,
         "item_crit_multiplier": 1.0,
         "stat": {},
@@ -698,6 +703,8 @@ static func display_from_node(instance: Node, fallback_name: String) -> Dictiona
         display["stats"] = str(instance.call("get_tooltip_stats"))
     if instance.has_method("tooltip_item_damage_fraction"):
         display["item_damage_fraction"] = float(instance.call("tooltip_item_damage_fraction"))
+    if instance.has_method("tooltip_item_armor_ratio"):
+        display["item_armor_ratio"] = float(instance.call("tooltip_item_armor_ratio"))
     if instance.has_method("tooltip_item_crit_chance"):
         display["item_crit_chance"] = float(instance.call("tooltip_item_crit_chance"))
         display["item_crit_multiplier"] = float(instance.call("tooltip_item_crit_multiplier"))

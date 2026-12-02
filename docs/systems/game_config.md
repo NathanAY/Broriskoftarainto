@@ -197,6 +197,25 @@ Read by `src/Systems/Items/modifiers/reflect_projectiles_modifier.gd` (through `
 | `crit_chance` | Base chance a reflected shot crits (0.1 = 10%). The holder's `critical_chance_increase` raises it. 0 = never crits. |
 | `crit_multiplier` | Damage multiplier of a reflected crit (2.0 = double). The holder's `critical_multiplier_increase` raises it. |
 
+## `needle_explosion`
+
+Read by `src/Systems/Items/modifiers/needle_explosion_modifier.gd`. Design in `docs/plans/modifier-ideas.md` §19; catalog row in `docs/systems/modifiers.md`.
+
+| Key | Meaning |
+|---|---|
+| `cooldown` | Seconds between bursts. Only a hit that lands starts one. |
+| `needles_base` | Needles in a burst at 1 stack. |
+| `needles_per_stack` | Extra needles per stack beyond the first. |
+| `damage_fraction` | Each needle deals `(item_damage + armor × armor_ratio) × damage_fraction × damage`. |
+| `armor_ratio` | Share of the holder's armor (never negative) added to a needle's damage. |
+| `needle_speed` | Needle speed, in pixels per second. |
+| `needle_life_time` | Seconds before an unused needle is removed. Sets its reach: `needle_speed × needle_life_time` px. |
+| `needle_radius` | Collision radius of a needle, in pixels. |
+| `needle_length` | Drawn length of a needle, in pixels. The sprite is authored larger and scaled to this in code. |
+| `needle_texture` | Sprite path, `src/Assets/projectiles/needle.png` (cut from the needle sheet, full resolution, mipmapped). |
+| `crit_chance` | Base chance a needle crits (0.15 = 15%). The holder's `critical_chance_increase` raises it. |
+| `crit_multiplier` | Damage multiplier of a needle crit. The holder's `critical_multiplier_increase` raises it. |
+
 ## `run_event`
 
 Read by `src/ui/numberspawn/run_event_spawner.gd`, the floating text of the Run history.

@@ -223,7 +223,7 @@ Things this changes:
 - The item card's "Damage" row should also show crit chance and multiplier, like a weapon card.
 - Spinning Orbs and Reflect Projectiles have their own crit numbers (`crit_chance`, `crit_multiplier` in `game_config.json`, 0.1 and 2.0 to start). The item card's Damage row does not show them yet; the effect line does.
 
-## 19. Needle Explosion (designed)
+## 19. Needle Explosion (implemented; needle sprite pending)
 
 When you take a hit, needles fly out in a ring and each one hits the first enemy in its path.
 

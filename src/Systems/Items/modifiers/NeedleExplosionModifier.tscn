@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dneedle8x0q1a"]
+
+[ext_resource type="Script" uid="uid://dun4al0w5f3fc" path="res://src/Systems/Items/modifiers/needle_explosion_modifier.gd" id="1_needle"]
+
+[node name="NeedleExplosion" type="Node"]
+script = ExtResource("1_needle")

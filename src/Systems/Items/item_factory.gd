@@ -541,6 +541,9 @@ func _read_effect_display(scene: PackedScene) -> Dictionary:
     var item_damage_fraction := 0.0
     if instance.has_method("tooltip_item_damage_fraction"):
         item_damage_fraction = float(instance.call("tooltip_item_damage_fraction"))
+    var item_armor_ratio := 0.0
+    if instance.has_method("tooltip_item_armor_ratio"):
+        item_armor_ratio = float(instance.call("tooltip_item_armor_ratio"))
     var tooltip_stat: Dictionary = {}
     if instance.has_method("tooltip_stat"):
         tooltip_stat = instance.call("tooltip_stat")
@@ -563,6 +566,7 @@ func _read_effect_display(scene: PackedScene) -> Dictionary:
     display["trigger"] = trigger
     display["effect_kind"] = effect_kind
     display["item_damage_fraction"] = item_damage_fraction
+    display["item_armor_ratio"] = item_armor_ratio
     display["stat"] = tooltip_stat
     return display
 

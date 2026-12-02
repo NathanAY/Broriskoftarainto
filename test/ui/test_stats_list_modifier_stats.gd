@@ -282,11 +282,13 @@ func test_multiplier_stats_show_as_a_percent_bonus_and_other_stats_do_not() -> v
 
 
 func test_fraction_and_point_percent_stats_show_as_percent() -> void:
-	# life_leach is a fraction (0.05), critical_chance is already in points (10).
+	# life_leach and the crit increases are fractions (0.05), percent_regen_per_second
+	# is already in points (10).
 	assert_str(ItemTooltip.format_stat_value("life_leach", 0.05)).is_equal("5%")
-	assert_str(ItemTooltip.format_stat_value("critical_chance", 12.5)).is_equal("12.5%")
+	assert_str(ItemTooltip.format_stat_value("percent_regen_per_second", 12.5)).is_equal("12.5%")
 	assert_str(ItemTooltip.stat_rows({"life_leach": {"flat": 0.05}})[0].value).is_equal("+5%")
-	assert_str(ItemTooltip.stat_rows({"critical_chance": {"flat": 10.0}})[0].value).is_equal("+10%")
+	assert_str(ItemTooltip.stat_rows({"critical_chance_increase": {"flat": 0.5}})[0].value).is_equal("+50%")
+	assert_str(ItemTooltip.stat_rows({"critical_multiplier_increase": {"flat": 0.25}})[0].value).is_equal("+25%")
 
 
 func test_negative_stat_row_is_red_and_recovers() -> void:

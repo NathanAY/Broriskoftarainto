@@ -201,8 +201,18 @@ Every stat gets an explicit **Δ% per price-1 item**, plus a **cap on the total*
 | `armor` | **+1.0** | +15 | +1 armor = +10% EHP at 0 armor, +4% at 15 |
 | `energy_shield` | **+1.5** | +30 | Recharges at 10/s, so 1 point ≈ 0.5 HP sustained |
 | `movement_speed` | **+2%** | ×2.0 (600 px/s) | Both an offensive (kiting) and defensive tool — costs ~3% |
-| `critical_chance` | **+2 pp** | +60 pp | 0-100 scale, rolled in `Damage.deal()`; at 1.5× mult, 1 pp = +0.5% WB |
-| `critical_multiplier` | **+0.02** | ×3.0 | Only worth anything alongside `critical_chance` |
+| `critical_chance_increase` | **+40–60%** of the weapon's own crit chance | ×2.0 | Raises each weapon's `crit_chance`, so a weapon with no base chance gains nothing. At mid-roll (+50%) it adds expected DPS of Pistol 10%, Fist 11.5%, SMG 5.4%, Shotgun 6.5%, Thorns 4.5% |
+| `critical_multiplier_increase` | **+25–35%** of the weapon's own crit multiplier | ×2.0 | Raises each weapon's `crit_multiplier`. At mid-roll (+30%) it adds expected DPS of Pistol 12%, Fist 10.4%, SMG 6.4%, Shotgun 6.5%, Thorns 5.5%. Only worth anything on a weapon that crits |
+
+The crit numbers are expected DPS, `E = 1 + chance × (multiplier − 1)`, so a crit item's gain is `E' / E − 1`. A damage item gives 5–10%, and the +15% per-item cap in §1 applies to these too: the rolls are sized so that the largest single crit item, at the top of its roll, stays at or under 15% (Pistol multiplier 14%, Fist chance 13.8%). The cap itself is unchanged.
+
+**Crit tiers [PROPOSED].** Crit is a weapon's own pair of numbers, and the tier decides how big they are:
+- **Low-crit** (Shotgun, SMG, Thorns): crit chance 10–20%, crit multiplier 2.0–2.5×.
+- **High-crit** (Pistol, Fist): crit chance 15–30%, crit multiplier 2.0–3.5×.
+- Inside a tier, the weapon with the higher chance has the lower multiplier and the reverse: Pistol 25% / 2.0× against Fist 15% / 3.0×.
+- A weapon that never crits (Death Aura, enemies) keeps chance 0 and no increase helps it.
+
+**Which increase a weapon should favour [PROPOSED].** A high-chance weapon should gain more from `critical_chance_increase` than from `critical_multiplier_increase`, and a high-multiplier weapon the reverse. The plain product does not give this on its own. A chance roll adds `p·r·(m−1)/E` and a multiplier roll adds `p·m·s/E`, so at equal roll sizes the multiplier roll wins by `m/(m−1) > 1` on every weapon. Making the rule hold needs a per-weapon efficiency on each increase. That mechanism is not built yet.
 | `life_leach` | **+0.05** (flat, chance per hit to heal 1 HP) | +0.10 total (10% chance) | Re-score: it no longer scales with damage, so the old OFF/DEF double-dip note is obsolete |
 | `projectile_pierce` | **+1** | +2 | Only meaningful for projectile weapons; +1 is a doubling on a piercing one |
 | `projectile_speed_multiplier` | **+3%** | ×2.0 | Mostly uptime; low weight in the candidate pool |

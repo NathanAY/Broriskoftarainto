@@ -146,10 +146,10 @@ func stacked_items() -> Array[Item]:
 	return [
 		ItemBuilder.make_stat_item(
 			"Veteran's Charm",
-			"+4 and +25% damage, +15% crit, +3 flat damage, pierce 2",
+			"+4 and +25% damage, +15% crit chance, +3 flat damage, pierce 2",
 			{
 				"damage": {"flat": 4.0, "percent": 0.25},
-				"critical_chance": {"flat": 0.15},
+				"critical_chance_increase": {"flat": 0.15},
 				"flat_weapon_damage": {"flat": 3.0},
 				"projectile_pierce": {"flat": 2.0},
 			}
@@ -166,12 +166,12 @@ func stacked_items() -> Array[Item]:
 		),
 		ItemBuilder.make_stat_item(
 			"Survivor's Ward",
-			"+30 health, 20 shield, +20% speed, +0.5 crit multiplier",
+			"+30 health, 20 shield, +20% speed, +50% crit damage",
 			{
 				"health": {"flat": 30.0},
 				"energy_shield": {"flat": 20.0},
 				"movement_speed": {"percent": 0.2},
-				"critical_multiplier": {"flat": 0.5},
+				"critical_multiplier_increase": {"flat": 0.5},
 			}
 		),
 	]

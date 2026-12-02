@@ -9,7 +9,7 @@ func _regen_stat_name() -> String:
     return "percent_regen_per_second"
 
 ## The export is a fraction per tick; the stat is percentage points per second,
-## the same 0-100 convention `critical_chance` uses.
+## the 0-100 point convention `ItemTooltip.POINT_PERCENT_STATS` shows without scaling.
 func _regen_per_second() -> float:
     return health_delta_percent / interval * 100.0
 

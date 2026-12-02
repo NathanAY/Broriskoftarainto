@@ -51,13 +51,14 @@ func _generate_stat_modifiers(_chosen_stat, base_value) -> Dictionary:
 
 **One formula for all 14 stats.** "5-10% of base" reads like a percentage budget and is not one.
 
-**The `base_value == 0` branch is the worst of them.** Six stats in the pool have a base of 0 (`energy_shield`, `critical_chance`, `armor`, `flat_weapon_damage`, `projectile_pierce`, `life_leach` are 0.0 in `DEFAULT_STATS`). All but `life_leach` (its `roll` override is 0.05) roll a **hard constant `1.0`, with no RNG call and no scaling by the stat's actual scale** — a `1.0` means +1 percentage point on a 0-100 stat and a doubling on a 0-1 multiplier stat.
+**The `base_value == 0` branch is the worst of them.** Seven stats in the pool have a base of 0 (`energy_shield`, `critical_chance_increase`, `critical_multiplier_increase`, `armor`, `flat_weapon_damage`, `projectile_pierce`, `life_leach` are 0.0 in `DEFAULT_STATS`). All but `life_leach` (its `roll` override is 0.05) and the two crit increases (a `min_roll`/`max_roll` range, below) roll a **hard constant `1.0`, with no RNG call and no scaling by the stat's actual scale** — a `1.0` means +1 percentage point on a 0-100 stat and a doubling on a 0-1 multiplier stat.
 
 | Stat | Base | Roll | What 5-10% actually buys |
 |---|---|---|---|
 | `health` | 10.0 | 0.5 – 1.0 | +0.4% on a Soldier (120 HP) … +2.5% on a Multitasker (40 HP). Same item, 6× spread. |
 | `attack_speed` | 1.0 | 0.05 – 0.10 | +5-10% WB. Also multiplies every on-hit rider (`balance.md` §6.1). |
-| `critical_chance` | 0.0 | **6.0 (floor)** | Set by `item_generation.stat_overrides.critical_chance.min_roll` in `game_config.json`: the constant 1.0 is raised to 6 pp of a 0-100 scale. |
+| `critical_chance_increase` | 0.0 | **0.4 – 0.6** | Set by `item_generation.stat_overrides.critical_chance_increase` (`min_roll` / `max_roll`) in `game_config.json`: +40–60% of the weapon's own crit chance, rolled like damage. |
+| `critical_multiplier_increase` | 0.0 | **0.25 – 0.35** | Set by `item_generation.stat_overrides.critical_multiplier_increase` (`min_roll` / `max_roll`) in `game_config.json`: +25–35% of the weapon's own crit multiplier. |
 | `armor` | 0.0 | **1.0 (constant)** | +1 armor ≈ +10% EHP at 0 armor (`Damage.armor_multiplier`), and always exactly the same number. |
 | `flat_regen_per_second` / `percent_regen_per_second` | not in `DEFAULT_STATS`, and never rolled | — | Filtered out of the rollable pool (see above). The regen items already exist as effect items, and each publishes its per-second rate into the stat. |
 | `life_leach` | 0.0 | **0.05 (`roll` override)** | A per-hit chance to heal a flat HP amount, so the roll is a 5% chance. |

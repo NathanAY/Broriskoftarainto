@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2hffjt6qjmks"
-path="res://.godot/imported/critical_multiplier.png-3c9673cda4390f7b80db9e1e6065b014.ctex"
+path="res://.godot/imported/critical_multiplier_increase.png-06b9871968d93dc5e8cc8a0c895f80f9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/stats/critical_multiplier.png"
-dest_files=["res://.godot/imported/critical_multiplier.png-3c9673cda4390f7b80db9e1e6065b014.ctex"]
+source_file="res://src/Assets/stats/critical_multiplier_increase.png"
+dest_files=["res://.godot/imported/critical_multiplier_increase.png-06b9871968d93dc5e8cc8a0c895f80f9.ctex"]
 
 [params]
 

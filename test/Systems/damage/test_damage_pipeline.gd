@@ -59,6 +59,15 @@ func _hit(target: Node, amount: float, weapon: BaseWeapon = null) -> DamageConte
 	return ctx
 
 
+## A weapon that crits on every hit, for tests that are about what happens after
+## the crit roll and must not depend on the roll.
+func _certain_crit_weapon(crit_multiplier: float = 2.0) -> BaseWeapon:
+	var weapon := BaseWeapon.new()
+	weapon.crit_chance = 1.0
+	weapon.crit_multiplier = crit_multiplier
+	return weapon
+
+
 func before_test() -> void:
 	_log.clear()
 
@@ -68,11 +77,10 @@ func before_test() -> void:
 func test_events_run_in_pipeline_order() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).set_base_stat("critical_chance", 100.0)
 	_record(_bus(attacker), ["before_deal_damage", "on_crit", "after_deal_damage", "on_hit", "on_kill"], "a:")
 	_record(_bus(target), ["before_take_damage", "after_take_damage", "on_death"], "t:")
 
-	var ctx := _hit(target, BIG_HEALTH * 10.0, BaseWeapon.new())
+	var ctx := _hit(target, BIG_HEALTH * 10.0, _certain_crit_weapon())
 	assert_bool(Damage.deal(ctx, _bus(attacker))).is_true()
 
 	assert_array(_log).is_equal([
@@ -110,7 +118,6 @@ func test_dead_target_is_rejected_silently() -> void:
 func test_direct_hit_adds_its_damage_to_the_weapon() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).set_base_stat("critical_chance", 0.0)
 	var weapon := BaseWeapon.new()
 
 	var ctx := _hit(target, 10.0, weapon)
@@ -121,54 +128,80 @@ func test_direct_hit_adds_its_damage_to_the_weapon() -> void:
 
 # ---------------- crit ----------------
 
-## 100 is the top of the 0-100 scale, so every hit crits: a property of the
-## scale, not a balance value.
-func test_full_crit_chance_multiplies_by_the_crit_multiplier() -> void:
+## The weapon owns its crit chance and the holder's `critical_chance_increase`
+## scales it: a 15% weapon with +50% crit chance crits 22.5% of the time. The test
+## sets both inputs, so the expectation is the rule, not a balance value.
+func test_crit_chance_is_the_weapon_chance_raised_by_the_holder_increase() -> void:
+	var attacker := _entity("Attacker")
+	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 0.5}})
+	var weapon := BaseWeapon.new()
+	weapon.crit_chance = 0.15
+
+	assert_float(weapon.crit_chance_with(_stats(attacker))).is_equal_approx(0.225, 0.001)
+	assert_float(weapon.crit_chance_with(null)).is_equal_approx(0.15, 0.001)
+
+
+## The increase multiplies the weapon's own chance, so a weapon with no base chance
+## has nothing for a stat to raise: a stat alone never makes a weapon crit.
+func test_weapon_without_a_base_crit_chance_never_crits_however_large_the_increase() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).set_base_stat("critical_chance", 100.0)
-	_stats(attacker).add_modifier({"critical_multiplier": {"flat": 1.0}})
+	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 100.0}})
+	for i in 50:
+		var ctx := _hit(target, 1.0, BaseWeapon.new())
+		Damage.deal(ctx, _bus(attacker))
+		assert_bool(ctx.is_crit).is_false()
 
-	var ctx := _hit(target, 10.0)
+
+func test_a_certain_crit_multiplies_by_the_weapon_crit_multiplier() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	var weapon := _certain_crit_weapon(2.0)
+
+	var ctx := _hit(target, 10.0, weapon)
 	Damage.deal(ctx, _bus(attacker))
 
 	assert_bool(ctx.is_crit).is_true()
-	assert_float(ctx.final_amount).is_equal_approx(10.0 * _stats(attacker).get_stat("critical_multiplier"), 0.001)
+	assert_float(ctx.final_amount).is_equal_approx(10.0 * weapon.crit_multiplier, 0.001)
 
 
-func test_zero_crit_chance_never_crits() -> void:
+## The holder's `critical_multiplier_increase` scales the weapon's multiplier the
+## same way the chance increase scales the chance.
+func test_crit_multiplier_is_the_weapon_multiplier_raised_by_the_holder_increase() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	for i in 50:
-		var ctx := _hit(target, 1.0)
-		Damage.deal(ctx, _bus(attacker))
-		assert_bool(ctx.is_crit).is_false()
+	_stats(attacker).add_modifier({"critical_multiplier_increase": {"flat": 0.5}})
+	var weapon := _certain_crit_weapon(2.0)
+
+	var ctx := _hit(target, 10.0, weapon)
+	Damage.deal(ctx, _bus(attacker))
+
+	assert_float(weapon.crit_multiplier_with(_stats(attacker))).is_equal_approx(3.0, 0.001)
+	assert_float(ctx.final_amount).is_equal_approx(30.0, 0.001)
 
 
 func test_damage_that_cannot_crit_never_crits() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).set_base_stat("critical_chance", 100.0)
-	var ctx := _hit(target, 10.0)
+	var ctx := _hit(target, 10.0, _certain_crit_weapon())
 	ctx.can_crit = false
 	Damage.deal(ctx, _bus(attacker))
 	assert_bool(ctx.is_crit).is_false()
 	assert_float(ctx.final_amount).is_equal(10.0)
 
 
-func test_poison_ticks_do_not_crit() -> void:
+## Crit belongs to a weapon's own hit. Explosions, orbs and other damage with no
+## weapon behind it cannot crit, however the holder's stats are set.
+func test_damage_without_a_weapon_never_crits() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	_stats(attacker).set_base_stat("critical_chance", 100.0)
+	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 100.0}})
 	var crits: Array = []
 	_bus(attacker).subscribe("on_crit", func(e): crits.append(e))
 
-	var poison := PoisonEffect.new()
-	_health(target).add_child(poison)
-	poison.start_effect(_health(target), 5.0, 10.0, 1.0, 10, attacker)
-	poison._on_tick()
+	for i in 50:
+		Damage.deal(_hit(target, 1.0), _bus(attacker))
 
-	assert_float(_health(target).current_health).is_less(BIG_HEALTH)
 	assert_array(crits).is_empty()
 
 
@@ -238,8 +271,9 @@ func test_unsubscribe_keeps_phases_aligned() -> void:
 
 # ---------------- end to end ----------------
 
-## The real player and a real weapon, with no crit item anywhere.
-func test_player_crits_from_stat_alone() -> void:
+## The real player and a real weapon. The test raises that weapon's own crit chance
+## to certain, so the assertion does not depend on the roll.
+func test_player_weapon_crits_from_its_own_chance() -> void:
 	var runner := scene_runner(WeaponTestSupport.TEST_SCENE)
 	var test_scene := runner.scene()
 	runner.set_time_factor(5)
@@ -248,8 +282,8 @@ func test_player_crits_from_stat_alone() -> void:
 	var enemy: Enemy = test_scene.get_node("Enemy")
 	var e_health := WeaponTestSupport.give_enemy_health(enemy)
 	var character: Character = test_scene.get_node("Character")
-	WeaponTestSupport.equip_only_weapon(character, PISTOL)
-	character.stats.set_base_stat("critical_chance", 100.0)
+	var weapon := WeaponTestSupport.equip_only_weapon(character, PISTOL)
+	weapon.crit_chance = 1.0
 	var crits: Array = []
 	character.event_manager.subscribe("on_crit", func(e): crits.append(e))
 
@@ -258,7 +292,7 @@ func test_player_crits_from_stat_alone() -> void:
 
 	assert_float(WeaponTestSupport.health_left(e_health)).is_less(WeaponTestSupport.ENEMY_HEALTH)
 	assert_bool(crits.is_empty()).override_failure_message(
-		"a hit landed with 100% critical_chance but did not crit").is_false()
+		"a hit landed with a weapon crit_chance of 1.0 but did not crit").is_false()
 	test_scene.free()
 
 

@@ -25,7 +25,7 @@ const MULTI_STAT_BUFF := {
 ## One that sets its own name, so the display_name path sits on screen next to
 ## the ones that fall back to the humanized stat.
 const NAMED_BUFF := {
-	"stat": "critical_chance",
+	"stat": "critical_chance_increase",
 	"mod": {"percent": 0.25},
 	"event": "on_crit",
 	"display_name": "Sharpened",

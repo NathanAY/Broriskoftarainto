@@ -15,14 +15,14 @@ static var _effect_display_cache: Dictionary = {}
 ## Plain-text hints explaining what each stat does, shown in the Stats list tooltips.
 ## Multi-line strings render as separate lines inside the tooltip card.
 ## Stats stored as a fraction (0.08) but shown as a percent on every row.
-const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value", "enemy_spawn_rate"]
+const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value", "enemy_spawn_rate", "critical_chance_increase", "critical_multiplier_increase"]
 
 ## Stats already stored in percent points (10 = 10%), so only the sign is added.
-const POINT_PERCENT_STATS: Array[String] = ["critical_chance", "percent_regen_per_second"]
+const POINT_PERCENT_STATS: Array[String] = ["percent_regen_per_second"]
 
 ## Stats stored as a multiplier around 1.0 (1.15 = +15%). Shown as the bonus over 1.
 const MULTIPLIER_STATS: Array[String] = [
-    "damage", "attack_speed", "area_radius", "critical_multiplier",
+    "damage", "attack_speed", "area_radius",
     "area_size_multiplier", "projectile_speed_multiplier",
 ]
 
@@ -67,8 +67,8 @@ const STAT_HINTS: Dictionary = {
     "armor": "Reduces incoming damage.\nFormula: final damage x (10 / (10 + armor)).\nExample: 1 armor blocks about 9% (multiplier 0.91).\nExample: 10 armor blocks 50% (multiplier 0.50).",
     "flat_regen_per_second": "Health recovered each second, before damage.\nA life drain item subtracts from this, so a negative number means you are losing health faster than you regain it.",
     "percent_regen_per_second": "Percent of your MAX health recovered each second, before damage.\nA percent life drain item subtracts from this.",
-    "critical_chance": "Chance per hit to land a critical strike (in percent, 0-100).",
-    "critical_multiplier": "Critical strikes multiply your damage by this value (shown as the bonus: 50% = 1.5x).",
+    "critical_chance_increase": "Raises the crit chance of every weapon you hold by this share of that weapon's own crit chance.\nThe weapon card shows its crit chance, then yours in brackets.",
+    "critical_multiplier_increase": "Raises the damage of every crit by this share of that weapon's own crit multiplier.\nThe weapon card shows its crit damage, then yours in brackets.",
     "area_size_multiplier": "Multiplier for the size of explosions and area effects.",
     "projectile_pierce": "Number of enemies a projectile can pass through before disappearing.",
     "projectile_speed_multiplier": "Multiplier for projectile travel speed.",
@@ -199,6 +199,12 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
         _append_weapon_row(rows, "Range", format_value(weapon.weapon_range) + " m")
     _append_weapon_row(rows, "Attack Speed",
             _with_final(weapon.base_attack_speed, weapon.attack_speed_with(holder_stats)) + " attack/sec")
+    # Crit shows as the weapon's own numbers with the holder's in brackets, so a
+    # crit increase reads as a change to a number the player can see.
+    _append_weapon_row(rows, "Crit Chance",
+            _with_final(weapon.crit_chance * 100.0, weapon.crit_chance_with(holder_stats) * 100.0, "%"))
+    _append_weapon_row(rows, "Crit Damage",
+            _with_final(weapon.crit_multiplier, weapon.crit_multiplier_with(holder_stats), "x"))
     # Whatever the weapon's own subclass wants to add (a shotgun's pellets, ...).
     # Asked of the weapon rather than branched on here, so a new weapon type is a
     # weapon-script change and never another `if weapon is ...` in this file.
@@ -229,11 +235,11 @@ static func _append_name_row(rows: Array, display_name: String) -> void:
 
 ## "10 (16)" when the holder's stats change the value, plain "10" otherwise.
 ## Rounded to 2 decimals so a multiplied float does not print 15 digits.
-static func _with_final(base: float, final: float) -> String:
-    var shown := format_value(snappedf(base, 0.01))
+static func _with_final(base: float, final: float, unit: String = "") -> String:
+    var shown := format_value(snappedf(base, 0.01)) + unit
     if is_equal_approx(base, final):
         return shown
-    return "%s (%s)" % [shown, format_value(snappedf(final, 0.01))]
+    return "%s (%s)" % [shown, format_value(snappedf(final, 0.01)) + unit]
 
 
 ## Weapon rows are the weapon's own numbers, so they are left unsigned: a "+"

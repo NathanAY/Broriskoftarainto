@@ -43,8 +43,10 @@ const DEFAULT_STATS := {
     "area_radius": 1.0,
     "attack_range": 1.67,
     "movement_speed": 1.0,
-    "critical_chance": 0.0,
-    "critical_multiplier": 1.5,
+    # Increases on each weapon's own crit chance and crit multiplier (see
+    # `BaseWeapon.crit_chance_with`). 0.5 = +50% of the weapon's own value.
+    "critical_chance_increase": 0.0,
+    "critical_multiplier_increase": 0.0,
     "armor": 0.0,
     "life_leach": 0.0,
     "area_size_multiplier": 1.0,

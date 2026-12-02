@@ -9,7 +9,7 @@ class_name CharacterData
 #
 # This is the archetype's own stat block: the values that differ from the
 # default Stats (health, damage, movement_speed, armor...). Every key is a plain
-# stat; the damage pipeline reads crit and armor straight from Stats.
+# stat; the damage pipeline reads armor straight from Stats, and crit from the weapon.
 @export var base_stats: Dictionary = {}
 
 # Everything that changes this character, as a flat list of two entry kinds

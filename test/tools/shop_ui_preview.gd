@@ -57,8 +57,8 @@ static func _offer_items() -> Array[Item]:
 		load("res://src/Systems/Items/Buffs/buff.tscn"))
 	var debuff := ItemBuilder.make_debuff_item(
 		"Debuff Critical",
-		"Grants a debuff: decreases critical_multiplier (Triggers on after deal damage).",
-		"critical_multiplier", {"flat": -0.12},
+		"Grants a debuff: decreases critical_multiplier_increase (Triggers on after deal damage).",
+		"critical_multiplier_increase", {"flat": -0.12},
 		load("res://src/Systems/Items/Buffs/DebuffSource.tscn"))
 	# A negated stat on the debuff, so the shot also shows a curse still red
 	# directly under a green payload.

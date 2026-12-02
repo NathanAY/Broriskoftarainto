@@ -24,6 +24,11 @@ const RARITY_COLORS: Array[Color] = [
 @export var rarity: Rarity = Rarity.COMMON
 @export var base_attack_speed: float = 1.0
 @export var base_damage: float = 5.0
+## Chance a direct hit crits, as a fraction (0.15 = 15%). Zero means this weapon
+## never crits: the holder's `critical_chance_increase` raises it, it does not add to it.
+@export_range(0.0, 1.0, 0.01) var crit_chance: float = 0.0
+## Damage multiplier of a crit (2.0 = double). The holder's `critical_multiplier_increase` raises it.
+@export var crit_multiplier: float = 1.5
 @export var modifiers: Dictionary = {}
 @export var target_selector: TargetSelector
 @export var sprite: Texture2D    # assign in .tres
@@ -132,6 +137,21 @@ func damage_with(holder_stats: Stats) -> float:
     if not is_instance_valid(holder_stats):
         return rarity_damage()
     return (rarity_damage() + holder_stats.get_stat("flat_weapon_damage")) * holder_stats.get_stat("damage")
+
+## Chance a direct hit crits, as `holder_stats` sees it: this weapon's own chance
+## times (1 + the holder's `critical_chance_increase`). Also asked of a shop offer,
+## so its card can show the player's number.
+func crit_chance_with(holder_stats: Stats) -> float:
+    if not is_instance_valid(holder_stats):
+        return crit_chance
+    return crit_chance * (1.0 + holder_stats.get_stat("critical_chance_increase"))
+
+## Damage multiplier of a crit, as `holder_stats` sees it: this weapon's own
+## multiplier times (1 + the holder's `critical_multiplier_increase`).
+func crit_multiplier_with(holder_stats: Stats) -> float:
+    if not is_instance_valid(holder_stats):
+        return crit_multiplier
+    return crit_multiplier * (1.0 + holder_stats.get_stat("critical_multiplier_increase"))
 
 ## Attacks per second held by `holder_stats`; the same number the fire timer uses.
 func attack_speed_with(holder_stats: Stats) -> float:

@@ -23,7 +23,7 @@ Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 - `min_roll`: smallest flat amount a rolled line for that stat can give (the roll is raised to it; a loss is negated afterwards).
 - `pick_weight`: relative chance the stat is picked when a stat item or an extra stat line is rolled. Unlisted stats weigh `1`; `0` means never.
 
-Example: `"stat_overrides": {"health": {"min_roll": 3.0, "pick_weight": 3}}`. Add another stat by adding another key. `enemy_spawn_rate` rolls `5%`..`15%` before its sign is picked. `life_leach` uses `"roll": 0.05` (a 5% chance per hit); the `life_leach` section's `heal` is the HP a proc restores. `critical_chance` uses `"min_roll": 6.0`, so a generated crit line is never below 6 pp.
+Example: `"stat_overrides": {"health": {"min_roll": 3.0, "pick_weight": 3}}`. Add another stat by adding another key. `enemy_spawn_rate` rolls `5%`..`15%` before its sign is picked. `life_leach` uses `"roll": 0.05` (a 5% chance per hit); the `life_leach` section's `heal` is the HP a proc restores. `critical_chance_increase` and `critical_multiplier_increase` use `"min_roll"` / `"max_roll"` ranges (`0.4`..`0.6` and `0.25`..`0.35`): the share of the weapon's own crit chance and crit multiplier one item adds. The ranges are chosen against the damage roll; see `docs/systems/balance.md` §3.1.
 
 How the weights behave:
 - **They are relative within one pool.** Benefits compete with benefits (the effect item's upside) and costs with costs (the downside). Halving `PoisonModifier` makes poison items rarer and every other benefit slightly more common.

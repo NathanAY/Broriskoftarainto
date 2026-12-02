@@ -2,7 +2,8 @@
 ##
 ## `deal()` is the attacker half and the only way to hurt something;
 ## `Health.apply_damage()` is the defender half it calls. Crit and armor are
-## core steps here, read straight from `Stats` - no item effect switches them on.
+## core steps here: crit reads the weapon behind the hit, armor reads `Stats`.
+## No item effect switches either on.
 class_name Damage
 extends RefCounted
 
@@ -86,13 +87,15 @@ static func _apply_life_leach(ctx: DamageContext) -> void:
 		health.heal(procs * 1.0)
 
 
+## Crit belongs to the weapon behind a hit: its own chance and multiplier, each
+## raised by the attacker's crit increase stats. Damage with no weapon never crits.
 static func _roll_crit(ctx: DamageContext, bus: EventManager) -> void:
-	if not ctx.can_crit or not is_instance_valid(ctx.attacker):
+	if not ctx.can_crit or ctx.weapon == null or not is_instance_valid(ctx.attacker):
 		return
 	var stats := ctx.attacker.get_node_or_null("Stats") as Stats
-	if stats == null or randf() * 100.0 >= stats.get_stat("critical_chance"):
+	if stats == null or randf() >= ctx.weapon.crit_chance_with(stats):
 		return
-	ctx.final_amount *= stats.get_stat("critical_multiplier")
+	ctx.final_amount *= ctx.weapon.crit_multiplier_with(stats)
 	ctx.is_crit = true
 	bus.emit_event("on_crit", {"damage_context": ctx})
 

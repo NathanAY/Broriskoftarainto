@@ -9,7 +9,7 @@ extends Control
 const THEME_PATH := "res://src/ui/theme/game_theme.tres"
 const SAMPLE_TEXT := "The quick brown fox 0123456789"
 
-const STATS := {"health": 10.0, "damage": 1.1, "armor": 100.0, "critical_chance": 10.0, "movement_speed": 1.0}
+const STATS := {"health": 10.0, "damage": 1.1, "armor": 100.0, "critical_chance_increase": 0.1,"movement_speed": 1.0}
 const ITEMS := ["ArmorPlate", "CritGlass", "Knockback", "LifeDrain", "PoisonHit", "RegenPassive"]
 const WEAPONS := ["Fist", "Pistol", "Shotgun", "DeathAura", "Thorns"]
 const CHARACTER_DIR := "res://src/Assets/character"

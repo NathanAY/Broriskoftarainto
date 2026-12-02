@@ -43,6 +43,8 @@ name = "SMG"
 description = "SMG"
 base_attack_speed = 5
 base_damage = 2.0
+crit_chance = 0.12
+crit_multiplier = 2.0
 modifiers = {
 "knockback": {
 "duration": 0.1,

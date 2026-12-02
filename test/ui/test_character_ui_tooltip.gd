@@ -117,6 +117,29 @@ func test_weapon_card_rows_include_subclass_details() -> void:
     assert_that(_weapon_rows(shotgun)).contains("Pellets: 4")
 
 
+func test_weapon_card_shows_crit_numbers_with_the_holder_increase_in_brackets() -> void:
+    # The weapon's own crit chance and multiplier, then what this holder gets, so
+    # a crit increase can be judged against the weapon it would raise.
+    var weapon := _weapon_with(PISTOL_WEAPON, {})
+    weapon.crit_chance = 0.2
+    weapon.crit_multiplier = 2.0
+    var bus := EventManager.new()
+    auto_free(bus)
+    var holder := Stats.new()
+    holder.event_manager = bus
+    auto_free(holder)
+    holder.add_modifier({"critical_chance_increase": {"flat": 0.5}})
+    holder.add_modifier({"critical_multiplier_increase": {"flat": 0.5}})
+
+    var displays: Array[String] = []
+    for row in ItemTooltip.weapon_card_rows(weapon, holder):
+        var typed: ItemCardRow = row
+        if typed.kind == ItemCardRow.Kind.WEAPON:
+            displays.append(typed.to_display())
+    assert_that(displays).contains("Crit Chance: 20% (30%)")
+    assert_that(displays).contains("Crit Damage: 2x (3x)")
+
+
 func test_contact_weapon_hides_the_range_row() -> void:
     # Thorns damages whatever touches the holder's hitbox, so it has no reach.
     var thorns: BaseWeapon = load(THORNS_WEAPON)

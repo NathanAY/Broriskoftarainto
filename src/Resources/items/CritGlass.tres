@@ -7,11 +7,11 @@ script = ExtResource("2_jv3pb")
 name = "Crit"
 description = "add crit hits"
 modifiers = {
-"critical_chance": {
-"flat": 10.0
+"critical_chance_increase": {
+"flat": 0.5
 },
-&"critical_multiplier": {
-&"flat": 0.5
+"critical_multiplier_increase": {
+"flat": 0.1
 }
 }
 metadata/_custom_type_script = "uid://bi8j7om4juysb"

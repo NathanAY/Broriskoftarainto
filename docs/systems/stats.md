@@ -12,8 +12,13 @@ Data flow
 - Outputs: emits `on_stat_changes` and `on_condition_change` events via `event_manager` when stats or conditions change.
 
 Stats the damage pipeline reads
-- `critical_chance` / `critical_multiplier` and `armor` are plain numbers here; the damage pipeline reads them (`docs/systems/damage.md`). No item effect is needed to switch them on. Hidden at 0
-- **UI shows multiplier stats as a percent bonus.** `ItemTooltip.MULTIPLIER_STATS` (damage, attack speed, area radius, crit multiplier, area size, projectile speed) are stored around 1.0 but displayed as `value - 1` in percent (1.15 -> `15%`, 0.5 -> `-50%`) in the stat lists and character cards; a flat modifier on one reads `+15%`. Storage and maths are unchanged. Fraction stats (`ItemTooltip.PERCENT_STATS`: life leach, coin gain, interest rate, shop discount, resale value, enemy spawn rate) show as value x 100, and `POINT_PERCENT_STATS` (crit chance, percent regen) already hold points so they just get a `%`. `movement_speed` stays a plain number because it is meters per second.
+- `armor` is a plain number here; the damage pipeline reads it (`docs/systems/damage.md`). No item effect is needed to switch it on. Hidden at 0.
+
+Crit stats
+- `critical_chance_increase` and `critical_multiplier_increase` are increases, not crit values. A weapon's own `crit_chance` and `crit_multiplier` (`BaseWeapon`) are raised by `1 + increase` for the holder: a weapon at 15% with +50% `critical_chance_increase` crits 22.5% of its hits.
+- They are fractions (0.5 = +50%) and shown as a percent on every row. Both are hidden at 0.
+- The increase multiplies the weapon's own value, so a weapon with no base `crit_chance` never crits, whatever the increase. See `docs/systems/damage.md`.
+- **UI shows multiplier stats as a percent bonus.** `ItemTooltip.MULTIPLIER_STATS` (damage, attack speed, area radius, area size, projectile speed) are stored around 1.0 but displayed as `value - 1` in percent (1.15 -> `15%`, 0.5 -> `-50%`) in the stat lists and character cards; a flat modifier on one reads `+15%`. Storage and maths are unchanged. Fraction stats (`ItemTooltip.PERCENT_STATS`: life leach, coin gain, interest rate, shop discount, resale value, enemy spawn rate, both crit increases) show as value x 100, and `POINT_PERCENT_STATS` (percent regen) already holds points so it just gets a `%`. `movement_speed` stays a plain number because it is meters per second.
 - Every stat is hidden from the stat panels (`display_stat_names()`) while its value is 0, so `armor` and `energy_shield` (both in `DEFAULT_STATS` at 0) only get a row once something gives them a value.
 
 Neutral stats
@@ -30,7 +35,7 @@ Provided (dynamic) stats
 Stats a modifier PUBLISHES
 - Not owning a stat does not mean never writing one. A modifier that grants a per-stack amount nobody declares - the regen modifiers' per-second rate - pushes it into the shared stat through `BaseModifier._publish_stat_value()`, which adds an ordinary modifier and takes it off again in `detach()`. This is what makes the amount visible: the stat panels list the stat, so an amount kept inside the modifier is one the player cannot see.
 - Because it is an ordinary modifier, a stat item / buff / debuff on the same stat composes with it and can drive it negative - which is how a life drain lands in the same row as the regen it cancels. The row is therefore the character's **net** rate.
-- Two stats work this way and are not in `DEFAULT_STATS`: `flat_regen_per_second` (HP/s) and `percent_regen_per_second` (percentage points of max HP per second, the `0-100` convention `critical_chance` uses). They appear in a stat list only while non-zero, and `ItemFactory.LISTENER_ONLY_STATS` keeps generated items from handing one out without the modifier that reads it.
+- Two stats work this way and are not in `DEFAULT_STATS`: `flat_regen_per_second` (HP/s) and `percent_regen_per_second` (percentage points of max HP per second, stored as 0-100 points, not a fraction). They appear in a stat list only while non-zero, and `ItemFactory.LISTENER_ONLY_STATS` keeps generated items from handing one out without the modifier that reads it.
 - Their icons are **not** in `src/Assets/stats/`. `Stats.get_stat_icon()` searches that folder first and falls through to `src/Assets/modifiers/`, where these are named after the stat key — see "Asset classes" in `docs/visual_style.md`. The reason for the second folder is that `get_stat_icon()` is handed only a stat name, so it cannot reach the `flatregenmodifier.png` naming the modifier scenes use.
 
 Icons

@@ -69,8 +69,6 @@ stats = {
 "area_size_multiplier": 1.0,
 "attack_range": 1.67,
 "attack_speed": 1.0,
-"critical_chance": 0.0,
-"critical_multiplier": 1.5,
 "damage": 4.0,
 "energy_shield": 0.0,
 "flat_weapon_damage": 0.0,

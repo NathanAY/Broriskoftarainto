@@ -46,6 +46,8 @@ name = "Shotgun"
 description = "Shotgun"
 base_attack_speed = 0.8
 base_damage = 3.5
+crit_chance = 0.1
+crit_multiplier = 2.5
 modifiers = {
 "explosive_shot": {
 "fraction": 0.2,

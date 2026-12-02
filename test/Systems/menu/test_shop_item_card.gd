@@ -306,8 +306,8 @@ func test_debuff_card_shows_its_payload_as_a_gain() -> void:
     # wants: green like a buff, even though the stat value itself is negative.
     var item: Item = ItemBuilder.make_debuff_item(
         "Debuff Crit",
-        "Grants a debuff: decreases critical_multiplier.",
-        "critical_multiplier",
+        "Grants a debuff: decreases critical_multiplier_increase.",
+        "critical_multiplier_increase",
         {"flat": -0.12},
         load("res://src/Systems/Items/Buffs/DebuffSource.tscn")
     )
@@ -316,7 +316,7 @@ func test_debuff_card_shows_its_payload_as_a_gain() -> void:
     card.set_item_display(item)
 
     var body: String = card.info_label.text
-    assert_str(body).contains("[color=#%s]-12%% Critical Multiplier[/color]" % ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
+    assert_str(body).contains("[color=#%s]-12%% Critical Multiplier Increase[/color]" % ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
     assert_str(body).contains(ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
 
     card.free()
@@ -328,15 +328,15 @@ func test_buff_and_debuff_flavor_ends_with_a_colon_not_a_period() -> void:
     # the two together. The buff reads the same way as the debuff.
     var debuff: Item = ItemBuilder.make_debuff_item(
         "Debuff Crit",
-        "Grants a debuff: decreases critical_multiplier.",
-        "critical_multiplier",
+        "Grants a debuff: decreases critical_multiplier_increase.",
+        "critical_multiplier_increase",
         {"flat": -0.12},
         load("res://src/Systems/Items/Buffs/DebuffSource.tscn")
     )
     var buff: Item = ItemBuilder.make_buff_item(
         "Buff Crit",
-        "Grants a temporary buff: increases critical_multiplier.",
-        "critical_multiplier",
+        "Grants a temporary buff: increases critical_multiplier_increase.",
+        "critical_multiplier_increase",
         {"flat": 0.09},
         load("res://src/Systems/Items/Buffs/buff.tscn")
     )

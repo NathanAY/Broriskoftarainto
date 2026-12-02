@@ -172,6 +172,131 @@ Most of these listen on `on_attack` / `on_hit` / `before_deal_damage`, so the da
 
 ---
 
+# Part 3 — item damage (`item_damage`)
+
+`item_damage` (base 5.0, `src/Systems/stats/stats.gd`) is damage that belongs to no weapon. Two effects read it today: Spinning Orbs (`src/Systems/Items/modifiers/spinning_orbs_modifier.gd`, `item_damage × damage_fraction × damage`) and Reflect Projectiles (`src/Systems/Items/modifiers/reflect_projectiles_modifier.gd`, `item_damage × damage`). Without one of them an `item_damage` roll on an item does nothing, so every new reader also makes that stat roll stop being a dead line.
+
+What an item-damage hit is, from `src/Systems/damage/damage.gd`:
+- It **never crits** today (crit reads the weapon, and there is none). **Decided:** item-damage effects get their own crit, see §18.
+- It **never fires `on_hit`** and never life-leaches, so it cannot proc poison, bombs or orbs, and cannot chain into itself.
+- It **does** fire `after_deal_damage` and `on_kill`, so an `on_kill` effect that deals item damage can feed itself and needs a depth cap.
+- It is credited to the item's Stage Damage row when `ctx.item_effect` is set, and the card shows "Damage: base (final)" when the modifier exposes `tooltip_item_damage_fraction()`. Every source below does both, so its UI comes for free.
+
+Balance (`docs/systems/balance.md` §6.3): item damage is the same on every weapon, so it is worth most on a weak one. The ideas below lean into that and treat it as the **second damage axis**, the "few or weak guns, many items" build, instead of fighting it. Each one is still checked against a 4.0 and a 28.0 `WB_raw` weapon (§6.4).
+
+## 15. New item-damage sources
+
+| # | Name | Mechanic | Twist | Hooks | Size |
+|---|---|---|---|---|---|
+| 15.1 | **Corpse Burst** | A killed enemy bursts for `item_damage × X` in radius `R`. A burst kill can burst again, up to depth `D`. | Pack clear that does not care what weapon got the kill. The weaker your gun, the bigger its share of your damage. | `on_kill`, explosion spawn | M |
+| 15.2 | **Coin Shrapnel** | Each coin gained in a fight fires a coin at the nearest enemy for `item_damage × X`. | `coin_gain` turns into offense, and kills pay coins that fire more coins. Gilded Edge wants the coins kept, this wants them earned. | `on_money_changed` (positive delta, not in the shop), Reflect's projectile spawn | M |
+| 15.3 | **Static Charge** | Every `X` damage taken stores a charge (max `N`). At `N` charges, a nova hits everything within `R` for `item_damage × Y × N`. | Reflect answers each hit; this saves up and answers once, as AoE. Armor slows the charging, so the tank build has to choose between taking less and hitting back more. | `after_take_damage` | M |
+| 15.4 | **Caltrops** | Every `X` m walked drops a spike that lasts `Y` s and hits the first enemy to step on it for `item_damage × Z`. | Damage from walking, not attacking. A kiting build leaves a trail; Turret Mode (3.2) drops nothing. | `moving`, **new:** distance tracker (shared with Footwork 3.3) | M |
+| 15.5 | **Shield Shatter** | When `energy_shield` hits 0, a blast within `R` deals `item_damage × X` per point of max shield. Cooldown `C` s. | A shield you *want* broken. Fights the reason to own a shield, and rewards a big max shield that recharges fast. | `on_shield_changed` | M |
+| 15.6 | **Sentry** | Standing still `X` s plants a sentry (max `N`) that fires `item_damage × Y` bolts every `Z` s. Walking `D` m away removes it. | Turret Mode for a gun you do not hold. Moving costs your sentries, so it pulls against Caltrops and Momentum. | `standing_still_seconds`, **new:** sentry scene | L |
+
+## 16. Item-damage scalers
+
+| # | Name | Mechanic | Twist | Hooks | Size |
+|---|---|---|---|---|---|
+| 16.1 | **Disarmed** | `+X%` `item_damage` per empty weapon slot, `−Y%` weapon damage. | The entry item for the item build: fewer guns, stronger orbs. Competes with Bare Knuckles (11.7) for the same empty slots. | `on_weapon_changes` | S |
+| 16.2 | **Tinkerer** | `+X` `item_damage` per item held. | Every pickup becomes a small item-damage item. The direct opposite of Minimalist (5.1). | `on_item_added`, `on_item_removed` | S |
+| 16.3 | **Scrap Press** | Selling a modifier adds permanent `+X` `item_damage` per coin of its sell price. | Transmute (9.3) locked to one stat, so it can be budgeted. Fights Hoarder (5.4) for the same junk. | `on_sell` | S |
+| 16.4 | **Royalties** | `+X` `item_damage` per point of `stock_investment`. | The stock build's third cash-out, next to Market Rally (attack speed) and Blue Chip (1.6, HP). | `on_stat_changes` | S |
+
+## 17. Bridges between item damage and weapons
+
+| # | Name | Mechanic | Twist | Hooks | Size |
+|---|---|---|---|---|---|
+| 17.1 | **Riveted Rounds** | Every weapon hit adds a flat `item_damage × X`. | The first reason for a *weapon* build to buy `item_damage`. Flat per hit, so SMG and Shotgun pellets gain a lot and a slow Pistol little: the opposite of the Pistol bias in §6.3. Budget it per hit per second. | `before_deal_damage` (`PHASE_MODIFY`, `ctx.weapon != null`) | S |
+| 17.2 | **Overclock** | Each weapon crit gives `+X%` `item_damage` for `Y` s, stacking to `N`. | Weapon crits feed item damage, so a crit build pays both damage axes. With item crit (§18) an item crit also counts, which makes it a loop: cap `N`. Pairs with Crit Converter (12.1). | `on_crit`, buff | S |
+| 17.3 | **Armor Piercer** | Item-damage hits ignore `X%` of the target's armor. | A niche against armored enemies (Bulwark, Shieldbearer), where weapon hits fall off and item hits keep going. | **new:** an armor-pierce field on `DamageContext`, read in `Damage.apply_armor` | M |
+| 17.4 | **Conduit** | Item-damage hits have an `X%` chance to count as direct hits, so they fire `on_hit` effects (poison, bomb, orbs…). | The most powerful idea here: every on-hit item starts working through orbs and reflect. It breaks the "secondary damage never procs `on_hit`" rule in `Damage.deal` on purpose, so it needs a flag that stops a Conduit hit from proccing another Conduit hit. | `src/Systems/damage/damage.gd` | L |
+
+## 18. Item crit (decided)
+
+Item-damage effects crit the way weapons do. Each source declares its own `crit_chance` and `crit_multiplier` in its `game_config.json` section, and `Damage._roll_crit` reads them from `ctx.item_effect` when `ctx.weapon` is null. The holder's `critical_chance_increase` and `critical_multiplier_increase` scale them like a weapon's, so crit items stop being dead offers for an item build.
+
+Things this changes:
+- `on_crit` now fires for item hits. HealOnEvent heals a flat amount per `on_crit`, so an effect that fires many small hits (needles, orbs) turns crit into healing. Budget that pair, or let HealOnEvent count weapon crits only.
+- Overclock (17.2) now feeds itself through item crits and needs its stack cap.
+- The item card's "Damage" row should also show crit chance and multiplier, like a weapon card.
+- Spinning Orbs and Reflect Projectiles need crit numbers too. Until they have them they stay at chance 0.
+
+## 19. Needle Explosion (designed)
+
+When you take a hit, needles fly out in a ring and each one hits the first enemy in its path.
+
+| Part | Rule | Config key (`needle_explosion`) |
+|---|---|---|
+| Trigger | `after_take_damage`, so a hit that never landed does not fire. Internal cooldown. | `cooldown` |
+| Needles | `3 + 3 × (stacks − 1)`, spread evenly around 360°. | `needles_base`, `needles_per_stack` |
+| Damage per needle | `(item_damage + armor × 0.5) × 2.0 × damage`. Armor below 0 counts as 0. | `damage_fraction` (2.0), `armor_ratio` (0.5) |
+| Crit | 15% chance, ×2.0 (§18). | `crit_chance`, `crit_multiplier` |
+| Tooltip | Needle count, damage per needle with the armor bonus filled in, crit numbers, cooldown. | — |
+
+Why it works:
+- **It is not a second Reflect.** Reflect aims at attackers; needles fly in a ring. One attacker in front takes about one needle in three. A surrounded player is hit by most of them. The more enemies around you, the more damage it does.
+- **The ring limits stacking.** `3 × stacks` is linear stacking, which `balance.md` §6.4 only allows for a tiny `X`. Here more needles only help when there are enemies on more sides, so the real gain per stack falls off. Measure it at 1 and at 3 stacks with 1, 4 and 8 enemies around.
+- **Armor counts twice.** Armor cuts the damage you take but never fires fewer needles, and it raises needle damage. That is the point (the tank that hits back), but it is the number to watch: at the +15 armor cap it is `+7.5` item damage per needle.
+
+Things it needs:
+- **The cooldown is required.** Without it, a swarm of contact enemies fires a burst per touch. The fix is the cooldown, not fewer needles.
+- `ctx.item_effect` set on every needle, so it gets the Stage Damage row and its crit.
+- Pairs: Crowd Surfer (3.4), Static Charge (15.3, which charges by damage taken, not by hits), HealOnEvent on crit (see §18).
+
+## 20. Character: the Artificer (item-damage only)
+
+The character whose guns do no damage. Weapons are still fired, and each hit still counts, so they trigger the item effects.
+
+| Part | Proposal |
+|---|---|
+| `base_stats` | `item_damage: 10.0` (absolute: `base_stats` overwrite the default 5.0, so this is "+5"). |
+| `starting_items` | Spinning Orbs. |
+| `starting_weapons` | SMG. The fastest hit rate keeps the orbs alive, and attack speed becomes the stat for keeping them up. |
+| `modifiers` | `ArtificerModifier` (generation weight 0, like `MinerMineModifier`): sets a flag on `WeaponHolder` that makes `BaseWeapon.damage_with()` return 0. |
+
+**Use a flag, not `flat_weapon_damage −100`:**
+- **Negative damage heals.** Nothing clamps `final_amount`, and `Health.apply_damage` subtracts it, so every weapon hit would heal the enemy past its max HP. `Health.apply_damage` should clamp at 0 either way. A `flat_weapon_damage` curse on a low-damage weapon has the same bug, only smaller.
+- Weapon cards would print negative damage, and the shop's `flat_weapon_damage` rolls would show as useless "+1" lines.
+- A 0-damage hit still lands. `apply_damage` returns true, so `on_hit` still fires: orbs spawn, life leech procs, and Riveted Rounds (17.1) turns each weapon hit into a pure item-damage hit.
+
+What has to be true before the Artificer ships:
+1. **At least 4 item-damage effects in the pool.** Today there are 2 (Spinning Orbs, Reflect). Needle Explosion (19), Riveted Rounds (17.1) and Corpse Burst (15.1) make it a build instead of a single item.
+2. **Dead offers are handled.** For the Artificer these do nothing: `flat_weapon_damage` rolls, weapon rarity upgrades (rarity only scales damage), and on-hit riders that copy the hit's damage (Chain reads `final_amount`). Either the shop leaves them out for this character, or it labels them the way the Miner's offers show "Ranged only".
+3. **Its budget is measured on item damage alone.** For this character the §6.3 hazard (item damage is worth more on a weak weapon) goes away: weapons deal 0, so item damage is the only axis and can be compared straight against the other characters in `balance.md` §5.
+
+Still useful for the Artificer: `attack_speed` and more weapons (more triggers), `damage` (multiplies every item effect), crit increases (§18), `armor` (Needle Explosion).
+
+## Item-damage combos
+
+- **Disarmed (16.1) + Tinkerer (16.2) + Spinning Orbs** — the no-gun build: one weak weapon to make orbs, everything else into items.
+- **Riveted Rounds (17.1) + SMG** — flat damage per hit on the fastest weapon. The combo to measure first when budgeting 17.1.
+- **Corpse Burst (15.1) + Coin Shrapnel (15.2)** — kills pay coins, coins fire shrapnel, shrapnel kills. A loop, so both caps (`D`, and shrapnel only from weapon kills or a per-second limit) are needed.
+- **Static Charge (15.3) + Reflect Projectiles + Pain Into Profit (4.5)** — a build that wants to be hit, and gets damage and money for it.
+- **Overclock (17.2) + Crit Converter (12.1)** — crit stacking also pays the item effects.
+- **Caltrops (15.4) vs Sentry (15.6)** — the moving and the standing version of the same item-damage build.
+- **Scrap Press (16.3) vs Hoarder (5.4)** — sell the junk for damage, or keep it for armor.
+- **Conduit (17.4) + Spinning Orbs + Poison** — orbs that poison. Strong enough that Conduit's chance is its whole budget.
+- **Artificer (20) + Riveted Rounds (17.1)** — the 0-damage gun hits for pure item damage, so the starting weapon stops feeling dead.
+- **Needle Explosion (19) + armor + Crowd Surfer (3.4)** — stand in the pack, and every hit you take sends needles into it.
+- **Needle Explosion (19) + HealOnEvent on crit** — needle crits heal; one of the two needs a cap (§18).
+
+## Item-damage first picks
+
+1. **Riveted Rounds (17.1)** — one listener, and it gives `item_damage` value on every build, not only orb builds.
+2. **Disarmed (16.1)** — a stat publish that defines the item build.
+3. **Corpse Burst (15.1)** — the first new source; reuses the explosion and the Stage Damage plumbing.
+4. **Tinkerer (16.2)** — one listener; with Minimalist it makes item count a real choice in both directions.
+
+## Item-damage open questions
+
+1. ~~Should item effects keep multiplying by the `damage` stat?~~ **Decided: yes.** Every item-damage effect multiplies by `damage`, so `damage` items count for both builds.
+2. Should the shop roll `item_damage` on items only when the player holds a reader? Today it is a dead line without orbs or reflect. More readers make this less urgent.
+3. Conduit (17.4) changes a rule in `Damage.deal` that other effects rely on to not chain. Is that allowed, or should it stay out?
+
+---
+
 ## Combos worth designing around
 
 Pairs where owning both changes how you play, which is the point of the list:

@@ -2,7 +2,7 @@
 
 Purpose
 - One pipeline every hit goes through, and the rules every hit obeys: crit, armor, listener order, and which hits count as a direct hit.
-- The principle: **`Stats` holds numbers, the damage pipeline does the math, items add stats or unique behaviour.** Crit and armor are core steps, not item effects: crit reads the weapon behind a hit and its holder's crit increases, armor reads the target's stats. An item that only grants armor or a crit increase is a stat item.
+- The principle: **`Stats` holds numbers, the damage pipeline does the math, items add stats or unique behaviour.** Crit and armor are core steps, not item effects: crit reads the weapon (or the item effect) behind a hit and its holder's crit increases, armor reads the target's stats. An item that only grants armor or a crit increase is a stat item.
 
 Key scripts
 - `src/Systems/damage/damage.gd` (`Damage`) — `deal()`, the crit roll, the armor formula, the `PHASE_*` constants.
@@ -26,7 +26,7 @@ Damage.deal(ctx, event_manager)   # returns true when the hit landed
 
 `deal()` runs, in this fixed order:
 1. `before_deal_damage` on the attacker's bus — attacker bonuses (e.g. `PlusDamageToHealthyTargetModifier`).
-2. **Crit roll** — the weapon behind the hit (`ctx.weapon`) rolls `crit_chance_with(stats)`, where `stats` is the attacker's `Stats`; a crit multiplies `final_amount` by `crit_multiplier_with(stats)`, sets `is_crit` and emits `on_crit`. Skipped when `ctx.can_crit` is false or there is no weapon.
+2. **Crit roll** — the source behind the hit rolls, where `stats` is the attacker's `Stats`. A weapon hit (`ctx.weapon`) uses `crit_chance_with(stats)` and `crit_multiplier_with(stats)`. An item effect's own hit (`ctx.item_effect`, e.g. orbs and reflect) uses `item_crit_chance_with(stats)` and `item_crit_multiplier_with(stats)`, which read its `crit_chance` / `crit_multiplier` from its `game_config.json` section. A crit multiplies `final_amount`, sets `is_crit` and emits `on_crit`. Skipped when `ctx.can_crit` is false or neither a weapon nor an item effect is set.
 3. `Health.apply_damage()` on the target: **armor** (`final_amount *= 10 / (10 + armor)`, negative armor amplifies) → `before_take_damage` → subtract → `on_death` if lethal → `after_take_damage`. Returns false (and nothing below runs) when the target is already dead.
 4. `after_deal_damage` — every landed hit; damage numbers read it.
 5. `on_hit` — **direct hits only** (`ctx.weapon != null`).
@@ -39,7 +39,7 @@ Dead targets: `Health` latches `is_dead` on the killing blow and rejects every l
 ## Direct hits and secondary damage
 - A **direct hit** is one a weapon landed: projectiles fired by a weapon (`Projectile.source_weapon`), melee swings, aura and contact weapons. Only these emit `on_hit`, so only they proc on-hit effects (poison, knockback, chain, explosive shot, bombs).
 - A direct hit also credits its final damage to `ctx.weapon` (`BaseWeapon.record_damage`) for the weapon's per-stage total. See `docs/systems/weapons.md`.
-- **Secondary damage** has no weapon: explosions, orbs, death bursts, poison ticks, and projectiles spawned by modifiers (chain, homing rocket, reflect). It still deals damage, shows numbers and reports `on_kill`, but never crits and never procs on-hit effects — so effects cannot chain into more of themselves.
+- **Secondary damage** has no weapon: explosions, orbs, death bursts, poison ticks, and projectiles spawned by modifiers (chain, homing rocket, reflect). It still deals damage, shows numbers and reports `on_kill`, but never procs on-hit effects — so effects cannot chain into more of themselves. Only an item effect's own damage (orbs, reflect, `ctx.item_effect` set) can crit; the rest (explosions, death bursts, chain) cannot.
 - **Damage over time never crits.** `poison_effect.gd` sets `can_crit = false`.
 - **Life leach** is a core step too: after `on_hit`, `Damage.deal` gives the attacker a `life_leach` chance (a fraction, `0.05` = 5%) to heal a flat `life_leach.heal` HP (`game_config.json`, 1 by default), whatever the damage. Above 100% the whole part is guaranteed procs and the remainder is the chance of one more (120% = 1 HP always, 2 HP 20% of the time). A negative stat never procs. A life leach item is a plain stat item.
 - Life drain (`regen_modifier.gd`) has no attacker and calls `Health.apply_damage()` directly, so armor still applies to it but nothing is emitted on an attacker's bus.

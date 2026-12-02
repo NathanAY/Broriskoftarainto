@@ -221,7 +221,7 @@ Things this changes:
 - `on_crit` now fires for item hits. HealOnEvent heals a flat amount per `on_crit`, so an effect that fires many small hits (needles, orbs) turns crit into healing. Budget that pair, or let HealOnEvent count weapon crits only.
 - Overclock (17.2) now feeds itself through item crits and needs its stack cap.
 - The item card's "Damage" row should also show crit chance and multiplier, like a weapon card.
-- Spinning Orbs and Reflect Projectiles need crit numbers too. Until they have them they stay at chance 0.
+- Spinning Orbs and Reflect Projectiles have their own crit numbers (`crit_chance`, `crit_multiplier` in `game_config.json`, 0.1 and 2.0 to start). The item card's Damage row does not show them yet; the effect line does.
 
 ## 19. Needle Explosion (designed)
 

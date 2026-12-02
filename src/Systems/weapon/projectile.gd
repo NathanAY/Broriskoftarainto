@@ -14,6 +14,9 @@ var life_time = 3
 var event_manager: EventManager = null
 # The weapon resource that fired this projectile (null for pickups/spawned by modifiers).
 var source_weapon: Object = null
+# The item effect whose own damage this projectile is (reflect), credited and crit-rolled
+# as that item. Null for weapon shots.
+var item_effect: BaseModifier = null
 # groups to ignore (friendly fire)
 var ignore_groups: Array = []
 # Optional target (only used by homing behaviors)
@@ -94,6 +97,8 @@ func do_damage(body):
     ctx.base_amount = damage
     ctx.final_amount = damage
     ctx.weapon = source_weapon as BaseWeapon
+    # The item may be removed while its shot is in flight.
+    ctx.item_effect = item_effect if is_instance_valid(item_effect) else null
     ctx.tags.append("projectile")
     SoundManager.play_random(hit_sounds, [], -20, 0)
     # Pickups and modifier-spawned projectiles have no source weapon.

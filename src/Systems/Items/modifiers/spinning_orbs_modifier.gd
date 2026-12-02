@@ -27,6 +27,9 @@ func get_tooltip_stats() -> String:
     return "Orbs hit for %d%% of item damage.\n+%d orbs per stack." % [
         roundi(_damage_fraction() * 100.0), _orbs_per_stack()]
 
+func crit_section() -> String:
+    return "spinning_orbs"
+
 ## Share of `item_damage` each orb deals; the tooltip turns it into a number.
 func tooltip_item_damage_fraction() -> float:
     return _damage_fraction()

@@ -113,7 +113,8 @@
 		"TaxCollectorModifier": {"tax_rate": 0.1, "tax_rate_per_extra_stack": 0.05},
 		"CreditLineModifier": {"credit_limit": 15, "debt_interest": 0.25, "debt_damage_penalty": 0.2}
 	},
-	"spinning_orbs": {"orbs_per_stack": 2, "duration": 3.0, "damage_fraction": 0.5, "orbit_radius": 0.3, "orbit_speed": 180, "hit_sound_db": -20.0},
+	"spinning_orbs": {"orbs_per_stack": 2, "duration": 3.0, "damage_fraction": 0.5, "orbit_radius": 0.3, "orbit_speed": 180, "hit_sound_db": -20.0, "crit_chance": 0.1, "crit_multiplier": 2.0},
+	"reflect_projectiles": {"crit_chance": 0.1, "crit_multiplier": 2.0},
 	"explosion": {"sound_db": -10.0, "sound_pitch_rand": 0.1},
 	"run_event": {"sound_db": -6.0, "sound_pitch_rand": 0.05},
 	"miner_mine": {"lay_interval": 2.0, "damage_multiplier": 1.5, "trigger_radius": 0.06, "max_mines": 12, "lay_sound_db": 0.0},

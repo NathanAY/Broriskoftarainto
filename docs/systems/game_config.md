@@ -185,6 +185,17 @@ Read by `src/Systems/Items/modifiers/spinning_orbs_modifier.gd` and `src/Scenes/
 | `orbit_radius` | Orbit distance from the holder, in meters. |
 | `orbit_speed` | Orbit speed, in degrees per second. |
 | `hit_sound_db` | Volume offset (dB) of the swipe clip an orb plays when it hits an enemy. |
+| `crit_chance` | Base chance an orb hit crits (0.1 = 10%). The holder's `critical_chance_increase` raises it. 0 = never crits. |
+| `crit_multiplier` | Damage multiplier of an orb crit (2.0 = double). The holder's `critical_multiplier_increase` raises it. |
+
+## `reflect_projectiles`
+
+Read by `src/Systems/Items/modifiers/reflect_projectiles_modifier.gd` (through `BaseModifier.item_crit_chance_with`). See `docs/systems/modifiers.md` (catalog row).
+
+| Key | Meaning |
+|---|---|
+| `crit_chance` | Base chance a reflected shot crits (0.1 = 10%). The holder's `critical_chance_increase` raises it. 0 = never crits. |
+| `crit_multiplier` | Damage multiplier of a reflected crit (2.0 = double). The holder's `critical_multiplier_increase` raises it. |
 
 ## `run_event`
 

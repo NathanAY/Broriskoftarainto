@@ -375,6 +375,9 @@ static func effect_row(display: Dictionary, holder_stats: Stats = null) -> ItemC
     var item_fraction := float(display.get("item_damage_fraction", 0.0))
     if item_fraction > 0.0:
         body_parts.append("Damage: " + _item_damage_text(item_fraction, holder_stats))
+    var crit_chance := float(display.get("item_crit_chance", 0.0))
+    if crit_chance > 0.0:
+        body_parts.append(_item_crit_text(crit_chance, float(display.get("item_crit_multiplier", 1.0)), holder_stats))
     var row := ItemCardRow.new()
     row.kind = ItemCardRow.Kind.EFFECT
     row.tone = _tone_for_effect_kind(int(display.get("effect_kind", BaseModifier.EffectKind.BENEFIT)))
@@ -389,12 +392,28 @@ static func effect_row(display: Dictionary, holder_stats: Stats = null) -> ItemC
 ## weapon tooltip's "base (final)" shape. Whose stats: the given holder's, else the
 ## player's, else the defaults (base number only).
 static func _item_damage_text(fraction: float, holder_stats: Stats) -> String:
-    if not is_instance_valid(holder_stats) and is_instance_valid(GlobalGameState.current_character):
-        holder_stats = GlobalGameState.current_character.stats
+    holder_stats = _holder_or_player(holder_stats)
     if not is_instance_valid(holder_stats):
         return format_value(snappedf(Stats.default_stat("item_damage") * fraction, 0.01))
     var base := holder_stats.get_stat("item_damage") * fraction
     return _with_final(base, base * holder_stats.get_stat("damage"))
+
+
+## "Crit Chance: 10% (15%), Crit Damage: 2x (3x)" for an effect's own crit: its base
+## numbers, then the holder's in brackets, the same shape a weapon's crit rows use.
+static func _item_crit_text(chance: float, multiplier: float, holder_stats: Stats) -> String:
+    holder_stats = _holder_or_player(holder_stats)
+    return "Crit Chance: %s, Crit Damage: %s" % [
+        _with_final(chance * 100.0, BaseModifier.raised_by(chance, holder_stats, "critical_chance_increase") * 100.0, "%"),
+        _with_final(multiplier, BaseModifier.raised_by(multiplier, holder_stats, "critical_multiplier_increase"), "x"),
+    ]
+
+
+## The given holder's stats, else the player's; null when neither exists.
+static func _holder_or_player(holder_stats: Stats) -> Stats:
+    if not is_instance_valid(holder_stats) and is_instance_valid(GlobalGameState.current_character):
+        return GlobalGameState.current_character.stats
+    return holder_stats if is_instance_valid(holder_stats) else null
 
 
 ## Each stat modifier keeps the tone its own sign implies. An item's modifiers
@@ -646,6 +665,8 @@ static func _empty_effect_display() -> Dictionary:
         "trigger": "",
         "effect_kind": BaseModifier.EffectKind.BENEFIT,
         "item_damage_fraction": 0.0,
+        "item_crit_chance": 0.0,
+        "item_crit_multiplier": 1.0,
         "stat": {},
     }
 
@@ -677,6 +698,9 @@ static func display_from_node(instance: Node, fallback_name: String) -> Dictiona
         display["stats"] = str(instance.call("get_tooltip_stats"))
     if instance.has_method("tooltip_item_damage_fraction"):
         display["item_damage_fraction"] = float(instance.call("tooltip_item_damage_fraction"))
+    if instance.has_method("tooltip_item_crit_chance"):
+        display["item_crit_chance"] = float(instance.call("tooltip_item_crit_chance"))
+        display["item_crit_multiplier"] = float(instance.call("tooltip_item_crit_multiplier"))
     if instance.has_method("tooltip_stat"):
         display["stat"] = instance.call("tooltip_stat")
     if props.has("trigger_event"):

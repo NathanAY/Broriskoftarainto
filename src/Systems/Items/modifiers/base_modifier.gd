@@ -232,6 +232,42 @@ func detach() -> void:
 	_unpublish_all_stat_values()
 	_unsubscribe_all()
 
+## The game_config section holding this modifier's own crit numbers (`crit_chance`,
+## `crit_multiplier`) for the damage it deals itself. Empty = it never crits.
+func crit_section() -> String:
+	return ""
+
+## Crit chance of the damage this modifier deals itself, as `holder_stats` sees it:
+## its own chance times (1 + the holder's `critical_chance_increase`), the rule a
+## weapon's chance follows. `Damage._roll_crit` reads it for an item-effect hit.
+func item_crit_chance_with(holder_stats: Stats) -> float:
+	return raised_by(_crit_setting("crit_chance", 0.0), holder_stats, "critical_chance_increase")
+
+## Crit multiplier of the damage this modifier deals itself, raised by the holder's
+## `critical_multiplier_increase` the way a weapon's multiplier is.
+func item_crit_multiplier_with(holder_stats: Stats) -> float:
+	return raised_by(_crit_setting("crit_multiplier", 1.0), holder_stats, "critical_multiplier_increase")
+
+## The base crit numbers, read by the item card, which raises them with the holder's
+## stats itself (see `ItemTooltip`). A chance of 0 means the card shows no crit.
+func tooltip_item_crit_chance() -> float:
+	return _crit_setting("crit_chance", 0.0)
+
+func tooltip_item_crit_multiplier() -> float:
+	return _crit_setting("crit_multiplier", 1.0)
+
+## A crit number raised by one of the holder's crit increases: `base × (1 + increase)`,
+## the rule a weapon's crit follows. With no holder the base comes back unchanged.
+static func raised_by(base: float, holder_stats: Stats, increase_stat: String) -> float:
+	if holder_stats == null:
+		return base
+	return base * (1.0 + holder_stats.get_stat(increase_stat))
+
+func _crit_setting(key: String, fallback: float) -> float:
+	if crit_section().is_empty():
+		return fallback
+	return float(GameConfig.section(crit_section()).get(key, fallback))
+
 ## Credits the item damage of one hit this modifier dealt to the items that hold it.
 ## Only a modifier attached under an ItemHolder has items to credit.
 func record_item_damage(amount: float) -> void:

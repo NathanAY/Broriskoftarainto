@@ -11,6 +11,9 @@ extends BaseModifier
 func get_tooltip_stats() -> String:
     return "Fires %d projectiles back at attackers (+1 per stack)" % volley_projectile_count
 
+func crit_section() -> String:
+    return "reflect_projectiles"
+
 ## Share of `item_damage` each projectile deals (all of it); the tooltip turns it into a number.
 func tooltip_item_damage_fraction() -> float:
     return 1.0
@@ -45,6 +48,7 @@ func _spawn_projectile(target: Node2D, damage: float, speed: int):
     projectile.base_speed = speed
     projectile.ignore_groups = ignore_groups
     projectile.attachEventManager(event_manager)
+    projectile.item_effect = self
     projectile.global_position = holder.global_position
     projectile.set_target(target)
     projectile.set_meta(modifier_meta, true)

@@ -87,15 +87,28 @@ static func _apply_life_leach(ctx: DamageContext) -> void:
 		health.heal(procs * 1.0)
 
 
-## Crit belongs to the weapon behind a hit: its own chance and multiplier, each
-## raised by the attacker's crit increase stats. Damage with no weapon never crits.
+## Crit belongs to the source of a hit: the weapon behind it, or the item effect
+## whose own damage it is. Each has its own chance and multiplier, both raised by the
+## attacker's crit increase stats. Damage with neither never crits.
 static func _roll_crit(ctx: DamageContext, bus: EventManager) -> void:
-	if not ctx.can_crit or ctx.weapon == null or not is_instance_valid(ctx.attacker):
+	if not ctx.can_crit or not is_instance_valid(ctx.attacker):
 		return
 	var stats := ctx.attacker.get_node_or_null("Stats") as Stats
-	if stats == null or randf() >= ctx.weapon.crit_chance_with(stats):
+	if stats == null:
 		return
-	ctx.final_amount *= ctx.weapon.crit_multiplier_with(stats)
+	var chance: float
+	var multiplier: float
+	if ctx.weapon != null:
+		chance = ctx.weapon.crit_chance_with(stats)
+		multiplier = ctx.weapon.crit_multiplier_with(stats)
+	elif ctx.item_effect != null:
+		chance = ctx.item_effect.item_crit_chance_with(stats)
+		multiplier = ctx.item_effect.item_crit_multiplier_with(stats)
+	else:
+		return
+	if randf() >= chance:
+		return
+	ctx.final_amount *= multiplier
 	ctx.is_crit = true
 	bus.emit_event("on_crit", {"damage_context": ctx})
 

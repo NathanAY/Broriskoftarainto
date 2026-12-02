@@ -190,9 +190,10 @@ func test_damage_that_cannot_crit_never_crits() -> void:
 	assert_float(ctx.final_amount).is_equal(10.0)
 
 
-## Crit belongs to a weapon's own hit. Explosions, orbs and other damage with no
-## weapon behind it cannot crit, however the holder's stats are set.
-func test_damage_without_a_weapon_never_crits() -> void:
+## Crit belongs to the source of a hit. Damage with neither a weapon nor an item
+## effect behind it (explosions, poison, modifier-spawned damage) cannot crit,
+## however the holder's stats are set.
+func test_damage_with_no_weapon_or_item_effect_never_crits() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
 	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 100.0}})
@@ -203,6 +204,77 @@ func test_damage_without_a_weapon_never_crits() -> void:
 		Damage.deal(_hit(target, 1.0), _bus(attacker))
 
 	assert_array(crits).is_empty()
+
+
+# ---------------- item crit ----------------
+
+const ORB_MODIFIER := "res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn"
+const REFLECT_MODIFIER := "res://src/Systems/Items/modifiers/ReflectProjectilesModifier.tscn"
+
+
+## An item effect's own damage, as the orb and reflect modifiers build it.
+func _item_effect(scene: String) -> BaseModifier:
+	return auto_free(load(scene).instantiate())
+
+
+## Raises the holder's `critical_chance_increase` just far enough that the effect's
+## chance is at least certain, so the roll cannot miss. Derived from the effect's own
+## base chance, so the test does not pin a balance value.
+func _make_item_crit_certain(entity: Node, effect: BaseModifier) -> void:
+	var base := effect.item_crit_chance_with(null)
+	assert_float(base).is_greater(0.0)
+	_stats(entity).add_modifier({"critical_chance_increase": {"flat": float(ceili(1.0 / base))}})
+
+
+## The item effect's chance is its own number raised by the holder's increase, the
+## same rule a weapon's chance follows.
+func test_item_effect_crit_chance_is_its_own_chance_raised_by_the_holder_increase() -> void:
+	var attacker := _entity("Attacker")
+	var effect := _item_effect(ORB_MODIFIER)
+	var base := effect.item_crit_chance_with(null)
+	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 0.5}})
+
+	assert_float(effect.item_crit_chance_with(_stats(attacker))).is_equal_approx(base * 1.5, 0.001)
+
+
+func test_item_effect_damage_crits_and_multiplies_by_its_own_multiplier() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	var effect := _item_effect(ORB_MODIFIER)
+	_make_item_crit_certain(attacker, effect)
+	var crits: Array = []
+	_bus(attacker).subscribe("on_crit", func(e): crits.append(e))
+
+	var ctx := _hit(target, 10.0)
+	ctx.item_effect = effect
+	Damage.deal(ctx, _bus(attacker))
+
+	assert_bool(ctx.is_crit).is_true()
+	assert_array(crits).has_size(1)
+	assert_float(ctx.final_amount).is_equal_approx(10.0 * effect.item_crit_multiplier_with(_stats(attacker)), 0.001)
+
+
+## A reflected shot is an item effect too: the projectile carries the modifier that
+## fired it, so its hit rolls that modifier's crit.
+func test_reflected_projectile_hit_crits_from_the_modifier_that_fired_it() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	var effect := _item_effect(REFLECT_MODIFIER)
+	_make_item_crit_certain(attacker, effect)
+	var crits: Array = []
+	_bus(attacker).subscribe("on_crit", func(e): crits.append(e))
+
+	var projectile := Projectile.new()
+	auto_free(projectile)
+	projectile.damage = 10.0
+	projectile.attachEventManager(_bus(attacker))
+	projectile.item_effect = effect
+	var before := _health(target).current_health
+	projectile.do_damage(target)
+
+	assert_array(crits).has_size(1)
+	var dealt := before - _health(target).current_health
+	assert_float(dealt).is_equal_approx(10.0 * effect.item_crit_multiplier_with(_stats(attacker)), 0.001)
 
 
 # ---------------- armor ----------------

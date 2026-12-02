@@ -226,6 +226,7 @@ func test_damage_without_a_weapon_stays_silent() -> void:
 
 
 func test_tooltip_states_the_damage_share_and_orbs_per_stack() -> void:
+	# Crit is not in this line: the item card shows it with the holder's increase.
 	var holder := _build_holder()
 	var modifier = _attach(holder, 1)
 	var expected := "Orbs hit for %d%% of item damage.\n+%d orbs per stack." % [
@@ -233,6 +234,22 @@ func test_tooltip_states_the_damage_share_and_orbs_per_stack() -> void:
 		int(_config()["orbs_per_stack"]),
 	]
 	assert_str(modifier.get_tooltip_stats()).is_equal(expected)
+
+
+## An orb's hit rolls the same crit a weapon's hit does, from the orb's own chance.
+## The holder's increase is raised until the chance is certain, so the roll cannot miss.
+func test_orb_hit_crits_once_its_chance_is_certain() -> void:
+	var holder := _build_holder()
+	var modifier = _attach(holder, 1)
+	var base: float = modifier.item_crit_chance_with(null)
+	holder.get_node("Stats").add_modifier({"critical_chance_increase": {"flat": float(ceili(1.0 / base))}})
+	await _direct_hit(holder)
+	var orb: SpinningOrb = _orbs(holder)[0]
+	var crits: Array = []
+	holder.get_node("EventManager").subscribe("on_crit", func(e): crits.append(e))
+	orb.overlapping_bodies.append(_build_target())
+	orb._deal_contact_damage()
+	assert_array(crits).has_size(1)
 
 
 func test_orbs_deal_damage_from_stats_that_were_set_before_attach() -> void:

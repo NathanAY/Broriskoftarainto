@@ -8,6 +8,7 @@ const PISTOL_WEAPON := "res://src/Resources/weapons/Pistol.tres"
 const SHOTGUN_WEAPON := "res://src/Resources/weapons/Shotgun.tres"
 const DEATH_AURA := "res://src/Resources/weapons/DeathAura.tres"
 const THORNS_WEAPON := "res://src/Resources/weapons/Thorns.tres"
+const SPINNING_ORBS_MODIFIER := "res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn"
 const PLUS_DAMAGE_ITEM := "res://src/Resources/items/PlusDamageItem.tres"
 const BUFF_SCENE := "res://src/Systems/Items/Buffs/buff.tscn"
 const DEBUFF_SCENE := "res://src/Systems/Items/Buffs/DebuffSource.tscn"
@@ -138,6 +139,30 @@ func test_weapon_card_shows_crit_numbers_with_the_holder_increase_in_brackets() 
             displays.append(typed.to_display())
     assert_that(displays).contains("Crit Chance: 20% (30%)")
     assert_that(displays).contains("Crit Damage: 2x (3x)")
+
+
+## An item effect's crit reads like a weapon's: its own numbers, then the holder's in
+## brackets. The expected text is derived from the effect's own numbers, not pinned.
+func test_item_effect_crit_shows_its_own_numbers_with_the_holder_increase_in_brackets() -> void:
+    var orbs: Node = auto_free(load(SPINNING_ORBS_MODIFIER).instantiate())
+    var display := ItemTooltip.display_from_node(orbs, "Spinning Orbs")
+    var chance: float = display["item_crit_chance"]
+    var multiplier: float = display["item_crit_multiplier"]
+    assert_float(chance).is_greater(0.0)
+    var bus := EventManager.new()
+    auto_free(bus)
+    var holder := Stats.new()
+    holder.event_manager = bus
+    auto_free(holder)
+    holder.add_modifier({"critical_chance_increase": {"flat": 0.5}})
+    holder.add_modifier({"critical_multiplier_increase": {"flat": 0.5}})
+
+    var text := ItemTooltip.effect_row(display, holder).text
+    assert_str(text).contains("Crit Chance: %d%% (%d%%)" % [
+        roundi(chance * 100.0), roundi(chance * 1.5 * 100.0)])
+    assert_str(text).contains("Crit Damage: %sx (%sx)" % [
+        ItemTooltip.format_value(snappedf(multiplier, 0.01)),
+        ItemTooltip.format_value(snappedf(multiplier * 1.5, 0.01))])
 
 
 func test_contact_weapon_hides_the_range_row() -> void:

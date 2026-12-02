@@ -5,8 +5,8 @@ class_name StageChoicePortal
 ## reports which answer it is, once the `Portal` entry animation has played;
 ## `StageManager` owns what that means for the run.
 ##
-## Two of these are spawned past `StageManager.FINAL_BOSS_STAGE`: one for the
-## final boss, one for another stage. Picking either frees both.
+## Two of these are spawned on each choice stage (`StageManager.choice_every_stages()`):
+## one for the final boss, one for another stage. Picking either frees both.
 
 signal chosen(choice: Choice)
 

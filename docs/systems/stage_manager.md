@@ -31,7 +31,7 @@ A **stage** is one full difficulty round; it is made of **phases** (Wave, Boss, 
 
 A **stage** is one `Wave -> Boss -> Shop` round. `current_stage` starts at 1 and only climbs — there is no `max_stages` ceiling, because the player decides when the run ends.
 
-Below `FINAL_BOSS_STAGE` (3) the shop's **Go next** starts the next stage, exactly as it always did. At and past it, **Go next** instead spawns **two portals** next to the player, in `Nodes`:
+The question is asked on every **choice stage**: each stage whose number is a multiple of `StageManager.choice_every_stages()` (3, 6, 9... by default, the `final_boss_stage_choise.every_stages` value in `game_config.json`). On a choice stage the shop's **Go next** spawns **two portals** next to the player, in `Nodes`. On every other stage **Go next** starts the next stage, exactly as it always did:
 
 | Portal | What `StageManager` does |
 |---|---|
@@ -40,7 +40,7 @@ Below `FINAL_BOSS_STAGE` (3) the shop's **Go next** starts the next stage, exact
 
 The portals are the **Finale Gate** (`Choice.FINAL_BOSS`) and the **Deeper Gate** (`Choice.EXTRA_STAGE`). The Deeper Gate's text says the Finale is only postponed, so a player who is not ready can bank more stages first.
 
-Taking an extra stage does **not** close the choice off: clearing it returns to the same two-portal question. Only the final boss ends the run in a win, and only `character_died` ends it in a loss.
+Taking an extra stage does **not** close the choice off: the stages after it run as normal, and the question comes back on the next choice stage (stage 6 by default). A player who banks stage 4 and 5 can therefore be asked again only at 6. Only the final boss ends the run in a win, and only `character_died` ends it in a loss.
 
 **Healing between fights:** `start_new_stage()` and every `Portal` (shop and stage-choice) refill the character to full health through `Character.heal_to_full()`, so damage from one stage does not carry into the next. The heal goes after the portal entry animation and before `_on_entered()`.
 

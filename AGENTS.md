@@ -30,7 +30,7 @@
 - Effects live in `src/Systems/Items/modifiers/` (lowercase `modifiers`, lowercase everything else in that path). They are attached via `ItemHolder`, subscribe to events (`on_attack`, `on_hit`, `on_stat_changes`), and manipulate the holder's `Stats`/`Health` nodes
 
 ## Run structure
-- `src/Scripts/stage_manager.gd`: `Wave -> Boss -> Shop` per stage. `StageManager.current_stage` has **no ceiling** — after stage 3 (`StageManager.FINAL_BOSS_STAGE`) the shop's **Go next** spawns two `StageChoicePortal`s (`src/Systems/StageChoicePortal.tscn`), and the player enters the one for the final boss or another stage. Only the final boss dying wins; the stage-3 boss opens a shop. See `docs/systems/stage_manager.md`
+- `src/Scripts/stage_manager.gd`: `Wave -> Boss -> Shop` per stage. `StageManager.current_stage` has **no ceiling** — after every `StageManager.choice_every_stages()`th stage (3, 6, 9... by default) the shop's **Go next** spawns two `StageChoicePortal`s (`src/Systems/StageChoicePortal.tscn`), and the player enters the one for the final boss or another stage. Only the final boss dying wins; the stage-3 boss opens a shop. See `docs/systems/stage_manager.md`
 - `src/Systems/boss_spawner.gd`: `spawn_boss()` for the stage's boss, `spawn_final_boss()` for the same scene scaled `final_boss_extra_stages` past it. The weapon ramp stops at `LOADOUT_STAGE_CAP` so a boss scaled far past the run does not grow without bound
 
 ## Enemies

@@ -2,13 +2,13 @@ extends Node
 class_name StageManager
 
 ## The run's high-level flow: `Wave -> Boss -> Shop` repeats for every stage, and
-## after the last guaranteed stage the player chooses between the final boss and
+## every `choice_every_stages()` stages the player chooses between the final boss and
 ## one more stage.
 ##
 ## A "stage" is one full difficulty round. `current_stage` starts at 1 and only
 ## climbs; there is no longer a `max_stages` ceiling the run is cut off at, because
-## the player decides when to stop. `FINAL_BOSS_STAGE` is where that decision is
-## first offered, and it is offered again after every extra stage taken.
+## the player decides when to stop. That decision is offered on every
+## `choice_every_stages()`th stage (3, 6, 9...), see `choice_every_stages()`.
 
 ## The stage of the running game as seen from `node`, or 1 outside one (tests,
 ## previews, a detached node). The one lookup for shop prices, rerolls and the
@@ -28,10 +28,6 @@ const PHASE_SHOP := 3
 ## The final boss fight. Leaving it any way other than killing the boss is a loss.
 const PHASE_FINAL_BOSS := 4
 
-## The stage after which the player is first asked "final boss or one more stage?".
-## Stages below this finish into a normal shop, exactly as they always did.
-const FINAL_BOSS_STAGE := 3
-
 @export var phase_duration = 20         # seconds per (non-boss) phase
 @export var character: Character
 @export var phase_time_elapsed: float = 0.0
@@ -46,10 +42,17 @@ const FINAL_BOSS_STAGE := 3
 func tree_spawner() -> TreeSpawner:
     return get_node_or_null("TreeSpawner") as TreeSpawner
 
+## Every this many stages the player is asked "final boss or one more stage?":
+## after stage 3, 6, 9... The stages in between finish into a normal shop, exactly
+## as they always did. Read from `game_config.json` (`final_boss_stage_choise`), see
+## `docs/systems/game_config.md`.
+static func choice_every_stages() -> int:
+    return maxi(1, int(GameConfig.section("final_boss_stage_choise").get("every_stages", 3)))
+
 var shop_portal_scene = preload("res://src/Systems/ShopPortal.tscn")
 var run_end_screen = preload("res://src/Scenes/menu/RunEndScreen.tscn")
 ## The two "final boss or one more stage?" portals, spawned after the shop of
-## `FINAL_BOSS_STAGE` and of every stage taken past it.
+## every choice stage (`choice_every_stages()`).
 var stage_choice_portal_scene = preload("res://src/Systems/StageChoicePortal.tscn")
 
 var enemiesNode: Node = null
@@ -137,9 +140,9 @@ func set_phase_shop() -> void:
 
 
 func _on_shop_next_pressed() -> void:
-    # Player confirmed "next stage" in shop. Past the last guaranteed stage the
-    # run is about to end one way or the other, so the player picks how.
-    if current_stage >= FINAL_BOSS_STAGE:
+    # Player confirmed "next stage" in shop. On every choice stage the player picks
+    # between the final boss and one more stage; the stages in between carry on.
+    if current_stage % choice_every_stages() == 0:
         offer_stage_choice()
     else:
         start_new_stage()

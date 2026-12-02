@@ -1,7 +1,7 @@
 class_name StageChoiceTest
 extends GdUnitTestSuite
 
-## Covers the end-of-run choice: after the shop of `FINAL_BOSS_STAGE` the player
+## Covers the end-of-run choice: after the shop of every choice stage (`StageManager.choice_every_stages()`) the player
 ## is offered two world portals — the final boss or another stage — and only
 ## killing the final boss wins.
 ##
@@ -171,7 +171,7 @@ func _wound_character() -> Health:
 ## previous stage's damage into the next fight.
 func test_starting_a_new_stage_heals_the_character_to_full() -> void:
     var health := _wound_character()
-    _finish_stage(2)
+    _finish_stage(1)
 
     assert_float(health.current_health).is_equal(health.max_health)
 
@@ -179,7 +179,7 @@ func test_starting_a_new_stage_heals_the_character_to_full() -> void:
 ## Entering the final-boss gate also refills the character before the boss fight.
 ## The gate does not start a stage, so this pins the portal's own heal.
 func test_entering_a_portal_heals_the_character_to_full() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    _finish_stage(StageManager.choice_every_stages())
     var health := _wound_character()
     await _enter(_portal(StageChoicePortal.Choice.FINAL_BOSS))
 
@@ -188,26 +188,39 @@ func test_entering_a_portal_heals_the_character_to_full() -> void:
 
 # ------------------------- where the choice is offered ------------------------
 
-## The whole point of the feature: past the last guaranteed stage the run does not
-## end by itself, it puts two portals in the world. Before that it must behave
-## exactly as it always did.
-func test_shop_exit_before_the_final_boss_stage_starts_the_next_stage() -> void:
-    _finish_stage(2)
+## Before the first choice stage the shop's Go next must behave exactly as it always
+## did: start the next stage, with no portals.
+func test_shop_exit_before_the_first_choice_starts_the_next_stage() -> void:
+    _finish_stage(1)
 
     assert_array(_portals()).override_failure_message(
-        "stage 2 must not offer the final boss").is_empty()
-    assert_int(_manager().current_stage).is_equal(3)
+        "stage 1 must not offer the final boss").is_empty()
+    assert_int(_manager().current_stage).is_equal(2)
     assert_int(_manager().current_phase).is_equal(StageManager.PHASE_WAVE)
+
+
+## The question comes back only on every `choice_every_stages()`th stage (3, 6, 9...).
+## The stages in between start the next one straight from Go next, so the run is
+## not stopped after every stage.
+func test_choice_is_offered_only_on_every_nth_stage() -> void:
+    var every := StageManager.choice_every_stages()
+    for stage in range(1, 3 * every + 1):
+        _finish_stage(stage)
+        var offered := stage % every == 0
+        assert_int(_portals().size()).override_failure_message(
+            "stage %d: %s" % [stage, "must offer the choice" if offered else "must not offer the choice"]
+        ).is_equal(2 if offered else 0)
+        _manager().clear_stage_portals()
 
 
 ## Two portals, not a menu panel: they live under `Nodes` with the rest of the
 ## world and the UI stays untouched.
-func test_shop_exit_on_the_final_boss_stage_spawns_two_world_portals() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+func test_shop_exit_on_a_choice_stage_spawns_two_world_portals() -> void:
+    _finish_stage(StageManager.choice_every_stages())
 
     var portals := _portals()
     assert_int(portals.size()).override_failure_message(
-        "clearing stage %d must offer exactly two portals" % StageManager.FINAL_BOSS_STAGE
+        "clearing stage %d must offer exactly two portals" % StageManager.choice_every_stages()
     ).is_equal(2)
     assert_object(_portal(StageChoicePortal.Choice.FINAL_BOSS)).is_not_null()
     assert_object(_portal(StageChoicePortal.Choice.EXTRA_STAGE)).is_not_null()
@@ -216,46 +229,45 @@ func test_shop_exit_on_the_final_boss_stage_spawns_two_world_portals() -> void:
 
     # It waits for the answer: no phase runs and the stage has not advanced.
     assert_bool(_manager().phase_active).is_false()
-    assert_int(_manager().current_stage).is_equal(StageManager.FINAL_BOSS_STAGE)
+    assert_int(_manager().current_stage).is_equal(StageManager.choice_every_stages())
     assert_int(_manager().current_phase).is_equal(StageManager.PHASE_SHOP)
 
 
 ## The Deeper Gate must tell the player the final boss is only postponed, and name
 ## the phase it leads to; the Finale Gate must say it ends the run.
 func test_portal_labels_explain_the_choice() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    _finish_stage(StageManager.choice_every_stages())
 
     var finale := _portal(StageChoicePortal.Choice.FINAL_BOSS).label_text
     var deeper := _portal(StageChoicePortal.Choice.EXTRA_STAGE).label_text
     assert_str(finale).starts_with("Finale Gate")
     assert_str(deeper).starts_with("Deeper Gate")
-    assert_str(deeper).contains("Stage %d" % (StageManager.FINAL_BOSS_STAGE + 1))
+    assert_str(deeper).contains("Stage %d" % (StageManager.choice_every_stages() + 1))
     assert_str(deeper).contains("Finale can wait")
 
 
 ## Taking an extra stage is the same advance a normal stage boundary does, so all
 ## three stage counters still have to agree afterwards.
 func test_extra_stage_portal_advances_and_offers_the_choice_again() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    var every := StageManager.choice_every_stages()
+    _finish_stage(every)
     await _enter(_portal(StageChoicePortal.Choice.EXTRA_STAGE))
 
     var manager := _manager()
-    assert_int(manager.current_stage).is_equal(StageManager.FINAL_BOSS_STAGE + 1)
-    assert_int(manager.enemy_spawner.current_stage).is_equal(StageManager.FINAL_BOSS_STAGE + 1)
-    assert_int(manager.boss_spawner.current_stage).is_equal(StageManager.FINAL_BOSS_STAGE + 1)
+    assert_int(manager.current_stage).is_equal(every + 1)
+    assert_int(manager.enemy_spawner.current_stage).is_equal(every + 1)
+    assert_int(manager.boss_spawner.current_stage).is_equal(every + 1)
     assert_int(manager.current_phase).is_equal(StageManager.PHASE_WAVE)
 
-    # Banked stage 4, cleared it, and the question comes back rather than the run
-    # silently continuing or ending.
-    manager.go_to_phase(StageManager.PHASE_SHOP)
-    manager._on_shop_next_pressed()
+    # The stages in between carry no question; the next multiple brings it back
+    # rather than the run silently continuing or ending.
+    _finish_stage(2 * every)
     assert_int(_portals().size()).is_equal(2)
-    assert_int(manager.current_stage).is_equal(StageManager.FINAL_BOSS_STAGE + 1)
-
+    assert_int(manager.current_stage).is_equal(2 * every)
 
 ## Picking one answer has to remove *both* portals: the question is over.
 func test_both_portals_go_away_once_answered() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    _finish_stage(StageManager.choice_every_stages())
     var portals := _portals()
     var chosen := _portal(StageChoicePortal.Choice.EXTRA_STAGE)
     await _enter(chosen)
@@ -278,7 +290,7 @@ func test_both_portals_go_away_once_answered() -> void:
 ## The final boss is a real fight, not a win screen: the portal picks it, a boss
 ## spawns, and the run is still going.
 func test_final_boss_portal_spawns_a_boss_and_does_not_win_yet() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    _finish_stage(StageManager.choice_every_stages())
     await _enter(_portal(StageChoicePortal.Choice.FINAL_BOSS))
 
     var manager := _manager()
@@ -294,7 +306,7 @@ func test_final_boss_portal_spawns_a_boss_and_does_not_win_yet() -> void:
 
 ## ...and killing it wins. `_end_phase()` is what the empty arena triggers.
 func test_killing_the_final_boss_wins_the_run() -> void:
-    _finish_stage(StageManager.FINAL_BOSS_STAGE)
+    _finish_stage(StageManager.choice_every_stages())
     await _enter(_portal(StageChoicePortal.Choice.FINAL_BOSS))
 
     for enemy in _enemies().get_children():
@@ -330,9 +342,9 @@ func test_clearing_an_ordinary_boss_opens_the_shop() -> void:
 ## is the only place a duplicate/missing connection would show up.
 func test_shop_go_next_button_spawns_the_choice_portals() -> void:
     var manager := _manager()
-    manager.current_stage = StageManager.FINAL_BOSS_STAGE
-    manager.enemy_spawner.current_stage = StageManager.FINAL_BOSS_STAGE
-    manager.boss_spawner.current_stage = StageManager.FINAL_BOSS_STAGE
+    manager.current_stage = StageManager.choice_every_stages()
+    manager.enemy_spawner.current_stage = StageManager.choice_every_stages()
+    manager.boss_spawner.current_stage = StageManager.choice_every_stages()
 
     var shop: ShopMenu = load("res://src/Scenes/menu/ShopMenu.tscn").instantiate()
     shop.name = "ShopMenu"
@@ -355,7 +367,7 @@ func test_shop_go_next_button_spawns_the_choice_portals() -> void:
 
     assert_int(_portals().size()).override_failure_message(
         "the shop's Go next must spawn the choice portals").is_equal(2)
-    assert_int(manager.current_stage).is_equal(StageManager.FINAL_BOSS_STAGE)
+    assert_int(manager.current_stage).is_equal(StageManager.choice_every_stages())
 
 
 # ------------------------------- boss scaling ---------------------------------
@@ -365,17 +377,17 @@ func test_shop_go_next_button_spawns_the_choice_portals() -> void:
 ## scaled by more stages.
 func test_final_boss_is_scaled_past_the_stage_that_reached_it() -> void:
     var manager := _manager()
-    manager.current_stage = StageManager.FINAL_BOSS_STAGE
-    manager.boss_spawner.current_stage = StageManager.FINAL_BOSS_STAGE
+    manager.current_stage = StageManager.choice_every_stages()
+    manager.boss_spawner.current_stage = StageManager.choice_every_stages()
     var spawner := manager.boss_spawner
     var growth: float = spawner.health_growth_per_stage
-    var plain_stage_hp: float = _boss_health_at(spawner, StageManager.FINAL_BOSS_STAGE)
+    var plain_stage_hp: float = _boss_health_at(spawner, StageManager.choice_every_stages())
 
     manager.go_to_phase(StageManager.PHASE_FINAL_BOSS)
     var final_hp: float = spawner.boss_instance.stats.stats["health"]
 
     assert_float(final_hp).override_failure_message(
-        "the final boss must out-scale the stage-%d boss" % StageManager.FINAL_BOSS_STAGE
+        "the final boss must out-scale the stage-%d boss" % StageManager.choice_every_stages()
     ).is_greater(plain_stage_hp)
     # Explicitly proportional: the extra is `final_boss_extra_stages` stages of the
     # same growth, so a hardcoded figure would fail here.
@@ -387,8 +399,8 @@ func test_final_boss_is_scaled_past_the_stage_that_reached_it() -> void:
 ## not the stage boss with a bigger shotgun loadout.
 func test_final_boss_is_the_scripted_fight_without_a_loadout() -> void:
     var manager := _manager()
-    manager.current_stage = StageManager.FINAL_BOSS_STAGE
-    manager.boss_spawner.current_stage = StageManager.FINAL_BOSS_STAGE
+    manager.current_stage = StageManager.choice_every_stages()
+    manager.boss_spawner.current_stage = StageManager.choice_every_stages()
 
     manager.go_to_phase(StageManager.PHASE_FINAL_BOSS)
     var boss: Enemy = manager.boss_spawner.boss_instance

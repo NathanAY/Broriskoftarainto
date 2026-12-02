@@ -2,7 +2,7 @@
 
 ## What this is
 - Genre: Top-down arena roguelite (wave-based shooter with boss and shop stages).
-- Core stage: Clear enemy waves → defeat boss → enter shop/upgrade phase → repeat with increased difficulty → after stage 3, choose the final boss (win) or another stage.
+- Core stage: Clear enemy waves → defeat boss → enter shop/upgrade phase → repeat with increased difficulty → after every third stage (3, 6, 9...), choose the final boss (win) or another stage.
 - Inspiration: Brotato-style item/weapon stacking and fast-paced wave combat.
 - Engine: Godot 4.6. Stage: early prototype — the stage is playable, balance is not (see `docs/systems/balance_audit.md`).
 

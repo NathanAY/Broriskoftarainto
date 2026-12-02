@@ -54,7 +54,7 @@ Data flow
 - **The pickups visibly travel to the shop.** As the entry animation starts, `ShopPortal._on_entry_started()` takes every pickup out of interaction (`Interactable.disable_interaction()`), gives it a glow trail, and flies it into the portal centre, spinning and shrinking, over the same `Portal.ENTRY_DURATION` the player sinks in. They are hidden on arrival and harvested as before, so the shop gets exactly the items that flew in.
 - Inputs: `StageManager` spawns portal and possibly connects shop menu signals.
 - Processing: UI selection in starter menu writes `GlobalGameState.starting_weapons` and `starting_items` and starts the game scene; shop menu connects back to `StageManager` via signal to continue.
-- Outputs: triggers `StageManager.start_new_stage()` when player accepts the shop choices. Past `StageManager.FINAL_BOSS_STAGE` the same signal spawns the two `StageChoicePortal`s instead, so the shop reports the exit and the run decides what it means — see `docs/systems/stage_manager.md`.
+- Outputs: triggers `StageManager.start_new_stage()` when player accepts the shop choices. On a choice stage (`StageManager.choice_every_stages()`) the same signal spawns the two `StageChoicePortal`s instead, so the shop reports the exit and the run decides what it means — see `docs/systems/stage_manager.md`.
 
 Dependencies
 - `GlobalGameState` autoload (assumed), `ShopMenu` scene, `StageManager` connections.

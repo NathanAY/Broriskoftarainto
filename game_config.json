@@ -139,6 +139,7 @@
 			{"name": "lakebed", "hue_shift": 15.0, "saturation": 0.35, "brightness": 1.25, "decor": ["res://src/Assets/tiles/tiles_lakebed_1.png","res://src/Assets/tiles/tiles_lakebed_2.png","res://src/Assets/tiles/tiles_lakebed_3.png","res://src/Assets/tiles/tiles_lakebed_4.png"]}
 		]
 	},
+	"final_boss_stage_choise": {"every_stages": 3},
 	"final_boss": {
 		"phase_thresholds": [0.65, 0.30],
 		"intro_time": 2.5,

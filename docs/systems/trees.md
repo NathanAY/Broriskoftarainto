@@ -9,4 +9,4 @@ Still, harmless targets that appear during a wave. Cutting one down pays coins, 
 - **Wave flow:** `StageManager` starts the rolls with each wave, stops them when the wave timer runs out, and frees the remaining trees (no loot) when the wave ends.
 - **Loot:** paid by the spawner on the tree's `on_death`: `coins_min`..`coins_max` coins through `Wallet` (source `"tree"`), one heal pickup, and an item pickup on `item_drop_chance`.
 
-Numbers live in the `trees` section of `game_config.json` (`docs/systems/game_config.md`). Tests: `test/Systems/test_tree_spawner.gd`.
+Numbers live in the `world.trees` section of `game_config.json` (`docs/systems/game_config.md`). Tests: `test/Systems/test_tree_spawner.gd`.

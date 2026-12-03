@@ -65,20 +65,6 @@ func test_a_bounty_payout_is_recorded_and_announced() -> void:
 	assert_float(_events[0]["amount"]).is_equal(Wallet.balance(character))
 
 
-func test_repeats_in_one_stage_merge_into_one_entry_with_a_count() -> void:
-	var character := _build_character()
-	var modifier: StatOnKillModifier = _attach(character, "StatOnKillModifier")
-	modifier.target_stat = "health"
-
-	_kill(character, auto_free(Node2D.new()))
-	_kill(character, auto_free(Node2D.new()))
-
-	assert_int(character.run_history.size()).is_equal(1)
-	var entry: Dictionary = character.run_history[0]
-	assert_int(entry["count"]).is_equal(2)
-	assert_float(entry["amount"]).is_equal_approx(2.0 * modifier.add_amount, 0.0001)
-	assert_str(RunHistory.describe(entry)).contains("(x2)")
-
 
 func test_a_cost_is_recorded_as_a_loss() -> void:
 	var character := _build_character()

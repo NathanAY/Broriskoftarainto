@@ -17,16 +17,16 @@
 [ext_resource type="PackedScene" uid="uid://nss5i2h1avqj" path="res://src/Systems/enemies/Enemy.tscn" id="22_grunt"]
 [ext_resource type="PackedScene" uid="uid://b81aelb7y05ed" path="res://src/Systems/enemies/EnemyBulwark.tscn" id="23_bulwark"]
 [ext_resource type="PackedScene" uid="uid://bcqijsitnrk5x" path="res://src/Systems/enemies/EnemyGunner.tscn" id="24_gunner"]
-[ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemySlimeling.tscn" id="25_slimeling"]
-[ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyLancer.tscn" id="26_lancer"]
+[ext_resource type="PackedScene" uid="uid://e501pr285aa" path="res://src/Systems/enemies/EnemySlimeling.tscn" id="25_slimeling"]
+[ext_resource type="PackedScene" uid="uid://dg2p0vj4p5g0d" path="res://src/Systems/enemies/EnemyLancer.tscn" id="26_lancer"]
 [ext_resource type="PackedScene" uid="uid://d3kvx2hu0bnt2" path="res://src/Systems/enemies/EnemyToadstinker.tscn" id="27_toadstinker"]
 [ext_resource type="PackedScene" uid="uid://cs78w6io6i7lk" path="res://src/Systems/enemies/EnemyBlink.tscn" id="28_blink"]
 [ext_resource type="PackedScene" uid="uid://cwsneg8qbp427" path="res://src/Systems/enemies/EnemyShieldbearer.tscn" id="29_shieldbearer"]
-[ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemySwarmer.tscn" id="30_swarmer"]
+[ext_resource type="PackedScene" uid="uid://bwsdmhk87uhcw" path="res://src/Systems/enemies/EnemySwarmer.tscn" id="30_swarmer"]
+[ext_resource type="Script" path="res://src/ui/low_health_vignette.gd" id="31_vignette"]
 [ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyEggLayer.tscn" id="32_egglayer"]
 [ext_resource type="PackedScene" path="res://src/Systems/enemies/EnemyTerritorialGiant.tscn" id="33_giant"]
-[ext_resource type="Script" uid="uid://ohd6tns7mrgu" path="res://src/ui/low_health_vignette.gd" id="31_vignette"]
-[ext_resource type="Script" path="res://src/Systems/tree_spawner.gd" id="34_trees"]
+[ext_resource type="Script" uid="uid://cgu61r3y4552t" path="res://src/Systems/tree_spawner.gd" id="34_trees"]
 
 [sub_resource type="Resource" id="Resource_grunt"]
 script = ExtResource("21_entry")
@@ -70,6 +70,13 @@ scene = ExtResource("29_shieldbearer")
 min_stage = 2
 elite_min_stage = 3
 
+[sub_resource type="Resource" id="Resource_swarmer"]
+script = ExtResource("21_entry")
+scene = ExtResource("30_swarmer")
+min_stage = 2
+pack_size = 12
+elite_min_stage = 3
+
 [sub_resource type="Resource" id="Resource_egglayer"]
 script = ExtResource("21_entry")
 scene = ExtResource("32_egglayer")
@@ -80,13 +87,6 @@ elite_min_stage = 3
 script = ExtResource("21_entry")
 scene = ExtResource("33_giant")
 min_stage = 2
-elite_min_stage = 3
-
-[sub_resource type="Resource" id="Resource_swarmer"]
-script = ExtResource("21_entry")
-scene = ExtResource("30_swarmer")
-min_stage = 2
-pack_size = 12
 elite_min_stage = 3
 
 [node name="Main" type="Node2D" unique_id=1823240247]

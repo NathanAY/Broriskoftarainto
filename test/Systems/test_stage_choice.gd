@@ -110,7 +110,7 @@ func test_stage_damage_stays_in_shop_and_clears_when_next_stage_starts() -> void
     var weapon: BaseWeapon = manager.character.weapon_holder.weapons.back()
     weapon.record_damage(12.5)
     var item := Item.new()
-    item.effect_scene = [load("res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn")]
+    item.effect_scene = [load("res://src/Systems/Items/modifiers/SpinningShurikensModifier.tscn")]
     manager.character.item_holder.add_item(item)
     item.record_damage(4.0)
 

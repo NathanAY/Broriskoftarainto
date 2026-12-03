@@ -122,7 +122,7 @@ func _ready() -> void:
 ## already showing, and recolours the ground and outline. Returns its index
 ## (-1 when no themes are configured).
 func randomize_theme() -> int:
-    var themes: Array = GameConfig.section("arena").get("themes", [])
+    var themes: Array = GameConfig.section("world.arena").get("themes", [])
     if themes.is_empty():
         return -1
     var index: int = randi() % themes.size()
@@ -359,7 +359,7 @@ func _scatter_decor() -> void:
     var sheets: Array = _theme_decor if not _theme_decor.is_empty() else [decor_texture]
     if sheets[0] == null or ground == null:
         return
-    var cfg: Dictionary = GameConfig.section("arena")
+    var cfg: Dictionary = GameConfig.section("world.arena")
     var chance: float = float(cfg.get("decor_chance", 0.3))
     var decor_scale: float = float(cfg.get("decor_scale", 0.25))
     _decor = Node2D.new()

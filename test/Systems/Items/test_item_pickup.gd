@@ -12,34 +12,40 @@ func _factory() -> ItemFactory:
     factory.rng.seed = SEED
     return factory
 
-func test_pickup_menu_shows_buff_details() -> void:
+## A dropped item shows only its two buttons. Its stats and modifiers stay hidden
+## even for an item that has plenty of them, so the player picks by the buttons alone.
+func test_pickup_menu_hides_item_stats() -> void:
     var pickup = load("res://src/Systems/Items/item_pickup.gd").new()
     add_child(pickup)
-    var buff_item: Item = _factory().get_item_by_type("buff")
-    assert_object(buff_item).is_not_null()
-    pickup.item = buff_item
+    pickup.item = _factory().get_item_by_type("buff")
     pickup.show_menu()
-    var label: Label = pickup.interaction_menu.get_node("Description/Label")
-    var expected: String = "\n".join(ItemTooltip.tooltip_lines(buff_item))
-    assert_str(label.text).is_equal(expected)
-    assert_bool("name: " in label.text).is_true()
-    assert_bool("buff: " in label.text).is_true()
-    # A generated item is always a gift and a curse. The curse is either a
-    # negated stat (a "tradeoff:" line) or a harmful modifier (an "effect:" line),
-    # so it must be one or the other, never neither.
-    assert_bool("tradeoff: " in label.text or "effect: " in label.text).is_true()
+    var description: Control = pickup.interaction_menu.get_node("Description")
+    assert_bool(description.visible).is_false()
     collect_orphan_node_details()
 
-func test_pickup_menu_shows_stat_details() -> void:
+func test_pickup_menu_second_button_destroys_and_heals() -> void:
     var pickup = load("res://src/Systems/Items/item_pickup.gd").new()
     add_child(pickup)
-    var stat_item: Item = _factory().get_item_by_type("stat")
-    assert_object(stat_item).is_not_null()
-    pickup.item = stat_item
     pickup.show_menu()
-    var label: Label = pickup.interaction_menu.get_node("Description/Label")
-    var expected: String = "\n".join(ItemTooltip.tooltip_lines(stat_item))
-    assert_str(label.text).is_equal(expected)
-    assert_bool("name: " in label.text).is_true()
-    assert_bool(" flat: " in label.text).is_true()
+    var destroy_button: Button = pickup.interaction_menu.get_node("Button2")
+    assert_bool("heal" in destroy_button.text.to_lower()).is_true()
     collect_orphan_node_details()
+
+## Destroy-and-heal restores the character to full health and removes the pickup.
+func test_destroy_and_heal_restores_full_health_and_consumes_pickup() -> void:
+    var runner := scene_runner("res://test/TestScene.tscn")
+    var test_scene := runner.scene()
+    var previous_scene := get_tree().current_scene
+    get_tree().current_scene = test_scene
+    var character: Character = test_scene.get_node("Character")
+    var pickup = load("res://src/Systems/Items/ItemPickup.tscn").instantiate()
+    test_scene.add_child(pickup)
+    var health: Health = character.get_node("Health")
+    health.current_health = 1.0
+
+    pickup._on_destroy_and_heal()
+
+    assert_float(health.current_health).is_equal(health.max_health)
+    assert_bool(pickup.is_queued_for_deletion()).is_true()
+    get_tree().current_scene = previous_scene
+    test_scene.free()

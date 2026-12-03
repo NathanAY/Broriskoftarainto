@@ -5,9 +5,9 @@
 [ext_resource type="Texture2D" path="res://src/Assets/character/artificer/artificer_eyes.png" id="3_artificer"]
 [ext_resource type="Texture2D" path="res://src/Assets/character/artificer/artificer_mouth.png" id="4_artificer"]
 [ext_resource type="Resource" path="res://src/Resources/weapons/Smg.tres" id="5_artificer"]
-[ext_resource type="PackedScene" path="res://src/Systems/Items/modifiers/ArtificerModifier.tscn" id="6_artificer"]
+[ext_resource type="PackedScene" path="res://src/Assets/character/artificer/ArtificerModifier.tscn" id="6_artificer"]
 [ext_resource type="Script" uid="uid://d8eh8t03p7l" path="res://src/Systems/Items/Item.gd" id="7_artificer"]
-[ext_resource type="Resource" path="res://src/Resources/items/SpiningOrb.tres" id="8_artificer"]
+[ext_resource type="Resource" path="res://src/Resources/items/SpinningShuriken.tres" id="8_artificer"]
 [ext_resource type="Script" uid="uid://2vl1rp4agc1u" path="res://src/Systems/weapon/BaseWeapon.gd" id="9_artificer"]
 [ext_resource type="Resource" path="res://src/Resources/items/RegenPassive.tres" id="10_artificer"]
 [ext_resource type="Resource" path="res://src/Resources/items/NeedleExplosion.tres" id="11_artificer"]
@@ -15,8 +15,9 @@
 [resource]
 script = ExtResource("1_artificer")
 display_name = "Artificer"
-description = "His guns do no damage of their own. Everything he deals comes from items, so he builds around orbs and other item damage."
+description = "His guns do no damage of their own. Everything he deals comes from items, so he builds around shurikens and other item damage."
 base_stats = {
+"health": 20.0,
 "item_damage": 10.0
 }
 body_scale = 0.45

@@ -1,4 +1,4 @@
-﻿extends GdUnitTestSuite
+extends GdUnitTestSuite
 ## An equipped weapon's tooltip shows the holder-scaled value after the base one:
 ## "Damage: 10 (16)". Expectations are derived from the weapon and the stats
 ## under test, never from `.tres` balance numbers.
@@ -117,8 +117,8 @@ func test_stage_damage_is_the_last_row_of_the_card() -> void:
 ## last on its card.
 func test_damage_dealing_item_shows_stage_damage_last() -> void:
     var item := Item.new()
-    item.name = "Spinning Orbs"
-    item.effect_scene = [load("res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn")]
+    item.name = "Spinning Shurikens"
+    item.effect_scene = [load("res://src/Systems/Items/modifiers/SpinningShurikensModifier.tscn")]
     item.record_damage(3.5)
     var rows: Array = ItemTooltip.card_rows(item)
     var last: ItemCardRow = rows.back()

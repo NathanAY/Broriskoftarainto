@@ -240,3 +240,25 @@ func test_burst_queues_a_blast_sound() -> void:
 	assert_bool(ExplosionBurst.BLAST_SOUNDS.has(SoundManager.sounds_to_play[0][SoundManager.SOUND])).is_true()
 	SoundManager.sounds_to_play.clear()
 	burst.free()
+
+
+## A burst reads its volume from the config section it names, so an enemy's death
+## blast can be mixed on its own. The section is named here rather than in the
+## test body so the test compares two real sections, not two hardcoded levels.
+func test_a_burst_plays_at_the_volume_of_the_section_it_names() -> void:
+	SoundTestSupport.release_all_players()
+	SoundManager.sounds_to_play.clear()
+	var item_burst := _make_burst(ExplosionBurst.BASE_RADIUS)
+	var item_db: float = SoundManager.sounds_to_play[0][SoundManager.VOLUME]
+	SoundManager.sounds_to_play.clear()
+
+	var enemy_burst: ExplosionBurst = BURST_SCENE.instantiate()
+	enemy_burst.sound_section = "sounds.toadstinker_burst"
+	add_child(enemy_burst)
+	var enemy_db: float = SoundManager.sounds_to_play[0][SoundManager.VOLUME]
+	SoundManager.sounds_to_play.clear()
+
+	assert_float(enemy_db).override_failure_message(
+		"the Toadstinker's blast is no louder than an item explosion").is_greater(item_db)
+	item_burst.free()
+	enemy_burst.free()

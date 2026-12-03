@@ -97,9 +97,23 @@ func test_hit_without_a_weapon_is_not_a_direct_hit() -> void:
 
 	Damage.deal(_hit(target, BIG_HEALTH * 10.0), _bus(attacker))
 
-	# An explosion, orb or poison tick still reports damage and kills, but never
+	# An explosion, shuriken or poison tick still reports damage and kills, but never
 	# procs on-hit effects, so secondary damage cannot chain into more of itself.
 	assert_array(_log).is_equal(["after_deal_damage", "on_kill"])
+
+
+## An item modifier's own hit is a direct hit like a weapon's: it fires `on_hit`, so
+## every on-hit listener (shurikens, poison, knockback) can react to it.
+func test_item_effect_hit_fires_on_hit_like_a_weapon_hit() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_record(_bus(attacker), ["after_deal_damage", "on_hit", "on_kill"], "")
+
+	var ctx := _hit(target, BIG_HEALTH * 10.0)
+	ctx.item_effect = _item_effect(SHURIKEN_MODIFIER)
+	Damage.deal(ctx, _bus(attacker))
+
+	assert_array(_log).is_equal(["after_deal_damage", "on_hit", "on_kill"])
 
 
 func test_dead_target_is_rejected_silently() -> void:
@@ -208,11 +222,11 @@ func test_damage_with_no_weapon_or_item_effect_never_crits() -> void:
 
 # ---------------- item crit ----------------
 
-const ORB_MODIFIER := "res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn"
+const SHURIKEN_MODIFIER := "res://src/Systems/Items/modifiers/SpinningShurikensModifier.tscn"
 const REFLECT_MODIFIER := "res://src/Systems/Items/modifiers/ReflectProjectilesModifier.tscn"
 
 
-## An item effect's own damage, as the orb and reflect modifiers build it.
+## An item effect's own damage, as the shuriken and reflect modifiers build it.
 func _item_effect(scene: String) -> BaseModifier:
 	return auto_free(load(scene).instantiate())
 
@@ -230,7 +244,7 @@ func _make_item_crit_certain(entity: Node, effect: BaseModifier) -> void:
 ## same rule a weapon's chance follows.
 func test_item_effect_crit_chance_is_its_own_chance_raised_by_the_holder_increase() -> void:
 	var attacker := _entity("Attacker")
-	var effect := _item_effect(ORB_MODIFIER)
+	var effect := _item_effect(SHURIKEN_MODIFIER)
 	var base := effect.item_crit_chance_with(null)
 	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 0.5}})
 
@@ -240,7 +254,7 @@ func test_item_effect_crit_chance_is_its_own_chance_raised_by_the_holder_increas
 func test_item_effect_damage_crits_and_multiplies_by_its_own_multiplier() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
-	var effect := _item_effect(ORB_MODIFIER)
+	var effect := _item_effect(SHURIKEN_MODIFIER)
 	_make_item_crit_certain(attacker, effect)
 	var crits: Array = []
 	_bus(attacker).subscribe("on_crit", func(e): crits.append(e))
@@ -412,7 +426,7 @@ func test_life_leach_chance_decides_how_often_a_hit_heals() -> void:
 	assert_int(heals).is_between(120, 280)
 
 
-func test_no_life_leach_without_a_weapon_or_a_stat() -> void:
+func test_no_life_leach_without_a_stat_or_a_weapon_or_item() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")
 	_health(attacker).current_health = BIG_HEALTH / 2.0
@@ -423,6 +437,22 @@ func test_no_life_leach_without_a_weapon_or_a_stat() -> void:
 	_stats(attacker).add_modifier({"life_leach": {"flat": 0.5}})
 	Damage.deal(_hit(target, 20.0), _bus(attacker))
 	assert_float(_health(attacker).current_health).is_equal(BIG_HEALTH / 2.0)
+
+
+## Life leach works on an item's own hit too, so Spinning Shurikens and Needle Explosion
+## heal the holder the way a weapon does.
+func test_item_effect_hit_leaches_like_a_weapon_hit() -> void:
+	var heal := float(GameConfig.section("life_leach").get("heal", 1.0))
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).add_modifier({"life_leach": {"flat": 1.0}})
+	_health(attacker).current_health = BIG_HEALTH / 2.0
+
+	var ctx := _hit(target, 20.0)
+	ctx.item_effect = _item_effect(SHURIKEN_MODIFIER)
+	Damage.deal(ctx, _bus(attacker))
+
+	assert_float(_health(attacker).current_health).is_equal_approx(BIG_HEALTH / 2.0 + heal, 0.001)
 
 
 func test_negative_life_leach_never_heals_or_hurts() -> void:

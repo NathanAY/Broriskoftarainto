@@ -16,21 +16,21 @@ var weapon_resources: Array[BaseWeapon] = []
 ## of tagging another modifier `effect_kind = COST`.
 ##
 ## This and the two knobs below are read from `res://game_config.json`
-## (`item_generation` block); the literals here are only the fallback for a
+## (`items.generation` block); the literals here are only the fallback for a
 ## missing key. See `docs/systems/game_config.md`.
-var negative_modifier_chance: float = float(GameConfig.section("item_generation").get("negative_modifier_chance", 0.35))
+var negative_modifier_chance: float = float(GameConfig.section("items.generation").get("negative_modifier_chance", 0.35))
 
 ## Chance a rolled gain on a `Stats.NEUTRAL_STATS` stat points down instead of up.
-var neutral_stat_negative_chance: float = float(GameConfig.section("item_generation").get("neutral_stat_negative_chance", 0.5))
+var neutral_stat_negative_chance: float = float(GameConfig.section("items.generation").get("neutral_stat_negative_chance", 0.5))
 
 ## Scales how often `get_item_from_pool_or_generate()` re-offers an item it has
 ## already generated. 1.0 is the raw `N / (N + 1)` pool hit rate, 0.25 a quarter
 ## of it, 0.0 a brand new item every time.
-var repeat_item_chance_scale: float = float(GameConfig.section("item_generation").get("repeat_item_chance_scale", 0.25))
+var repeat_item_chance_scale: float = float(GameConfig.section("items.generation").get("repeat_item_chance_scale", 0.25))
 
 ## Drop weight per modifier scene, keyed by the scene's file name without
 ## `.tscn`. A scene that is not listed weighs 1.0.
-var modifier_weights: Dictionary = GameConfig.section("item_generation").get("modifier_weights", {})
+var modifier_weights: Dictionary = GameConfig.section("items.generation").get("modifier_weights", {})
 
 @onready var stats: Stats = $Stats
 
@@ -191,7 +191,10 @@ func get_random_weapon() -> BaseWeapon:
         _load_weapons()
     if weapon_resources.is_empty():
         return null
-    return weapon_resources.pick_random()
+    # A copy, so the rolled rarity never leaks into the cached resource.
+    var weapon: BaseWeapon = weapon_resources.pick_random().duplicate()
+    weapon.rarity = roll_rarity(_current_stage())
+    return weapon
 
 func _load_weapons() -> void:
     var dir = DirAccess.open(WEAPONS_DIR)
@@ -237,8 +240,8 @@ func generate_random_item() -> Item:
 ## The item kinds in the order `_pick_item_type` walks them.
 const ITEM_TYPES: Array[String] = ["stat", "effect", "buff", "debuff"]
 
-## Relative chance of each item kind, from `item_generation.type_weights`.
-var type_weights: Dictionary = GameConfig.section("item_generation").get("type_weights", {"stat": 0.55, "effect": 0.3, "buff": 0.075, "debuff": 0.075})
+## Relative chance of each item kind, from `items.generation.type_weights`.
+var type_weights: Dictionary = GameConfig.section("items.generation").get("type_weights", {"stat": 0.55, "effect": 0.3, "buff": 0.075, "debuff": 0.075})
 
 func _pick_item_type() -> String:
     var total := 0.0
@@ -256,7 +259,7 @@ func _pick_item_type() -> String:
 # -------------------
 ## How much each stage past the first boosts the higher tiers' weights: tier `i`
 ## weighs `weight * (1 + growth * (stage - 1) * i)`. Read from `game_config.json`.
-var rarity_stage_growth: float = float(GameConfig.section("item_rarity").get("stage_weight_growth", 0.5))
+var rarity_stage_growth: float = float(GameConfig.section("items.rarity").get("stage_weight_growth", 0.5))
 
 func roll_rarity(stage: int) -> BaseWeapon.Rarity:
     var weights: Array[float] = []
@@ -611,10 +614,10 @@ func _configure_dynamic_modifier(scene: PackedScene) -> PackedScene:
     instance.free()
     return repacked
 
-## Per-stat overrides from `game_config.json` (`item_generation.stat_overrides`),
+## Per-stat overrides from `game_config.json` (`items.generation.stat_overrides`),
 ## keyed by stat name. Each entry may set `min_roll` and/or `pick_weight`; a stat
 ## or key that is not listed gets no override.
-var stat_overrides: Dictionary = GameConfig.section("item_generation").get("stat_overrides", {})
+var stat_overrides: Dictionary = GameConfig.section("items.generation").get("stat_overrides", {})
 
 ## A random entry of `names`, weighted by each stat's `pick_weight` override
 ## (1 when it has none).

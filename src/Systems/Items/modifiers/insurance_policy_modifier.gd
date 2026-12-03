@@ -2,7 +2,7 @@ extends BaseModifier
 ## A lethal hit instead leaves the holder at `survive_health` and costs a
 ## premium of `premium_base + premium_per_stage × (stage - 1)` coins. One claim per
 ## stack per stage (reset when the shop opens); no claim when the premium cannot
-## be paid. Numbers come from the `economy_modifiers` config.
+## be paid. Numbers come from the `modifiers.economy` config.
 
 ## After the energy shield has soaked its share, so the shield is spent first.
 const PHASE := Damage.PHASE_ABSORB + 1

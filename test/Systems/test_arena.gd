@@ -230,7 +230,7 @@ func test_projectiles_and_effects_fly_over_walls() -> void:
 		"res://src/Systems/weapon/Projectile.tscn",
 		"res://src/Systems/weapon/RocketProjectile.tscn",
 		"res://src/Systems/weapon/LightningProjectile.tscn",
-		"res://src/Scenes/OrbitingOrb.tscn",
+		"res://src/Scenes/SpinningShuriken.tscn",
 		"res://src/Scenes/Explosion.tscn",
 	]
 	for path in scenes:
@@ -242,7 +242,7 @@ func test_projectiles_and_effects_fly_over_walls() -> void:
 		assert_object(node).is_not_null()
 		if node == null:
 			continue
-		# The Area2D may be the root (projectiles) or a child (OrbitingOrb).
+		# The Area2D may be the root (projectiles) or a child (SpinningShuriken).
 		var area := _find_area(node)
 		assert_object(area).is_not_null()
 		if area == null:
@@ -266,7 +266,7 @@ func test_randomize_theme_changes_every_call_and_recolours() -> void:
 	var arena: Arena = auto_free(load("res://src/Systems/Arena.tscn").instantiate())
 	arena.random_theme = false
 	add_child(arena)
-	var count: int = GameConfig.section("arena").get("themes", []).size()
+	var count: int = GameConfig.section("world.arena").get("themes", []).size()
 	assert_int(count).is_greater(1)
 	for i in range(10):
 		var previous: int = arena.theme_index
@@ -301,7 +301,7 @@ func test_theme_decor_list_mixes_every_sheet() -> void:
 
 
 func test_every_configured_theme_decor_sheet_loads() -> void:
-	for theme in GameConfig.section("arena").get("themes", []):
+	for theme in GameConfig.section("world.arena").get("themes", []):
 		var decor: Variant = theme.get("decor", [])
 		for path in ([decor] if decor is String else decor):
 			assert_object(load(path)).is_instanceof(Texture2D)

@@ -5,10 +5,13 @@ extends Resource
 class_name DamageContext
 
 var attacker: Node = null      # entity whose Stats and EventManager the hit uses; set by Damage.deal
-var source: Node = null        # the physical thing that hit (projectile, orb, explosion, the holder)
+var source: Node = null        # the physical thing that hit (projectile, shuriken, explosion, the holder)
 var target: Node = null        # entity that receives; must own a Health child
 var weapon: BaseWeapon = null  # weapon behind a direct hit; null for secondary damage (no on_hit)
-var item_effect: BaseModifier = null  # item modifier whose own damage this is (orb, reflect); its item is credited
+var item_effect: BaseModifier = null  # item modifier whose own damage this is (shuriken, reflect, needle); its item is credited
+## Item modifiers whose hits led to this one (the shuriken that spawned this shuriken's hit, and so on).
+## None of them reacts to this hit, so an item chain cannot trigger itself.
+var causes: Array[BaseModifier] = []
 var base_amount: float = 0.0
 var final_amount: float = 0.0
 var can_crit: bool = true      # false for damage over time

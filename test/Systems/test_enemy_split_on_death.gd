@@ -184,7 +184,7 @@ func test_the_children_chase_the_same_target() -> void:
 
 
 func _health_fraction() -> float:
-	return float(GameConfig.section("split_on_death").get("child_health_fraction", 0.5))
+	return float(GameConfig.section("enemies.split_on_death").get("child_health_fraction", 0.5))
 
 
 ## A parent whose health was scaled after the scene loaded (stage or elite
@@ -205,7 +205,7 @@ func test_children_inherit_the_parents_scaled_health_and_speed() -> void:
 func test_children_land_within_the_spread_ring() -> void:
 	var enemy := _spawn_enemy()
 	enemy.global_position = Vector2(500, 500)
-	var spread := float(GameConfig.section("split_on_death").get("spread_radius", 120.0))
+	var spread := float(GameConfig.section("enemies.split_on_death").get("spread_radius", 120.0))
 
 	_kill(enemy)
 	await _settle()

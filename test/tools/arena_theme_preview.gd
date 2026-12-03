@@ -3,6 +3,6 @@ extends Node2D
 func _ready() -> void:
 	var arena := load("res://src/Systems/Arena.tscn").instantiate() as Arena
 	add_child(arena)
-	var themes: Array = GameConfig.section("arena").get("themes", [])
+	var themes: Array = GameConfig.section("world.arena").get("themes", [])
 	var index := int(OS.get_environment("ARENA_THEME"))
 	arena.apply_theme(themes[index], index)

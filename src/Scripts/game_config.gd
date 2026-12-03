@@ -8,9 +8,11 @@ static var _data: Dictionary = {}
 static var _loaded: bool = false
 
 
-## One top-level block of the file, e.g. `section("item_generation")`. Empty when
-## the file or the block is missing, so callers keep their own defaults.
-static func section(section_name: String) -> Dictionary:
+## One block of the file by dotted path, e.g. `section("items.generation")` or the
+## top-level `section("economy")`. Empty when the file or any step of the path is
+## missing, so callers keep their own defaults. The returned Dictionary is the live
+## one, not a copy.
+static func section(path: String) -> Dictionary:
     if not _loaded:
         _loaded = true
         var parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -18,7 +20,11 @@ static func section(section_name: String) -> Dictionary:
             _data = parsed
         else:
             push_warning("GameConfig: %s is missing or is not valid JSON, using defaults" % PATH)
-    var block = _data.get(section_name, {})
+    var block = _data
+    for step in path.split("."):
+        if not block is Dictionary:
+            return {}
+        block = block.get(step, {})
     if block is Dictionary:
         return block
     return {}

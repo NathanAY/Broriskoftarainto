@@ -409,7 +409,7 @@ func test_negative_enemy_spawn_rate_has_diminishing_returns() -> void:
 
 ## However far items push the rate down, the wave keeps the configured floor.
 func test_enemy_spawn_rate_never_drops_below_the_configured_floor() -> void:
-    var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", -1.0))
+    var floor_factor := float(GameConfig.section("enemies.spawn_rate").get("min_multiplier", -1.0))
     assert_float(floor_factor).is_greater(0.0)
     var spawner: EnemySpawner = _build_spawner()["spawner"]
     # Far enough that 1 / (1 + |rate|) lands under any sensible floor.

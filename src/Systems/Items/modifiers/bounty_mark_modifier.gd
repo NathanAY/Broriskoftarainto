@@ -3,7 +3,7 @@ class_name BountyMarkModifier
 ## Every `interval` seconds one living enemy is marked with a gold ring. Killing
 ## a marked enemy pays `(coins_base + coins_per_stage × (stage - 1))` coins, ×
 ## `1 + bonus_per_extra_stack × (stacks - 1)`, scaled by `coin_gain`. Numbers
-## come from the `economy_modifiers` config.
+## come from the `modifiers.economy` config.
 
 const META := "bounty_mark"
 const RING_NAME := "BountyMarkRing"

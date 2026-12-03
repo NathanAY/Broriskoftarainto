@@ -65,9 +65,8 @@ event_manager = NodePath("../EventManager")
 [node name="Stats" parent="." unique_id=1454226337 node_paths=PackedStringArray("event_manager") instance=ExtResource("5_stats")]
 event_manager = NodePath("../EventManager")
 stats = {
-"area_radius": 1.0,
 "area_size_multiplier": 1.0,
-"attack_range": 1.67,
+"attack_range_multiplier": 1.0,
 "attack_speed": 1.0,
 "damage": 4.0,
 "energy_shield": 0.0,

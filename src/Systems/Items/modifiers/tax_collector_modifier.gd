@@ -1,7 +1,7 @@
 extends BaseModifier
 ## A cost: after every payday, lose `tax_rate` of the money held (+
 ## `tax_rate_per_extra_stack` per extra stack), rounded down. Numbers come from
-## the `economy_modifiers` config.
+## the `modifiers.economy` config.
 
 @export var display_name: String = "Tax Collector"
 @export var trigger_event: String = "on_payday"

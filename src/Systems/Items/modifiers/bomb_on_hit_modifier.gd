@@ -17,6 +17,10 @@ var _tag = "bomb_modifier"
 func get_tooltip_stats() -> String:
     return "Bomb explodes for %d%% of hit damage after %ss" % [int(round(explosion_damage * 100.0)), str(detonation_delay)]
 
+## Base blast radius in meters; the card prints it with the holder's scaled value in brackets.
+func tooltip_explosion_radius() -> float:
+    return explosion_radius
+
 func attachEventManager(em: Node):
     _cache_holder(em)
     event_manager.subscribe(trigger_event, Callable(self, "_on_hit"))
@@ -49,7 +53,9 @@ func _attach_bomb(target: Node, damage: float):
     add_child(timer)
     timer.start()
 
-func _detonate(target: Node, damage: int, bomb_visual: Node, timer: Timer):
+# Untyped on purpose: the target can die during the fuse, and a typed Node parameter rejects
+# a freed object before this body runs, so the validity checks below would never be reached.
+func _detonate(target, damage: int, bomb_visual, timer):
     if bomb_visual and is_instance_valid(bomb_visual):
         bomb_visual.queue_free()
     timer.queue_free()

@@ -22,6 +22,10 @@ func get_tooltip_stats() -> String:
         return "Explodes for %d%% of hit damage" % int(round(damage_fraction_of_hit * 100.0))
     return "Explodes for %s damage, +%d%% per stack" % [str(explosion_damage), int(round(damage_multiplier_per_stack * 100.0))]
 
+## Base blast radius in meters; the card prints it with the holder's scaled value in brackets.
+func tooltip_explosion_radius() -> float:
+    return explosion_radius
+
 func attachEventManager(em: Node):
     _cache_holder(em)
     _subscribe(trigger_event, Callable(self, "_on_hit"))

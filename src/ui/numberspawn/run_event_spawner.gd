@@ -48,6 +48,6 @@ func _on_run_event(event: Dictionary) -> void:
     var scene := get_tree().current_scene
     (scene if scene else body.get_parent()).add_child(text)
     text.global_position = body.global_position + Vector2(-20.0, -height - line_spacing * _in_frame)
-    var config := GameConfig.section("run_event")
+    var config := GameConfig.section("sounds.run_event")
     SoundManager.play(POP_SOUND, float(config.get("sound_db", -6.0)), float(config.get("sound_pitch_rand", 0.05)))
     text.show_text("%s (%s)" % [RunHistory.amount_text(event["what"], float(event["amount"])), event["source"]])

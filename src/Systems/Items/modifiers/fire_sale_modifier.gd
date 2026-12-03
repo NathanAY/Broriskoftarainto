@@ -1,7 +1,7 @@
 extends BaseModifier
 ## Selling anything also adds `price × stock_per_coin` to `stock_investment`,
 ## × `1 + bonus_per_extra_stack × (stacks - 1)`. Numbers come from the
-## `economy_modifiers` config.
+## `modifiers.economy` config.
 
 @export var display_name: String = "Fire Sale"
 @export var trigger_event: String = "on_sell"

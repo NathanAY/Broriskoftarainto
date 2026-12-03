@@ -98,7 +98,7 @@ func _suppress_child_split(child: Enemy) -> void:
 ## re-merge at once, kept inside the arena when there is one.
 func _child_spawn_position(owner_enemy: Enemy) -> Vector2:
 	var angle := randf_range(0.0, TAU)
-	var radius := float(GameConfig.section("split_on_death").get("spread_radius", 120.0))
+	var radius := float(GameConfig.section("enemies.split_on_death").get("spread_radius", 120.0))
 	var pos := owner_enemy.global_position + Vector2(cos(angle), sin(angle)) * radius
 	var arena := get_tree().get_first_node_in_group("arena") as Arena
 	return arena.clamp_to_arena(pos, owner_enemy.body_radius()) if arena != null else pos
@@ -114,7 +114,7 @@ func _scale_child(child: Enemy, parent: Enemy) -> void:
 	var child_stats := child.get_node_or_null("Stats") as Stats
 	if child_stats != null:
 		# Read from the parent so stage and elite scaling carry over.
-		var fraction := float(GameConfig.section("split_on_death").get("child_health_fraction", 0.5))
+		var fraction := float(GameConfig.section("enemies.split_on_death").get("child_health_fraction", 0.5))
 		child_stats.set_base_stat("health", parent.stats.get_stat("health") * fraction)
 		child_stats.set_base_stat("movement_speed", parent.stats.get_stat("movement_speed"))
 		child_stats.set_base_stat("damage", parent.stats.get_stat("damage") * split_scale)

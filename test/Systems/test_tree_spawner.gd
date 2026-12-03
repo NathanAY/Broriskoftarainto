@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## sometimes an item, spawned by their own `TreeSpawner` at a flat rate and
 ## cleared when the wave ends.
 ##
-## Balance numbers come from the `trees` config or are set by the test, so a
+## Balance numbers come from the `world.trees` config or are set by the test, so a
 ## rebalance keeps the suite green.
 
 const STAGE_MANAGER := "res://src/Scripts/stage_manager.gd"
@@ -115,7 +115,7 @@ func _kill(tree: Enemy) -> void:
 func test_a_tree_is_a_still_harmless_target_with_a_random_sprite_and_facing() -> void:
 	var textures_seen := {}
 	var flips_seen := {}
-	var cfg := GameConfig.section("trees")
+	var cfg := GameConfig.section("world.trees")
 	var expected_health := float(cfg.get("health", 0.0)) * (1.0 + EnemySpawner.health_bonus(_manager.current_stage))
 	for i in 40:
 		var tree := _spawner.spawn_tree(Vector2(i * 200.0, 0.0))
@@ -137,12 +137,12 @@ func test_tree_health_follows_the_enemy_stage_scaling() -> void:
 	var stage := 3
 	_manager.current_stage = stage
 	var tree := _spawner.spawn_tree(Vector2.ZERO)
-	var expected := float(GameConfig.section("trees").get("health", 0.0)) * (1.0 + EnemySpawner.health_bonus(stage))
+	var expected := float(GameConfig.section("world.trees").get("health", 0.0)) * (1.0 + EnemySpawner.health_bonus(stage))
 	assert_float(tree.get_node("Health").max_health).is_equal_approx(expected, 0.001)
 
 
 func test_a_felled_tree_pays_coins_in_range_drops_fruit_and_maybe_an_item() -> void:
-	var cfg := GameConfig.section("trees")
+	var cfg := GameConfig.section("world.trees")
 	var low := Wallet.coins_for(_character, float(cfg.get("coins_min", 0)))
 	var high := Wallet.coins_for(_character, float(cfg.get("coins_max", 0)))
 	for item_chance in [0.0, 1.0]:
@@ -202,7 +202,7 @@ func test_a_wave_ending_mid_sprout_grows_no_tree() -> void:
 	_spawner.stop_spawning()
 	_spawner.clear_trees()
 	# Past the moment the sprout would have grown its tree.
-	var sprout_frames := ceili(float(GameConfig.section("trees").get("sprout_time", 1.0)) * 60.0) + 30
+	var sprout_frames := ceili(float(GameConfig.section("world.trees").get("sprout_time", 1.0)) * 60.0) + 30
 	await _frames_until(func() -> bool: return false, sprout_frames)
 	assert_array(_trees()).is_empty()
 	assert_array(_sprouts()).is_empty()

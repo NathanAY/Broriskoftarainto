@@ -11,7 +11,7 @@ class_name UnitConversionsTest
 extends GdUnitTestSuite
 
 const WEAPONS_DIR := "res://src/Resources/weapons/"
-const ORB_SCENE := "res://src/Scenes/OrbitingOrb.tscn"
+const SHURIKEN_SCENE := "res://src/Scenes/SpinningShuriken.tscn"
 
 const HOMING_MODIFIER := preload("res://src/Systems/Items/modifiers/homing_modifier.gd")
 const HOMING_BEHAVIOR := preload("res://src/Systems/weapon/homing_behavior.gd")
@@ -71,16 +71,16 @@ func test_modifier_and_orbit_distances_are_meters() -> void:
 	var bounce = BOUNCE_MODIFIER.new()
 	var chain = CHAIN_MODIFIER.new()
 	var holder := WeaponHolder.new()
-	var orb: SpinningOrb = load(ORB_SCENE).instantiate()
+	var shuriken: SpinningShuriken = load(SHURIKEN_SCENE).instantiate()
 	_assert_meters(homing.homing_range, "homing range")
 	_assert_meters(homing_behavior.homing_range, "homing behavior range")
 	_assert_meters(homing_rocket.homing_range, "homing rocket range")
 	_assert_meters(bounce.bounce_range, "bounce range")
 	_assert_meters(chain.bounce_range, "chain range")
 	_assert_meters(holder.weapon_orbit_radius, "weapon orbit radius")
-	_assert_meters(orb.orbit_radius, "orb orbit radius")
-	_assert_meters(float(GameConfig.section("spinning_orbs")["orbit_radius"]), "spinning orbs orbit_radius")
-	for node in [homing, homing_behavior, homing_rocket, bounce, chain, holder, orb]:
+	_assert_meters(shuriken.orbit_radius, "shuriken orbit radius")
+	_assert_meters(float(GameConfig.section("modifiers.spinning_shurikens")["orbit_radius"]), "spinning shurikens orbit_radius")
+	for node in [homing, homing_behavior, homing_rocket, bounce, chain, holder, shuriken]:
 		node.free()
 
 
@@ -135,20 +135,20 @@ func _make_explosion() -> Explosion:
 	return explosion
 
 
-func test_orbiting_orb_places_itself_with_a_meter_radius() -> void:
-	var orb: SpinningOrb = load(ORB_SCENE).instantiate()
+func test_spinning_shuriken_places_itself_with_a_meter_radius() -> void:
+	var shuriken: SpinningShuriken = load(SHURIKEN_SCENE).instantiate()
 	var center := Node2D.new()
 	add_child(center)
-	orb.orbit_center = center
-	orb.orbit_radius = 0.3
-	orb.orbit_angle = 0.0
-	add_child(orb)
+	shuriken.orbit_center = center
+	shuriken.orbit_radius = 0.3
+	shuriken.orbit_angle = 0.0
+	add_child(shuriken)
 
-	orb._process(0.016)
+	shuriken._process(0.016)
 
-	# The orb sits exactly at the angle it was given: 0 degrees is straight right.
-	assert_float(orb.global_position.x).is_equal_approx(center.global_position.x + Stats.meters_to_px(0.3), 0.001)
-	assert_float(orb.global_position.y).is_equal_approx(center.global_position.y, 0.001)
+	# The shuriken sits exactly at the angle it was given: 0 degrees is straight right.
+	assert_float(shuriken.global_position.x).is_equal_approx(center.global_position.x + Stats.meters_to_px(0.3), 0.001)
+	assert_float(shuriken.global_position.y).is_equal_approx(center.global_position.y, 0.001)
 	center.free()
 
 

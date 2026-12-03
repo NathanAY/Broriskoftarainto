@@ -1,6 +1,6 @@
 # Phase 2 of the economy build plan (docs/plans/economy-build-direction.md):
 # the economy modifiers. Every expectation is derived from the modifier's block
-# in the `economy_modifiers` config, never from a literal.
+# in the `modifiers.economy` config, never from a literal.
 class_name EconomyModifiersTest
 extends GdUnitTestSuite
 
@@ -38,7 +38,7 @@ func _attach(character: Character, scene_name: String, stack_count: int = 1) -> 
 
 
 func _cfg(scene_name: String, key: String) -> float:
-	return float(GameConfig.section("economy_modifiers").get(scene_name, {}).get(key, 0.0))
+	return float(GameConfig.section("modifiers.economy").get(scene_name, {}).get(key, 0.0))
 
 
 # --- Gilded Edge: coins held -> damage -----------------------------------------
@@ -281,7 +281,7 @@ func test_tax_collector_takes_a_share_after_payday() -> void:
 
 
 func test_every_economy_modifier_has_a_config_block() -> void:
-	var block: Dictionary = GameConfig.section("economy_modifiers")
+	var block: Dictionary = GameConfig.section("modifiers.economy")
 	for scene_name in ["GildedEdgeModifier", "MarketRallyModifier", "InsurancePolicyModifier",
 			"BountyMarkModifier", "FireSaleModifier", "TaxCollectorModifier"]:
 		assert_bool(ResourceLoader.exists(DIR + scene_name + ".tscn")).override_failure_message(scene_name).is_true()

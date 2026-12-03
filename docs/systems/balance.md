@@ -178,9 +178,9 @@ Full design rules and a worked example in Section 5.
 | Stage 2 end | 3.0 – 3.5× | +1 weapon, ~8-10 items |
 | Stage 3 end (choice point) | 4.5 – 6.0× | ~12-14 items |
 
-**Enemy HP is a sawtooth, not a ramp** (`enemy_scaling` in `game_config.json`, `docs/systems/game_config.md`): a grunt has `10 → 12 → 14 → 12` HP over stages 1-4, then the same shape one step higher each cycle. It used to grow ×5 across stages 1-3 (`10 → 30 → 50`), the curve this section's power targets were written against. With HP now ×1.4 at the stage-3 peak, a build at 4.5-6× power kills a stage-3 grunt several times faster than it did at stage 1, so **the power targets above are stale until a balance pass picks new ones** (either lower player power or a steeper pattern).
+**Enemy HP is a sawtooth, not a ramp** (`enemies.scaling` in `game_config.json`, `docs/systems/game_config.md`): a grunt has `10 → 12 → 14 → 12` HP over stages 1-4, then the same shape one step higher each cycle. It used to grow ×5 across stages 1-3 (`10 → 30 → 50`), the curve this section's power targets were written against. With HP now ×1.4 at the stage-3 peak, a build at 4.5-6× power kills a stage-3 grunt several times faster than it did at stage 1, so **the power targets above are stale until a balance pass picks new ones** (either lower player power or a steeper pattern).
 
-**Stage 3 is no longer the end of the run.** From it on, every third stage (`final_boss_stage_choise.every_stages` in `game_config.json`) the player chooses between the final boss and another stage (`docs/systems/stage_manager.md`), so the band above describes the point where the *decision* is first offered, not a hard ceiling. Every extra stage continues the same curve: enemy HP `10 × (1 + bonus)` from the sawtooth and the boss `10 + 250 × stage`, with no cap. The final boss is scaled `BossSpawner.final_boss_extra_stages` (2) stages past the stage that reached it, so a player who took no extra stages faces roughly the stage-5 boss — above the curve's top row but a smaller jump than clearing a whole extra stage. The weapon ramp stops at `BossSpawner.LOADOUT_STAGE_CAP` (4), so boss *threat* flattens there even though its health and damage keep climbing.
+**Stage 3 is no longer the end of the run.** From it on, every third stage (`stage_choice.every_stages` in `game_config.json`) the player chooses between the final boss and another stage (`docs/systems/stage_manager.md`), so the band above describes the point where the *decision* is first offered, not a hard ceiling. Every extra stage continues the same curve: enemy HP `10 × (1 + bonus)` from the sawtooth and the boss `10 + 250 × stage`, with no cap. The final boss is scaled `BossSpawner.final_boss_extra_stages` (2) stages past the stage that reached it, so a player who took no extra stages faces roughly the stage-5 boss — above the curve's top row but a smaller jump than clearing a whole extra stage. The weapon ramp stops at `BossSpawner.LOADOUT_STAGE_CAP` (4), so boss *threat* flattens there even though its health and damage keep climbing.
 
 ---
 
@@ -218,7 +218,7 @@ The crit numbers are expected DPS, `E = 1 + chance × (multiplier − 1)`, so a 
 | `projectile_speed_multiplier` | **+3%** | ×2.0 | Mostly uptime; low weight in the candidate pool |
 | `area_size_multiplier` | **+2%** | ×2.0 | Area damage scales ~r², so +2% radius = +4% AoE damage |
 | `item_damage` | **+3%** | ×2.0 | Renamed from `base_damage` to say it is *not* weapon damage; only two modifiers read it (§6.3) |
-| `attack_range`, `area_radius` | — | — | **Remove from the candidate pool.** No code reads them |
+| `attack_range_multiplier` | — | — | Scales every weapon's own `weapon_range` through `BaseWeapon.range_with`. No per-item budget set yet |
 
 Buff and debuff items use the same table, scaled by the price-2 band: a price-2 buff gives **2× the price-1 amount** and lasts `duration` seconds (default 3.0), with `max_stacks 10` — both defaults on `src/Systems/Items/Buffs/buff.gd`. Budget the *time-averaged* value, not the peak: `amount × min(duration, expected_uptime)`. A buff applies its payload **once per stack**, so the peak it actually reaches is `amount × stacks` — that is why the HUD's buff tile reports the multiplied total (`docs/systems/items.md`), and it is the number to budget against, not `amount`.
 
@@ -345,7 +345,7 @@ The same `hits_per_second × duration` shape applies to Bomb (`bomb_on_hit_modif
 
 ### 4.6 Validating against the stage curve
 
-**[CURRENT]** enemy HP and DPS, from `EnemySpawner.health_bonus()` (`enemy_scaling` config) and `boss_spawner.gd:13-14`:
+**[CURRENT]** enemy HP and DPS, from `EnemySpawner.health_bonus()` (`enemies.scaling` config) and `boss_spawner.gd:13-14`:
 
 | Stage | Basic enemy HP | Basic enemy contact DPS | Boss HP | Boss weapon DPS |
 |---|---|---|---|---|
@@ -497,7 +497,7 @@ Price 3, hard cap **+15% WB / +15% EHP**. Measured against the §1.1 reference f
 | Class | Budget per item | Cap on total | Notes |
 |---|---|---|---|
 | Extra hit / projectile at full damage | **+25%** | 1 such item | 4 at full damage is a new weapon |
-| Extra hit at reduced damage | ≤ +10% each | ≤ +30% | Pellets, orb ticks, beam segments |
+| Extra hit at reduced damage | ≤ +10% each | ≤ +30% | Pellets, shuriken ticks, beam segments |
 | Extra **target** (pierce, chain, bounce) | **+25%** per extra target | ≤ 2 extra targets | +100% at 4 targets — a weapon, not an item |
 | On-hit rider (poison, bomb, explosion) | **+20%** | ≤ 2 riders | Budget as `duration × multiplier` (§4.5) |
 | Reactive rider (reflect, rocket) | **+10%** | 1 | Triggers on *taking* damage — scales with enemy DPS, not yours |
@@ -512,10 +512,10 @@ Two notes from the current catalog:
 
 `item_damage` is a **standalone stat** defaulting to 5.0 (`stats.gd:33`). It is not the weapon's `base_damage`. Two modifiers derive their damage from it:
 
-- `spinning_orbs_modifier.gd:68` — 2 orbs × 50% of 5.0 = 5.0 damage, independent of your weapon
+- `spinning_shurikens_modifier.gd:68` — 2 shurikens × 50% of 5.0 = 5.0 damage, independent of your weapon
 - `reflect_projectiles_modifier.gd:31` — `item_damage` stat × multiplier, per incoming hit
 
-On a Pistol (`WB_raw 4.0`), Spinning Orbs is **+125% WB_raw**. On a rifle with `base_damage 28.0` it is +18%. **Any modifier that derives damage from a stat instead of the weapon's damage context is a balance hazard**, because its value is inversely proportional to your build — it gets *stronger* as your weapon gets worse. Either read the weapon's `current_damage` (as `Chain` does at `chain_modifier.gd:41`, which carries the already-multiplied hit through in `damage_ctx`) or flag the modifier as build-dependent and budget it against the T0 baseline only.
+On a Pistol (`WB_raw 4.0`), Spinning Shurikens is **+125% WB_raw**. On a rifle with `base_damage 28.0` it is +18%. **Any modifier that derives damage from a stat instead of the weapon's damage context is a balance hazard**, because its value is inversely proportional to your build — it gets *stronger* as your weapon gets worse. Either read the weapon's `current_damage` (as `Chain` does at `chain_modifier.gd:41`, which carries the already-multiplied hit through in `damage_ctx`) or flag the modifier as build-dependent and budget it against the T0 baseline only.
 
 ### 6.4 New-modifier checklist **[PROPOSED]**
 

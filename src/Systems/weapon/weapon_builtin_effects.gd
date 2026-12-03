@@ -106,10 +106,14 @@ static func builtin_tooltip_lines(weapon: BaseWeapon) -> PackedStringArray:
 				lines.append("poison: " + ", ".join(parts))
 			"explosive_shot":
 				var fraction := float(config.get("fraction", config.get("damage_fraction_of_hit", 0.0)))
+				var line := "explosive shot: %s damage" % str(config.get("damage", config.get("explosion_damage", 0.0)))
 				if fraction > 0.0:
-					lines.append("explosive shot: %d%% of hit damage" % int(round(fraction * 100.0)))
-				else:
-					lines.append("explosive shot: %s damage" % str(config.get("damage", config.get("explosion_damage", 0.0))))
+					line = "explosive shot: %d%% of hit damage" % int(round(fraction * 100.0))
+				# Only a declared radius is shown: the default lives on the modifier script.
+				var radius = config.get("radius", config.get("explosion_radius"))
+				if radius != null:
+					line += ", " + ItemTooltip.radius_text(float(radius), weapon.stats)
+				lines.append(line)
 	return lines
 
 

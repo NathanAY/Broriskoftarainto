@@ -32,6 +32,8 @@ func _spawn_parent() -> Node:
 func _show_damage(event: Dictionary) -> void:
     var ctx: DamageContext = event["damage_context"]
     var damage = ctx.final_amount + ctx.energy_shield_absorbed
+    if is_zero_approx(damage):
+        return   # a hit that deals nothing floats no "0"
     var body = ctx.target
     var dmg_num: FloatingNumber = damage_number_scene.instantiate()
     _spawn_parent().add_child(dmg_num)

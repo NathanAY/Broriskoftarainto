@@ -21,7 +21,7 @@ Data flow
 Economy stats
 - Five plain numbers in `Stats.DEFAULT_STATS`, all 0 by default. Only the wallet reads them, always through `Wallet.stat()`, which holds each to its `<stat>_cap` in the config. A curse can drive one negative.
 - They are hidden from stat lists while 0 (`Stats.display_stat_names()`), and never roll as a buff or debuff (`ItemFactory._temporary_stat_names()`), because a few seconds of one does nothing.
-- A generated item's amount is the stat's `roll` override in `item_generation.stat_overrides`, since a 0 base has no "5-10% of base" to roll.
+- A generated item's amount is the stat's `roll` override in `items.generation.stat_overrides`, since a 0 base has no "5-10% of base" to roll.
 
 | Stat | Effect | Read at |
 |---|---|---|
@@ -37,7 +37,7 @@ Payday
 - `Wallet.payday(character, stage)` runs once per shop visit, from `ShopMenu.show_menu()` right after `on_shop_enter`. The order is fixed because each step reads the one before: interest, then dividend, then stock growth. It earns each part under its own source, emits `on_payday` and returns the breakdown, which the shop shows next to the money (`Payday +29 (interest +7, dividend +22)`).
 
 Economy modifiers
-- Seven `BaseModifier` scenes in `src/Systems/Items/modifiers/`. They join the generated item pool like any other effect (weights in `item_generation.modifier_weights`), and each reads its numbers from its own block in the `economy_modifiers` config through `BaseModifier._economy_config()`, keyed by scene name.
+- Seven `BaseModifier` scenes in `src/Systems/Items/modifiers/`. They join the generated item pool like any other effect (weights in `items.generation.modifier_weights`), and each reads its numbers from its own block in the `modifiers.economy` config through `BaseModifier._economy_config()`, keyed by scene name.
 
 | Scene | Script | What it does |
 |---|---|---|

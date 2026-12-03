@@ -6,7 +6,7 @@
 [ext_resource type="Resource" uid="uid://bai6x23uxk0rk" path="res://src/Resources/weapons/Thorns.tres" id="4_wildling"]
 [ext_resource type="PackedScene" path="res://src/Assets/character/wildling/WildlingRegenModifier.tscn" id="5_wildling"]
 [ext_resource type="Texture2D" uid="uid://bvqgnt287p1h3" path="res://src/Assets/character/wildling/wildling_eyes.png" id="6_wildling"]
-[ext_resource type="Script" uid="uid://bi8j7om4juysb" path="res://src/Systems/Items/Item.gd" id="6_x1fy0"]
+[ext_resource type="Script" uid="uid://d8eh8t03p7l" path="res://src/Systems/Items/Item.gd" id="6_x1fy0"]
 [ext_resource type="Texture2D" uid="uid://bhxnf5pmjhat2" path="res://src/Assets/character/wildling/wildling_mouth.png" id="7_wildling"]
 
 [resource]

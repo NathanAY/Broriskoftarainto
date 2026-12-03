@@ -12,7 +12,7 @@ func get_tooltip_stats() -> String:
     return "Fires %d projectiles back at attackers (+1 per stack)" % volley_projectile_count
 
 func crit_section() -> String:
-    return "reflect_projectiles"
+    return "modifiers.reflect_projectiles"
 
 ## Share of `item_damage` each projectile deals (all of it); the tooltip turns it into a number.
 func tooltip_item_damage_fraction() -> float:
@@ -29,7 +29,7 @@ func attachEventManager(em: EventManager):
     event_manager.subscribe(trigger_event, Callable(self, "_on_trigger"), Damage.PHASE_OBSERVE)
     event_manager.subscribe("on_stat_changes", Callable(self, "_on_stat_changes"))
 
-func _on_trigger(_event: Dictionary) -> void:
+func _on_trigger(event: Dictionary) -> void:
     var active_stacks: int = _active_stacks()# +1 projectile per stack, bigger range
 
     var targets = target_selector.find_targets(holder, reflect_range * active_stacks, holder)
@@ -37,18 +37,20 @@ func _on_trigger(_event: Dictionary) -> void:
         return
     var damage: float = stats.get_stat("item_damage") * _current_damage_multiplier
     var speed: int = int(projectile_speed * _current_projectile_speed_multiplier)
+    var causes := Damage.causes_of(event["damage_context"])
     # spawn volley toward each target
     for i in range(min(volley_projectile_count + (active_stacks - 1), targets.size())):
         var target = targets.get(i)
-        call_deferred("_spawn_projectile", target, damage, speed)
+        call_deferred("_spawn_projectile", target, damage, speed, causes)
 
-func _spawn_projectile(target: Node2D, damage: float, speed: int):
+func _spawn_projectile(target: Node2D, damage: float, speed: int, causes: Array[BaseModifier]):
     var projectile: Projectile = projectile_scene.instantiate()
     projectile.damage = damage
     projectile.base_speed = speed
     projectile.ignore_groups = ignore_groups
     projectile.attachEventManager(event_manager)
     projectile.item_effect = self
+    projectile.causes = causes
     projectile.global_position = holder.global_position
     projectile.set_target(target)
     projectile.set_meta(modifier_meta, true)

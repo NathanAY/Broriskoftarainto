@@ -46,12 +46,12 @@ func _count_lines(item: Item, gains: bool) -> int:
 
 
 func test_config_block_has_one_value_per_rarity() -> void:
-	var block := GameConfig.section("item_rarity")
+	var block := GameConfig.section("items.rarity")
 	assert_bool(block.is_empty()).override_failure_message(
-		"game_config.json has no item_rarity block").is_false()
+		"game_config.json has no items.rarity block").is_false()
 	for key in Item.RARITY_DEFAULTS:
 		assert_int((block[key] as Array).size()).override_failure_message(
-			"item_rarity.%s needs one value per rarity" % key).is_equal(LEGENDARY + 1)
+			"items.rarity.%s needs one value per rarity" % key).is_equal(LEGENDARY + 1)
 
 
 func test_every_tier_can_roll_and_common_leads() -> void:
@@ -132,6 +132,32 @@ func test_price_scales_with_rarity() -> void:
 	assert_int(analyzer.get_price(legendary)).is_equal(
 		roundi(common_price * Item.rarity_value("positive_multipliers", LEGENDARY)))
 	assert_int(analyzer.get_price(legendary)).is_greater(common_price)
+	analyzer.free()
+
+
+func test_shop_weapons_roll_rarity_without_touching_the_shared_resource() -> void:
+	var factory := _factory()
+	var seen := {}
+	for i in range(300):
+		var weapon := factory.get_random_weapon()
+		seen[weapon.rarity] = true
+		# The rolled copy must not be the cached resource, or one roll would
+		# upgrade every later offer of that weapon.
+		assert_bool(factory.weapon_resources.has(weapon)).is_false()
+	assert_int(seen.size()).is_greater(1)
+	for cached: BaseWeapon in factory.weapon_resources:
+		assert_int(cached.rarity).is_equal(BaseWeapon.Rarity.COMMON)
+
+
+func test_weapon_price_scales_with_rarity() -> void:
+	var analyzer := ItemPriceAnalyzer.new()
+	var factory := _factory()
+	factory.get_random_weapon()
+	var weapon: BaseWeapon = factory.weapon_resources[0]
+	var epic := weapon.duplicate() as BaseWeapon
+	epic.rarity = BaseWeapon.Rarity.EPIC
+	assert_int(analyzer.get_price(epic)).is_equal(
+		roundi(analyzer.get_price(weapon) * BaseWeapon.RARITY_DAMAGE_MULTIPLIERS[BaseWeapon.Rarity.EPIC]))
 	analyzer.free()
 
 

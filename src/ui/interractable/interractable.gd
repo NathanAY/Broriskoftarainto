@@ -44,6 +44,13 @@ func _register_to_manager() -> void:
 func _on_timeout():
     queue_free()
 
+## "Destroy and heal" for any interactable: restores the character to full health.
+func _heal_character_to_full() -> void:
+    var character = get_tree().current_scene.get_node_or_null("Character")
+    var health: Health = character.get_node_or_null("Health") if character else null
+    if health:
+        health.heal(health.max_health)
+
 func _exit_tree():
     if _manager and is_instance_valid(_manager):
         _manager.unregister(self)

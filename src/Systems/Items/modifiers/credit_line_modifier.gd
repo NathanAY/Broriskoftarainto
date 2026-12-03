@@ -4,7 +4,7 @@ extends BaseModifier
 ## is negative the `in_debt` condition is on and damage is cut by
 ## `debt_damage_penalty`. Every time the shop opens, before payday, the debt
 ## grows by `debt_interest` of itself (rounded up). Numbers come from the
-## `economy_modifiers` config. Character-only: its generation weight is 0.
+## `modifiers.economy` config. Character-only: its generation weight is 0.
 
 @export var display_name: String = "Credit Line"
 @export var trigger_event: String = "on_shop_enter"

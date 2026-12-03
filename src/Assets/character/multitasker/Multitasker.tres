@@ -2,11 +2,11 @@
 
 [ext_resource type="Script" uid="uid://b174fx02jtd8q" path="res://src/Systems/characters/CharacterData.gd" id="1_p574n"]
 [ext_resource type="Texture2D" uid="uid://co8tav7tulvwb" path="res://src/Assets/character/potato.png" id="2_8ciq2"]
-[ext_resource type="Texture2D" uid="uid://b2lupjjff2cwj" path="res://src/Assets/character/multitasker/multitasker_eyes.png" id="6_8ciq2"]
-[ext_resource type="Texture2D" uid="uid://dp42e2ntmsk1t" path="res://src/Assets/character/multitasker/multitasker_mouth.png" id="7_8ciq2"]
-[ext_resource type="Script" uid="uid://bi8j7om4juysb" path="res://src/Systems/Items/Item.gd" id="3_k5k41"]
+[ext_resource type="Script" uid="uid://d8eh8t03p7l" path="res://src/Systems/Items/Item.gd" id="3_k5k41"]
 [ext_resource type="Script" uid="uid://2vl1rp4agc1u" path="res://src/Systems/weapon/BaseWeapon.gd" id="4_8b0i5"]
 [ext_resource type="Resource" uid="uid://dj8an5x7vxx4e" path="res://src/Resources/weapons/Fist.tres" id="5_cls4u"]
+[ext_resource type="Texture2D" uid="uid://b2lupjjff2cwj" path="res://src/Assets/character/multitasker/multitasker_eyes.png" id="6_8ciq2"]
+[ext_resource type="Texture2D" uid="uid://dp42e2ntmsk1t" path="res://src/Assets/character/multitasker/multitasker_mouth.png" id="7_8ciq2"]
 
 [resource]
 script = ExtResource("1_p574n")

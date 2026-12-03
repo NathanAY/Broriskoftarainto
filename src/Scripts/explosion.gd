@@ -20,6 +20,12 @@ class_name Explosion
 var time_passed: float = 0.0
 var damage_tags: Array[String] = []
 
+## Set when the blast is an item's own damage (Corpse Burst): the hit is credited to
+## that item, crits from its numbers, and the modifiers in `causes` ignore it
+## (see `DamageContext.item_effect` and `.causes`).
+var item_effect: BaseModifier = null
+var causes: Array[BaseModifier] = []
+
 ## The blast visual. Parented to the explosion rather than spawned beside it, so
 ## the node's own lifetime is what keeps it alive for as long as the particles
 ## need and not a frame longer.
@@ -36,10 +42,16 @@ var _shape: CollisionShape2D = null
 func get_radius_px() -> float:
     return Stats.meters_to_px(radius)
 
+## A blast radius in meters as `holder_stats` sees it: the authored radius times
+## `area_size_multiplier`. The one place that rule lives, so the blast itself and
+## every tooltip that prints its radius cannot disagree.
+static func radius_with(base_radius: float, holder_stats: Stats) -> float:
+    if not is_instance_valid(holder_stats):
+        return base_radius
+    return base_radius * holder_stats.get_stat("area_size_multiplier")
+
 func _ready():
-    if stats:
-        var area_multiplier: float = stats.get_stat("area_size_multiplier")
-        radius *= area_multiplier
+    radius = radius_with(radius, stats)
     _shape = get_node_or_null("CollisionShape2D")
     if _shape != null:
         _shape.shape.radius = get_radius_px()
@@ -97,4 +109,6 @@ func do_damage(body):
     ctx.final_amount = damage
     ctx.tags.append("explosion")
     ctx.tags.append_array(damage_tags)
+    ctx.item_effect = item_effect if is_instance_valid(item_effect) else null
+    ctx.causes = causes
     Damage.deal(ctx, event_manager)

@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://dt56dm783byul"
-path="res://.godot/imported/sword_track_06.wav-4d80f117c2186cb653a6209c1fd63c1c.sample"
+path="res://.godot/imported/sword_track_06.wav-9ceec60a5f1be1c9f4c890e18b03891c.sample"
 
 [deps]
 
-source_file="res://src/Assets/sounds/spinning_orbs/hit/sword_track_06.wav"
-dest_files=["res://.godot/imported/sword_track_06.wav-4d80f117c2186cb653a6209c1fd63c1c.sample"]
+source_file="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_06.wav"
+dest_files=["res://.godot/imported/sword_track_06.wav-9ceec60a5f1be1c9f4c890e18b03891c.sample"]
 
 [params]
 

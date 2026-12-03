@@ -22,8 +22,8 @@ const POINT_PERCENT_STATS: Array[String] = ["percent_regen_per_second"]
 
 ## Stats stored as a multiplier around 1.0 (1.15 = +15%). Shown as the bonus over 1.
 const MULTIPLIER_STATS: Array[String] = [
-    "damage", "attack_speed", "area_radius",
-    "area_size_multiplier", "projectile_speed_multiplier",
+    "damage", "attack_speed",
+    "area_size_multiplier", "projectile_speed_multiplier", "attack_range_multiplier",
 ]
 
 
@@ -61,8 +61,7 @@ const STAT_HINTS: Dictionary = {
     "item_damage": "Base damage that belongs to items rather than to a weapon.\nYour weapons ignore this - it only feeds item effects that deal their own damage.",
     "flat_weapon_damage": "Flat damage added to a weapon's own base damage before any multipliers.\nGreat for fast-attacking weapons with low base damage, since it scales with hits per second.",
     "attack_speed": "Attack speed multiplier. Higher = more attacks per second = more on-hit effects.",
-    "area_radius": "Radius of area attacks and melee swings.",
-    "attack_range": "Maximum distance at which your weapons can hit targets (in meters).",
+    "attack_range_multiplier": "Multiplier for how far every weapon you hold reaches: its range in meters times this.\nShown as a bonus, so 0% is no change. Each weapon card shows its range, then yours in brackets.",
     "movement_speed": "Movement speed in meters per second (m/s).",
     "armor": "Reduces incoming damage.\nFormula: final damage x (10 / (10 + armor)).\nExample: 1 armor blocks about 9% (multiplier 0.91).\nExample: 10 armor blocks 50% (multiplier 0.50).",
     "flat_regen_per_second": "Health recovered each second, before damage.\nA life drain item subtracts from this, so a negative number means you are losing health faster than you regain it.",
@@ -99,10 +98,10 @@ static func stat_hint(stat_name: String, stats: Stats = null) -> String:
         var growth := float(GameConfig.section("economy").get("stock_investment_growth", 0.0))
         hint = hint.replace("{stock_investment_growth}", _percent_text(growth * 100.0))
     if stat_name == "credit_limit":
-        var penalty := float(GameConfig.section("economy_modifiers").get("CreditLineModifier", {}).get("debt_damage_penalty", 0.0))
+        var penalty := float(GameConfig.section("modifiers.economy").get("CreditLineModifier", {}).get("debt_damage_penalty", 0.0))
         hint = hint.replace("{debt_damage_penalty}", _percent_text(penalty * 100.0))
     if stat_name == "enemy_spawn_rate":
-        var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.05))
+        var floor_factor := float(GameConfig.section("enemies.spawn_rate").get("min_multiplier", 0.05))
         hint = hint.replace("{enemy_spawn_rate_floor}", _percent_text(floor_factor * 100.0))
     return hint
 
@@ -196,7 +195,7 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
     # The number it really deals/fires at follows in parentheses: "Damage: 10 (16)".
     _append_weapon_row(rows, "Damage", _with_final(weapon.rarity_damage(), weapon.damage_with(holder_stats)))
     if weapon.has_tooltip_range():
-        _append_weapon_row(rows, "Range", format_value(weapon.weapon_range) + " m")
+        _append_weapon_row(rows, "Range", _with_final(weapon.weapon_range, weapon.range_with(holder_stats), " m"))
     _append_weapon_row(rows, "Attack Speed",
             _with_final(weapon.base_attack_speed, weapon.attack_speed_with(holder_stats)) + " attack/sec")
     # Crit shows as the weapon's own numbers with the holder's in brackets, so a
@@ -231,6 +230,12 @@ static func _append_name_row(rows: Array, display_name: String) -> void:
     row.kind = ItemCardRow.Kind.NAME
     row.label = humanize_effect_name(str(display_name))
     rows.append(row)
+
+
+## A blast radius as the card prints it: "0.21 (0.28) m radius", the authored meters first and
+## the holder's `area_size_multiplier`-scaled value in brackets when it differs.
+static func radius_text(base_radius: float, holder_stats: Stats) -> String:
+    return _with_final(base_radius, Explosion.radius_with(base_radius, holder_stats)) + " m radius"
 
 
 ## "10 (16)" when the holder's stats change the value, plain "10" otherwise.
@@ -372,6 +377,9 @@ static func effect_row(display: Dictionary, holder_stats: Stats = null) -> ItemC
     var stats := str(display.get("stats", ""))
     if not stats.is_empty():
         body_parts.append(stats)
+    var blast_radius := float(display.get("explosion_radius", 0.0))
+    if blast_radius > 0.0:
+        body_parts.append(radius_text(blast_radius, _holder_or_player(holder_stats)))
     var item_fraction := float(display.get("item_damage_fraction", 0.0))
     if item_fraction > 0.0:
         body_parts.append("Damage: " + _item_damage_text(item_fraction, float(display.get("item_armor_ratio", 0.0)), holder_stats))
@@ -668,6 +676,7 @@ static func _empty_effect_display() -> Dictionary:
         "stats": "",
         "trigger": "",
         "effect_kind": BaseModifier.EffectKind.BENEFIT,
+        "explosion_radius": 0.0,
         "item_damage_fraction": 0.0,
         "item_armor_ratio": 0.0,
         "item_crit_chance": 0.0,
@@ -701,6 +710,8 @@ static func display_from_node(instance: Node, fallback_name: String) -> Dictiona
     # live values, never stale static text.
     if instance.has_method("get_tooltip_stats"):
         display["stats"] = str(instance.call("get_tooltip_stats"))
+    if instance.has_method("tooltip_explosion_radius"):
+        display["explosion_radius"] = float(instance.call("tooltip_explosion_radius"))
     if instance.has_method("tooltip_item_damage_fraction"):
         display["item_damage_fraction"] = float(instance.call("tooltip_item_damage_fraction"))
     if instance.has_method("tooltip_item_armor_ratio"):

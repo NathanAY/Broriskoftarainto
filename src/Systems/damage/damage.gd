@@ -41,10 +41,11 @@ static func deal(ctx: DamageContext, bus: EventManager) -> bool:
 		ctx.item_effect.record_item_damage(ctx.final_amount)
 	if bus != null:
 		bus.emit_event("after_deal_damage", {"damage_context": ctx})
-		# A direct hit is one a weapon landed. Explosions, orbs, poison ticks and
-		# modifier-spawned projectiles carry no weapon, so they never proc
-		# on-hit effects and cannot chain into more of themselves.
-		if ctx.weapon != null:
+		# A direct hit is one a weapon or an item modifier landed. Plain secondary
+		# damage (explosions, poison ticks, chain shots) carries neither, so it never
+		# procs on-hit effects. An item's own hit does; the modifier itself is kept
+		# from reacting to it by its subscriptions (see BaseModifier._guard_event).
+		if ctx.weapon != null or ctx.item_effect != null:
 			bus.emit_event("on_hit", {"damage_context": ctx})
 			_apply_life_leach(ctx)
 		if health.is_dead:
@@ -66,6 +67,15 @@ static func apply_armor(ctx: DamageContext, stats: Stats) -> void:
 	if stats == null:
 		return
 	ctx.final_amount *= armor_multiplier(stats.get_stat("armor"))
+
+
+## The modifiers behind a hit a modifier is about to deal: the hit's own causes plus the
+## item that dealt it. A projectile or shuriken spawned from the hit carries this list.
+static func causes_of(ctx: DamageContext) -> Array[BaseModifier]:
+	var causes: Array[BaseModifier] = ctx.causes.duplicate()
+	if ctx.item_effect != null:
+		causes.append(ctx.item_effect)
+	return causes
 
 
 ## Life leach: every direct hit has a `life_leach` chance (a fraction, 0.05 = 5%)

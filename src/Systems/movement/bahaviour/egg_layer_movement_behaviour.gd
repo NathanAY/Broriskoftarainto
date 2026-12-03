@@ -92,4 +92,4 @@ func _lay_egg(creature_self: CharacterBody2D) -> void:
 
 
 func _config(key: String, fallback: float) -> float:
-    return float(GameConfig.section("egg_layer").get(key, fallback))
+    return float(GameConfig.section("enemies.egg_layer").get(key, fallback))

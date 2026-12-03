@@ -49,6 +49,11 @@ const BASE_RADIUS := 96.0
 ## `add_child`, because `_ready` is what applies it.
 @export var radius: float = BASE_RADIUS
 
+## The `GameConfig` section the blast sound's `sound_db` and `sound_pitch_rand`
+## are read from. `sounds.explosion` for an item's blast; an enemy's death burst names
+## its own, so it can be mixed louder without changing every other blast.
+@export var sound_section: String = "sounds.explosion"
+
 
 ## The cut explosion recordings (`test/tools/cut_wav_sounds.gd`). Played
 ## from the burst because every blast (`Explosion`, the Toadstinker's
@@ -64,7 +69,7 @@ const BLAST_SOUNDS: Array[AudioStream] = [
 
 
 func _ready() -> void:
-	var sound_cfg := GameConfig.section("explosion")
+	var sound_cfg := GameConfig.section(sound_section)
 	SoundManager.play_random(BLAST_SOUNDS, [], float(sound_cfg.get("sound_db", -10.0)), float(sound_cfg.get("sound_pitch_rand", 0.1)))
 	scale = Vector2.ONE * maxf(radius, 0.0) / BASE_RADIUS
 	for child in get_children():

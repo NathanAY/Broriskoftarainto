@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://dor8rcrxq8qjm"]
+
+[ext_resource type="Script" path="res://src/Systems/Items/modifiers/spinning_shurikens_modifier.gd" id="1_50fi5"]
+[ext_resource type="AudioStream" uid="uid://dcmujlq2y2154" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_01.wav" id="2_hit_01"]
+[ext_resource type="AudioStream" uid="uid://dujcetvrsur2w" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_02.wav" id="3_hit_02"]
+[ext_resource type="AudioStream" uid="uid://myfv77kj43e7" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_03.wav" id="4_hit_03"]
+[ext_resource type="AudioStream" uid="uid://dwhr4el14ygmw" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_04.wav" id="5_hit_04"]
+[ext_resource type="AudioStream" uid="uid://bb8ru74wqbuye" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_05.wav" id="6_hit_05"]
+[ext_resource type="AudioStream" uid="uid://dt56dm783byul" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_06.wav" id="7_hit_06"]
+[ext_resource type="AudioStream" uid="uid://bmo5scvy86fht" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_07.wav" id="8_hit_07"]
+[ext_resource type="AudioStream" uid="uid://dehhvhjkteavd" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_08.wav" id="9_hit_08"]
+[ext_resource type="AudioStream" uid="uid://b5g7dyp6gelqe" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_09.wav" id="10_hit_09"]
+[ext_resource type="AudioStream" uid="uid://bp7k5tb3w80wo" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_10.wav" id="11_hit_10"]
+[ext_resource type="AudioStream" uid="uid://byrlf1eubj32q" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_11.wav" id="12_hit_11"]
+[ext_resource type="AudioStream" uid="uid://dtcgfwo5ylqwk" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_12.wav" id="13_hit_12"]
+[ext_resource type="AudioStream" uid="uid://q817h05wbmod" path="res://src/Assets/sounds/spinning_shurikens/hit/sword_track_13.wav" id="14_hit_13"]
+
+[node name="SpinningShurikens" type="Node"]
+script = ExtResource("1_50fi5")
+hit_sounds = Array[AudioStream]([ExtResource("2_hit_01"), ExtResource("3_hit_02"), ExtResource("4_hit_03"), ExtResource("5_hit_04"), ExtResource("6_hit_05"), ExtResource("7_hit_06"), ExtResource("8_hit_07"), ExtResource("9_hit_08"), ExtResource("10_hit_09"), ExtResource("11_hit_10"), ExtResource("12_hit_11"), ExtResource("13_hit_12"), ExtResource("14_hit_13")])

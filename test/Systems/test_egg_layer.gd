@@ -1,6 +1,6 @@
 # The egg layer never chases: it keeps away from the player and drops eggs, and
 # an egg that is left alone hatches into a hatchling. The numbers come from the
-# `egg_layer` config block, so each test swaps in its own and restores the
+# `enemies.egg_layer` config block, so each test swaps in its own and restores the
 # original.
 class_name EggLayerTest
 extends GdUnitTestSuite
@@ -12,19 +12,19 @@ var _container: Node2D = null
 
 
 func before_test() -> void:
-	_saved = GameConfig.section("egg_layer").duplicate()
+	_saved = GameConfig.section("enemies.egg_layer").duplicate()
 	_container = auto_free(Node2D.new())
 	add_child(_container)
 
 
 func after_test() -> void:
-	var block := GameConfig.section("egg_layer")
+	var block := GameConfig.section("enemies.egg_layer")
 	block.clear()
 	block.merge(_saved)
 
 
 func _cfg(values: Dictionary) -> void:
-	GameConfig.section("egg_layer").merge(values, true)
+	GameConfig.section("enemies.egg_layer").merge(values, true)
 
 
 func _spawn(scene_name: String, pos: Vector2 = Vector2.ZERO) -> Enemy:

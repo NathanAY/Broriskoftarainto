@@ -129,4 +129,4 @@ func _update_ring_color() -> void:
 
 
 func _config(key: String, fallback: float) -> float:
-	return float(GameConfig.section("territorial_giant").get(key, fallback))
+	return float(GameConfig.section("enemies.territorial_giant").get(key, fallback))

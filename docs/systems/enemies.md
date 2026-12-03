@@ -153,9 +153,9 @@ Both are spawner rows rather than enemy scripts, so they apply to any scene:
 - **`elite_min_stage`** and the multipliers on `EnemySpawnEntry` — from that stage on, the row spawns the same scene with multiplied health and damage and a tint on its `Node2D` container. Every shipped row turns elite at stage 3. The tint lives on `Node2D` so the hit flash cannot reset it.
 
 ## Common vs special
-The arena is a horde (Grunt, Swarmer) plus specials. The `enemy_rarity` block of `game_config.json` is the single source of spawn weights: commons weigh a lot, specials (Bulwark, Lancer, Toadstinker, Blink, Gunner, Shieldbearer) weigh little and carry a `base_health` that overrides their scene health. Keys and meaning are in `docs/systems/game_config.md`.
+The arena is a horde (Grunt, Swarmer) plus specials. The `enemies.rarity` block of `game_config.json` is the single source of spawn weights: commons weigh a lot, specials (Bulwark, Lancer, Toadstinker, Blink, Gunner, Shieldbearer) weigh little and carry a `base_health` that overrides their scene health. Keys and meaning are in `docs/systems/game_config.md`.
 
-Each stage fields a few types per role: `enemy_roles` in `game_config.json` sets how many horde and special types, how often a draw is a special (`special_share`) and how many specials may be alive at once. Horde rows: Grunt, Swarmer. Everything else is a special and keeps `group_max` 1. The spawner rolls the roster in `start_wave()`.
+Each stage fields a few types per role: `enemies.roles` in `game_config.json` sets how many horde and special types, how often a draw is a special (`special_share`) and how many specials may be alive at once. Horde rows: Grunt, Swarmer. Everything else is a special and keeps `group_max` 1. The spawner rolls the roster in `start_wave()`.
 
 ## Dependencies
 - `Stats` (child), `Health`, `WeaponHolder`, `ItemHolder`, `EventManager`, MovementBehaviour.

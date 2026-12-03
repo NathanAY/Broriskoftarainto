@@ -85,7 +85,7 @@ func configure(sprite: Sprite2D, direction: Vector2, strength: float, speed_mult
     var half := frame_size * 0.5
     # Frame-space point (0..frame_size) -> where that pixel is drawn, relative to
     # the sprite's centre, in screen pixels. Flips mirror it like Sprite2D does.
-    var to_local := func(point: Vector2) -> Vector2:
+    var map_point := func(point: Vector2) -> Vector2:
         var d: Vector2 = point - half
         if flip_h:
             d.x = -d.x
@@ -93,7 +93,7 @@ func configure(sprite: Sprite2D, direction: Vector2, strength: float, speed_mult
             d.y = -d.y
         return (d + sprite_offset) * shard_scale
     for cell_polygon in crack_pieces(frame_size):
-        _add_shard(cell_polygon, root_atlas, frame_origin, to_local, tint, dir, power)
+        _add_shard(cell_polygon, root_atlas, frame_origin, map_point, tint, dir, power)
     _configured = true
     _age = 0.0
 
@@ -149,16 +149,16 @@ static func _polygon_area(polygon: PackedVector2Array) -> float:
 ## middle; vertices are relative to it and UVs are absolute pixels in the source
 ## texture, so no atlas slice is needed. Small splinters fly faster than slabs.
 func _add_shard(corners: PackedVector2Array, texture: Texture2D, frame_origin: Vector2,
-        to_local: Callable, tint: Color, dir: Vector2, power: float) -> void:
+        map_point: Callable, tint: Color, dir: Vector2, power: float) -> void:
     var centroid := Vector2.ZERO
     for corner in corners:
         centroid += corner
     centroid /= float(corners.size())
-    var centre_local: Vector2 = to_local.call(centroid)
+    var centre_local: Vector2 = map_point.call(centroid)
     var points := PackedVector2Array()
     var uvs := PackedVector2Array()
     for corner in corners:
-        points.append(to_local.call(corner) - centre_local)
+        points.append(map_point.call(corner) - centre_local)
         uvs.append(frame_origin + corner)
     var piece := Polygon2D.new()
     piece.texture = texture

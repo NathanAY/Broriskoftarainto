@@ -10,7 +10,7 @@ class_name Item
 ## Rolled by `ItemFactory.apply_rarity()`. Hand-made `.tres` items stay COMMON.
 @export var rarity: BaseWeapon.Rarity = BaseWeapon.Rarity.COMMON
 
-## Fallbacks for the `item_rarity` block of `res://game_config.json`. Each list
+## Fallbacks for the `items.rarity` block of `res://game_config.json`. Each list
 ## has one value per `BaseWeapon.Rarity`; what each means is in
 ## `docs/systems/game_config.md`.
 const RARITY_DEFAULTS: Dictionary = {
@@ -23,10 +23,10 @@ const RARITY_DEFAULTS: Dictionary = {
 
 ## The `key` list's entry for `item_rarity`, e.g. the legendary positive multiplier.
 static func rarity_value(key: String, item_rarity: int) -> float:
-    var values: Array = GameConfig.section("item_rarity").get(key, RARITY_DEFAULTS[key])
+    var values: Array = GameConfig.section("items.rarity").get(key, RARITY_DEFAULTS[key])
     return float(values[clampi(item_rarity, 0, values.size() - 1)])
 
-## Damage this item's own effect (an orb, a reflected shot) has dealt in the current
+## Damage this item's own effect (a shuriken, a reflected shot) has dealt in the current
 ## stage. Credited by `ItemHolder.credit_item_damage`, cleared by `reset_stage_damage`
 ## when the next stage starts, and kept through the shop like a weapon's.
 var damage_this_stage: float = 0.0

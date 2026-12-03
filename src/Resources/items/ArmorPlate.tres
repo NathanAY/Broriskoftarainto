@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="Item" format=3 uid="uid://o40qlgaf0bld"]
 
-[ext_resource type="Script" uid="uid://bi8j7om4juysb" path="res://src/Systems/Items/Item.gd" id="2_dtik4"]
+[ext_resource type="Script" uid="uid://d8eh8t03p7l" path="res://src/Systems/Items/Item.gd" id="2_dtik4"]
 
 [resource]
 script = ExtResource("2_dtik4")
@@ -11,4 +11,4 @@ modifiers = {
 "flat": 100
 }
 }
-metadata/_custom_type_script = "uid://bi8j7om4juysb"
+metadata/_custom_type_script = "uid://d8eh8t03p7l"

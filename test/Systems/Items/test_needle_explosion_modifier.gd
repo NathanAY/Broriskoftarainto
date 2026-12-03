@@ -10,7 +10,7 @@ const META := "spawned_by_NeedleExplosionModifier"
 
 
 func _config() -> Dictionary:
-	return GameConfig.section("needle_explosion")
+	return GameConfig.section("modifiers.needle_explosion")
 
 
 ## The holder layout a modifier attaches to: an EventManager and Stats as siblings.
@@ -69,6 +69,25 @@ func test_a_landed_hit_fires_one_needle_per_ring_slot_and_each_stack_adds_slots(
 	assert_int(_needles().size()).is_equal(_expected_needles(2))
 
 
+## Texture and shape are resources, so a burst (and every later burst) reuses one of each
+## instead of loading and allocating them per needle.
+func test_needles_share_one_texture_and_one_collision_shape() -> void:
+	var holder := _build_holder()
+	_attach(holder, 2)
+
+	await _landed_hit(holder)
+
+	var needles := _needles()
+	assert_int(needles.size()).is_greater(1)
+	var first_sprite := needles[0].find_children("*", "Sprite2D", false, false)[0] as Sprite2D
+	var first_shape := needles[0].find_children("*", "CollisionShape2D", false, false)[0] as CollisionShape2D
+	for needle in needles:
+		var sprite := needle.find_children("*", "Sprite2D", false, false)[0] as Sprite2D
+		var shape := needle.find_children("*", "CollisionShape2D", false, false)[0] as CollisionShape2D
+		assert_object(sprite.texture).is_same(first_sprite.texture)
+		assert_object(shape.shape).is_same(first_shape.shape)
+
+
 func test_needles_are_spread_evenly_around_the_ring() -> void:
 	var holder := _build_holder()
 	_attach(holder, 1)
@@ -80,6 +99,33 @@ func test_needles_are_spread_evenly_around_the_ring() -> void:
 	angles.sort()
 	for i in range(1, count):
 		assert_float(angles[i] - angles[i - 1]).is_equal_approx(TAU / count, 0.001)
+
+
+## Needles sit on the same orbit slots as weapons (`WeaponHolder.slot_angle`), so an odd
+## count puts one needle straight down and the rest 120 degrees either side of it.
+func test_needles_take_the_same_orbit_slots_as_weapons() -> void:
+	var holder := _build_holder()
+	_attach(holder, 1)
+
+	await _landed_hit(holder)
+
+	var count := _needles().size()
+	var expected: Array = []
+	for i in count:
+		var angle := WeaponHolder.slot_angle(i, count)
+		expected.append(Vector2(cos(angle), sin(angle)))
+	for needle in _needles():
+		var found := false
+		for slot in expected:
+			if needle.direction.is_equal_approx(slot):
+				found = true
+		assert_bool(found).is_true()
+	if count % 2 == 1:
+		var down := 0
+		for needle in _needles():
+			if needle.direction.is_equal_approx(Vector2.DOWN):
+				down += 1
+		assert_int(down).is_equal(1)
 
 
 ## Only a hit that landed is the trigger. A hit rejected before it lands emits no

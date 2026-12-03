@@ -6,7 +6,7 @@ class_name EconomyScalingModifier
 ## One script, two scenes:
 ## - `GildedEdgeModifier`: coins held (`money`) -> `damage`
 ## - `MarketRallyModifier`: `stock_investment` -> `attack_speed`
-## Numbers come from the scene's block in the `economy_modifiers` config.
+## Numbers come from the scene's block in the `modifiers.economy` config.
 
 @export var display_name: String = "Gilded Edge"
 @export var trigger_event: String = ""

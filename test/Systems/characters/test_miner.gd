@@ -1,6 +1,6 @@
 # The Miner and his MinerMineModifier: weapons hold fire, ranged only, and a mine
 # every `lay_interval` carrying the shots the weapons would have fired. Every
-# expectation is derived from the weapon under test and the `miner_mine` config
+# expectation is derived from the weapon under test and the `modifiers.miner_mine` config
 # block, never from a literal.
 class_name MinerTest
 extends GdUnitTestSuite
@@ -38,7 +38,7 @@ func _projectiles(test_scene: Node) -> Array:
 
 
 func _cfg(key: String) -> float:
-	return float(GameConfig.section("miner_mine").get(key, 0.0))
+	return float(GameConfig.section("modifiers.miner_mine").get(key, 0.0))
 
 
 func _attacks_per_mine(weapon: ProjectileWeapon, stats: Stats) -> float:

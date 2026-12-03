@@ -160,7 +160,7 @@ func stacked_items() -> Array[Item]:
 			load("%s/ChainModifier.tscn" % MODIFIERS_DIR),
 			{
 				"damage": {"percent": 0.2},
-				"area_radius": {"percent": 0.3},
+				"area_size_multiplier": {"percent": 0.3},
 				"attack_speed": {"percent": 0.1},
 			}
 		),
@@ -380,7 +380,7 @@ func _install_arena_preview() -> void:
 	button.text = "New arena"
 	button.pressed.connect(func() -> void:
 		var index := arena.randomize_theme()
-		var themes: Array = GameConfig.section("arena").get("themes", [])
+		var themes: Array = GameConfig.section("world.arena").get("themes", [])
 		if index >= 0:
 			button.text = "New arena (%s)" % themes[index].get("name", index))
 	(pause_menu.get_node("Control/VBoxContainer") as VBoxContainer).add_child(button)

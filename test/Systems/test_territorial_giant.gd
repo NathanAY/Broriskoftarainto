@@ -12,15 +12,15 @@ var _root: Node2D = null
 
 
 func before_test() -> void:
-	_saved = GameConfig.section("territorial_giant").duplicate()
-	GameConfig.section("territorial_giant").merge({
+	_saved = GameConfig.section("enemies.territorial_giant").duplicate()
+	GameConfig.section("enemies.territorial_giant").merge({
 		"aggro_radius": 300.0, "leash_radius": 500.0, "calm_down_time": 1.0, "burrow_time": 0.3}, true)
 	_root = auto_free(Node2D.new())
 	add_child(_root)
 
 
 func after_test() -> void:
-	var block := GameConfig.section("territorial_giant")
+	var block := GameConfig.section("enemies.territorial_giant")
 	block.clear()
 	block.merge(_saved)
 

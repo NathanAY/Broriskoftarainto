@@ -30,9 +30,9 @@ Entry points
 | Buff item (7.5%) | `_generate_buff_item` `:263` | 1 stat, injected into `buff.tscn` | ×1.0 |
 | Debuff item (7.5%) | `_generate_debuff_item` `:288` | 1 stat from `DEBUFF_STATS` (`damage`, `attack_speed`, `movement_speed` only), **negated**, into `DebuffSource.tscn` | ×2.0 |
 
-The shares come from `item_generation.type_weights` in `game_config.json` (picked by `_pick_item_type`), not from literals in the script.
+The shares come from `items.generation.type_weights` in `game_config.json` (picked by `_pick_item_type`), not from literals in the script.
 
-The candidate stat pool (`:104-115`) is every key in `Stats.DEFAULT_STATS` plus every `provided_stat` a modifier advertises (`credit_limit`). **Uniform pick, no weighting** — the factory has no idea that `attack_range` is worth 0% and `armor` is worth far more.
+The candidate stat pool (`:104-115`) is every key in `Stats.DEFAULT_STATS` plus every `provided_stat` a modifier advertises (`credit_limit`). **Uniform pick, no weighting** — the factory has no idea which stats are worth more than others.
 
 `flat_regen_per_second` and `percent_regen_per_second` are candidates but are never **rolled**: `LISTENER_ONLY_STATS` filters them out of `_gratable_stat_names()`, which is what the stat / buff / debuff generators and `_roll_negative_stat` pick from. The two regen rates only do something while their modifier scene listens, so a bare `{"flat_regen_per_second": 1}` would change nothing. They reach the player as the modifier item instead (`FlatRegenModifier`, ...), which publishes its value into the stat — see `docs/systems/stats.md`.
 
@@ -57,21 +57,20 @@ func _generate_stat_modifiers(_chosen_stat, base_value) -> Dictionary:
 |---|---|---|---|
 | `health` | 10.0 | 0.5 – 1.0 | +0.4% on a Soldier (120 HP) … +2.5% on a Multitasker (40 HP). Same item, 6× spread. |
 | `attack_speed` | 1.0 | 0.05 – 0.10 | +5-10% WB. Also multiplies every on-hit rider (`balance.md` §6.1). |
-| `critical_chance_increase` | 0.0 | **0.4 – 0.6** | Set by `item_generation.stat_overrides.critical_chance_increase` (`min_roll` / `max_roll`) in `game_config.json`: +40–60% of the weapon's own crit chance, rolled like damage. |
-| `critical_multiplier_increase` | 0.0 | **0.25 – 0.35** | Set by `item_generation.stat_overrides.critical_multiplier_increase` (`min_roll` / `max_roll`) in `game_config.json`: +25–35% of the weapon's own crit multiplier. |
+| `critical_chance_increase` | 0.0 | **0.4 – 0.6** | Set by `items.generation.stat_overrides.critical_chance_increase` (`min_roll` / `max_roll`) in `game_config.json`: +40–60% of the weapon's own crit chance, rolled like damage. |
+| `critical_multiplier_increase` | 0.0 | **0.25 – 0.35** | Set by `items.generation.stat_overrides.critical_multiplier_increase` (`min_roll` / `max_roll`) in `game_config.json`: +25–35% of the weapon's own crit multiplier. |
 | `armor` | 0.0 | **1.0 (constant)** | +1 armor ≈ +10% EHP at 0 armor (`Damage.armor_multiplier`), and always exactly the same number. |
 | `flat_regen_per_second` / `percent_regen_per_second` | not in `DEFAULT_STATS`, and never rolled | — | Filtered out of the rollable pool (see above). The regen items already exist as effect items, and each publishes its per-second rate into the stat. |
 | `life_leach` | 0.0 | **0.05 (`roll` override)** | A per-hit chance to heal a flat HP amount, so the roll is a 5% chance. |
 | `flat_weapon_damage` | 0.0 | **1.0 (constant)** | +10% WB on a Fist, +20% on a Shotgun. Unbounded vs weapon tier. |
 | `projectile_pierce` | 0.0 | **1.0 (constant)** | +1 target on a Pistol that already pierces 1 → **+100% WB**. |
-| `attack_range`, `area_radius` | 500.0 / 1.0 | 25-50 / 0.05-0.10 | **Nothing. No code reads either stat.** |
-| `item_damage` | 5.0 | 0.25 – 0.5 | Nothing, until you also hold Spinning Orbs or Reflect, then +5-10% (`balance.md` §6.3). |
+| `item_damage` | 5.0 | 0.25 – 0.5 | Nothing, until you also hold Spinning Shurikens or Reflect, then +5-10% (`balance.md` §6.3). |
 
 Three structural problems, all fixable without new systems:
 
 1. **`base_value` is read from the wrong character.** `:192` reads `stats.stats` off the factory's own `$Stats` child (`ItemFactory.tscn` → `Stats.tscn` → `DEFAULT_STATS`), not from `GlobalGameState.current_character`. Generation is blind to the character that will wear the item, so a flat roll cannot be a fair percentage. **Fix**: pass the holder's `Stats` into the generator and roll a **percentage of the holder's current value**, so `+3% max_health` means the same thing on every character. The target table for that percentage is `balance.md` §3.1.
 2. **The `base_value == 1` branch (`:460`) is dead code** — identical body to the `else`.
-3. **Dead stats are in the pool.** `attack_range` and `area_radius` appear in `DEFAULT_STATS` (`stats.gd:36-37`) and have tooltip text (`item_tooltip.gd:24-25`) but nothing reads them. A generated "Attack Range Plus" costs a full price-1 slot and does literally nothing. Remove them from `_candidate_stat_names()`.
+3. **Dead stats were in the pool.** The old `attack_range` (meters, `1.67`) sat in `DEFAULT_STATS` with nothing reading it. It is now `attack_range_multiplier`, which `BaseWeapon.range_with` reads, so it is no longer dead. Its roll range is not tuned yet.
 
 ## `drop_pool` and repeat offers
 
@@ -105,12 +104,13 @@ Every generated item is a positive half plus a curse, and the curse is one of tw
 
 ## Rarity
 
-Every item from `generate_random_item()` gets a rarity (`Item.rarity`, the same `BaseWeapon.Rarity` enum and border colours weapons use). Items from `get_item_by_type()` and hand-made `.tres` items stay COMMON. All numbers are in the `item_rarity` block of `game_config.json` (see `docs/systems/game_config.md`); `Item.rarity_value(key, rarity)` reads them.
+Every item from `generate_random_item()` gets a rarity (`Item.rarity`, the same `BaseWeapon.Rarity` enum and border colours weapons use). Items from `get_item_by_type()` and hand-made `.tres` items stay COMMON. All numbers are in the `items.rarity` block of `game_config.json` (see `docs/systems/game_config.md`); `Item.rarity_value(key, rarity)` reads them.
 
 - **Roll** — `roll_rarity(stage)`: weighted by `weights`, and tier `i`'s weight grows by `stage_weight_growth * (stage - 1) * i`, so later stages roll rarer items. The stage is read from the current scene's `StageManager` like the shop's reroll price, 1 outside a game.
 - **Scale** — `apply_rarity(item, rarity)` multiplies each positive `flat` in `Item.modifiers` by `positive_multipliers` and each negative one by the smaller `negative_multipliers`. A buff/debuff payload (scene 0) is the item's gain even when negative, so it scales by the positive multiplier and is re-packed. Effect scenes' own numbers (poison, homing, ...) and harmful COST scenes are **not** scaled.
 - **Extra lines** — up to `rarity` attempts (common 0, legendary 4) at `extra_positive_chance` each add a gain stat line, and one attempt at `extra_negative_chance` adds a loss line. Both pick a stat the item does not modify yet and roll it with `_generate_stat_modifiers`, times the rarity's multiplier.
-- **Price** — `ItemPriceAnalyzer` multiplies the type price by the positive multiplier.
+- **Shop weapons** — `get_random_weapon()` returns a **duplicate** of the cached weapon with `roll_rarity(stage)` stamped on it (same weights as items), so the cache stays common. Its damage multiplier is `BaseWeapon.RARITY_DAMAGE_MULTIPLIERS`, see `docs/systems/weapons.md`.
+- **Price** — `ItemPriceAnalyzer` multiplies the type price by the positive multiplier; a weapon by `RARITY_DAMAGE_MULTIPLIERS[rarity]`.
 - **Look** — above common, the icon tile (`IconCard`) and the shop card (`ShopItemCard`) take `BaseWeapon.RARITY_COLORS` as their border, and the shop card also colours the name. Hover and lock still win the shop card's border, so the name keeps showing the rarity.
 - **Balance** — a rare item breaks `balance.md`'s +15%-per-item rule by design; the rule predates rarity.
 - Covered by `test/Systems/Items/test_item_rarity.gd`.

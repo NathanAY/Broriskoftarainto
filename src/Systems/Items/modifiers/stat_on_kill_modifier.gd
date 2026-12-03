@@ -8,7 +8,11 @@ class_name StatOnKillModifier
 
 func get_tooltip_stats() -> String:
     var amount_text := str(int(round(add_amount))) if is_equal_approx(add_amount, round(add_amount)) else str(add_amount)
-    return "Gain %s %s per stack" % [amount_text, target_stat]
+    return "%s%% chance per kill to gain %s %s per stack" % [str(snappedf(proc_chance() * 100.0, 0.1)), amount_text, target_stat]
+
+## Chance per kill that the gain pays out (`stat_on_kill.proc_chance`). Stacks scale the gain, not the chance.
+func proc_chance() -> float:
+    return float(GameConfig.section("modifiers.stat_on_kill").get("proc_chance", 0.05))
 
 ## Generation-time hook (called by ItemFactory): roll a random stat from the
 ## Stats table so generated items cover different options (health on kill,
@@ -50,6 +54,8 @@ func _on_event(_event: Dictionary):
     if not stats:
         return
     if not stats.stats.has(target_stat):
+        return
+    if randf() >= proc_chance():
         return
     var total = add_amount * _active_stacks()
     stats.set_base_stat(target_stat, float(stats.stats.get(target_stat)) + total)

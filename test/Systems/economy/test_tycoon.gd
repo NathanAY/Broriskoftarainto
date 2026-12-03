@@ -1,6 +1,6 @@
 # Phase 3 of the economy build plan (docs/plans/economy-build-direction.md):
 # the Tycoon and his Credit Line. Expectations come from the
-# `economy_modifiers.CreditLineModifier` config block, never from literals.
+# `modifiers.economy.CreditLineModifier` config block, never from literals.
 class_name TycoonTest
 extends GdUnitTestSuite
 
@@ -28,7 +28,7 @@ func _with_credit() -> Character:
 
 
 func _cfg(key: String) -> float:
-	return float(GameConfig.section("economy_modifiers").get("CreditLineModifier", {}).get(key, 0.0))
+	return float(GameConfig.section("modifiers.economy").get("CreditLineModifier", {}).get(key, 0.0))
 
 
 # --- Spending into debt ---------------------------------------------------------

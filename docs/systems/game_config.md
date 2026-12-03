@@ -1,10 +1,24 @@
 # Game config (`game_config.json`)
 
-One file at the repo root for numbers you want to tune by hand without opening a script. Edit it, restart the game, done — it is parsed once per run by `src/Scripts/game_config.gd` (`GameConfig.section("item_generation")`).
+One file at the repo root for numbers you want to tune by hand without opening a script. Edit it, restart the game, done. It is parsed once per run by `src/Scripts/game_config.gd`; `GameConfig.section("items.generation")` takes a dotted path to a block.
 
 JSON has no comments, so the meaning of each key lives here.
 
-## `item_generation`
+## Layout
+
+| Group | Blocks inside |
+|---|---|
+| `items` | `generation`, `rarity` |
+| `economy` | the wallet and shop numbers (one flat block) |
+| `enemies` | `scaling`, `spawn_rate`, `groups`, `roles`, `rarity`, `split_on_death`, `egg_layer`, `territorial_giant` |
+| `modifiers` | one block per tuned modifier: `economy` (keyed by scene name), `spinning_shurikens`, `reflect_projectiles`, `stat_on_kill`, `needle_explosion`, `corpse_burst`, `miner_mine` |
+| `sounds` | `explosion`, `toadstinker_burst`, `run_event` |
+| `world` | `arena`, `trees` |
+| `stage_choice`, `final_boss` | stage flow and the final boss, kept top level |
+
+A new modifier's numbers go under `modifiers.<snake_name>`; its drop weight stays in `items.generation.modifier_weights`. The headings below use the full dotted path.
+
+## `items.generation`
 
 Read by `src/Systems/Items/item_factory.gd` when a factory is created.
 
@@ -38,7 +52,7 @@ Read by `src/Systems/Items/Buffs/buff.gd` as the default for `max_stacks`.
 |---|---|
 | `max_stacks` | Most stacks a buff holds at once. At the cap the oldest stack expires to make room for a new one. A buff `.tres` that sets its own `max_stacks` overrides this. |
 
-## `item_rarity`
+## `items.rarity`
 
 Read through `Item.rarity_value()` by `ItemFactory` (rolling and applying rarity) and `ItemPriceAnalyzer` (price). Every list has 5 entries: common, uncommon, rare, epic, legendary. `docs/systems/item_factory.md` ("Rarity") has the mechanics.
 
@@ -73,9 +87,9 @@ Read through `Wallet.config()` by `src/Systems/Items/wallet.gd`, `src/Systems/It
 | `interest_cap` | Most coins interest can pay in one payday. |
 | `resale_value_cap` | Highest `resale_value` that counts; added to `sell_ratio`. |
 
-The per-item amount of each economy stat is its `roll` in `item_generation.stat_overrides`.
+The per-item amount of each economy stat is its `roll` in `items.generation.stat_overrides`.
 
-## `enemy_scaling`
+## `enemies.scaling`
 
 Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `1 + bonus` after rarity and elite scaling, so the bonus is a percentage of its own health. The pattern repeats every `pattern.size()` stages (hard and easy stages alternate, a sawtooth), and the step is added once per finished cycle so each cycle's peak is higher.
 
@@ -89,7 +103,7 @@ Damage is read by `EnemySpawner.damage_multiplier(stage)`, which enemies and bos
 
 With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
 
-## `enemy_spawn_rate`
+## `enemies.spawn_rate`
 
 Read by `EnemySpawner.effective_spawn_multiplier()` and the stat's tooltip. The player's `enemy_spawn_rate` stat (+0.1 = 10% more enemies) scales wave size, group size and cadence like the debug `spawn_multiplier`: a positive rate adds linearly (`1 + rate`), a negative one divides hyperbolically (`1 / (1 + |rate|)`: -50% = 66.7%, -100% = 50%, -300% = 25%), so reductions have diminishing returns. `EnemySpawner.spawn_rate_factor()` holds the curve.
 
@@ -97,7 +111,7 @@ Read by `EnemySpawner.effective_spawn_multiplier()` and the stat's tooltip. The 
 |---|---|
 | `min_multiplier` | Lowest share of a normal wave the stat can bring the spawns down to (`0.05` = 5%), however negative it gets. |
 
-## `enemy_groups`
+## `enemies.groups`
 
 Read by `EnemySpawner.group_stage_factor()` and `stage_speedup()`. Makes later stages spawn bigger groups, more often.
 
@@ -107,7 +121,7 @@ Read by `EnemySpawner.group_stage_factor()` and `stage_speedup()`. Makes later s
 | `group_growth_per_step` | Share of its own size each type's `group_max` (and the default `group_size`) gains per step, so growth is proportional: with `1.0` a Bulwark goes 1 → 2 and a Grunt 3 → 6 at stage 6, then 3 and 9 at stage 11. Results are rounded. |
 | `interval_speedup_per_stage` | Spawn ticks (base interval and fastest tick) run `1 + this * (stage - 1)` times faster. 0.05 is about 1.95x at stage 20. The slowest tick is untouched, so a crowded arena still backs off. |
 
-## `split_on_death`
+## `enemies.split_on_death`
 
 Read by `src/Systems/enemies/split_on_death.gd`.
 
@@ -116,9 +130,9 @@ Read by `src/Systems/enemies/split_on_death.gd`.
 | `child_health_fraction` | Share of the parent's current (stage- and elite-scaled) health each child gets. |
 | `spread_radius` | Pixels from the corpse at which children land, clamped to the arena. |
 
-## `enemy_roles`
+## `enemies.roles`
 
-Read by `EnemySpawner`. Every `enemy_rarity` row has a `role` (`horde` or `special`). The spawner rolls a roster per stage with separate slots for each role, so every stage fields at least one horde type and one special type.
+Read by `EnemySpawner`. Every `enemies.rarity` row has a `role` (`horde` or `special`). The spawner rolls a roster per stage with separate slots for each role, so every stage fields at least one horde type and one special type.
 
 | Key | Meaning |
 |---|---|
@@ -127,18 +141,18 @@ Read by `EnemySpawner`. Every `enemy_rarity` row has a `role` (`horde` or `speci
 | `special_share` | Chance a draw picks a special, while the alive cap allows it. |
 | `special_alive_base`, `special_alive_per_stage` | Specials alive at once: `base + per_stage * (stage - 1)`. Counted through the `special_enemies` group. |
 
-## `enemy_rarity`
+## `enemies.rarity`
 
 Read by `src/Systems/enemy_spawner.gd`. One block per enemy type, keyed by its scene file name in `src/Systems/enemies/` without `.tscn`. Give every enemy in the spawn table a `weight`: common ones high, specials low, so the arena stays mostly grunts with the odd tough specialist. `base_health` is optional and only set for specials.
 
 | Key | Meaning |
 |---|---|
-| `role` | `horde` or `special` (default `horde`). See `enemy_roles`. |
+| `role` | `horde` or `special` (default `horde`). See `enemies.roles`. |
 | `weight` | Spawn weight of that enemy's row in `src/Scenes/Game.tscn`, relative to the other open rows. The only place weights live: a scene not listed weighs `1`, and `0` never spawns it. |
 | `group_max` | Most enemies of this type one spawned group may hold (`EnemySpawner.group_size_for()`). Commons use 3, specials 1 so they arrive alone. A scene not listed uses the spawner's `group_size`. Ignored for a row with `pack_size` above 1. |
 | `base_health` | Replaces the `health` stat in the enemy's `Stats` node at spawn, before elite and stage scaling. Omit it to keep the scene's own health. |
 
-## `economy_modifiers`
+## `modifiers.economy`
 
 One block per economy modifier, keyed by its scene name in `src/Systems/Items/modifiers/`, read by `BaseModifier._economy_config()`. `docs/systems/economy.md` describes each modifier. "Extra stack" means every copy after the first.
 
@@ -152,7 +166,7 @@ One block per economy modifier, keyed by its scene name in `src/Systems/Items/mo
 | `TaxCollectorModifier` | `tax_rate` (share of money taken), `tax_rate_per_extra_stack` |
 | `CreditLineModifier` | `credit_limit` (coins of debt allowed), `debt_interest` (share a debt grows by each shop), `debt_damage_penalty` (damage lost while in debt; the `credit_limit` stat tooltip reads this value) |
 
-## `miner_mine`
+## `modifiers.miner_mine`
 
 Read by `src/Systems/Items/modifiers/miner_mine_modifier.gd`, the Miner's mines (see `docs/systems/characters.md`).
 
@@ -164,7 +178,19 @@ Read by `src/Systems/Items/modifiers/miner_mine_modifier.gd`, the Miner's mines 
 | `max_mines` | Mines left on the ground at once; laying past it removes the oldest. |
 | `lay_sound_db` | Volume offset (dB) of the mine-laying click. |
 
-## `explosion`
+## `modifiers.corpse_burst`
+
+Read by `src/Systems/Items/modifiers/corpse_burst_modifier.gd`. Catalog row in `docs/systems/modifiers.md`.
+
+| Key | Meaning |
+|---|---|
+| `radius` | Blast radius in meters at `area_size_multiplier` 1. |
+| `damage_fraction` | The burst deals `item_damage × damage_fraction × damage`. |
+| `bonus_per_stack` | Extra share of that damage per stack beyond the first (0.5 = +50%). |
+| `crit_chance` | Base chance the burst crits. The holder's `critical_chance_increase` raises it. |
+| `crit_multiplier` | Damage multiplier of a burst crit. The holder's `critical_multiplier_increase` raises it. |
+
+## `sounds.explosion`
 
 Read by `src/Scenes/particles/explosion_burst.gd`: every blast (`Explosion`, the Toadstinker's `AreaBurstOnEnter`) plays its sound there. The clips are in `src/Assets/sounds/explosion/`.
 
@@ -173,22 +199,31 @@ Read by `src/Scenes/particles/explosion_burst.gd`: every blast (`Explosion`, the
 | `sound_db` | Volume offset (dB) of the blast sound. |
 | `sound_pitch_rand` | Random pitch offset (±) so repeated blasts do not sound identical. |
 
-## `spinning_orbs`
+## `sounds.toadstinker_burst`
 
-Read by `src/Systems/Items/modifiers/spinning_orbs_modifier.gd` and `src/Scenes/orbiting_orb.gd`. See `docs/systems/modifiers.md` (catalog row).
+The blast sound of the Toadstinker's death burst. `EnemyToadstinker.tscn` names this section through `AreaBurstOnEnter.burst_sound_section`, so it is mixed on its own; item blasts keep `explosion`.
 
 | Key | Meaning |
 |---|---|
-| `orbs_per_stack` | Most orbs alive per stack of the modifier. Two stacks cap at twice this. Each direct hit adds one orb until the cap. |
-| `duration` | Seconds an orb lives. A hit at the cap resets the oldest orb's time to this. |
-| `damage_fraction` | Share of `item_damage` each orb deals per hit (0.5 = 50%). |
+| `sound_db` | Volume offset (dB) of the Toadstinker's blast sound. |
+| `sound_pitch_rand` | Random pitch offset (±) so repeated blasts do not sound identical. |
+
+## `modifiers.spinning_shurikens`
+
+Read by `src/Systems/Items/modifiers/spinning_shurikens_modifier.gd` and `src/Scenes/spinning_shuriken.gd`. See `docs/systems/modifiers.md` (catalog row).
+
+| Key | Meaning |
+|---|---|
+| `shurikens_per_stack` | Most shurikens alive per stack of the modifier. Two stacks cap at twice this. Each direct hit adds one shuriken until the cap. |
+| `duration` | Seconds a shuriken lives. A hit at the cap resets the oldest shuriken's time to this. |
+| `damage_fraction` | Share of `item_damage` each shuriken deals per hit (0.5 = 50%). |
 | `orbit_radius` | Orbit distance from the holder, in meters. |
 | `orbit_speed` | Orbit speed, in degrees per second. |
-| `hit_sound_db` | Volume offset (dB) of the swipe clip an orb plays when it hits an enemy. |
-| `crit_chance` | Base chance an orb hit crits (0.1 = 10%). The holder's `critical_chance_increase` raises it. 0 = never crits. |
-| `crit_multiplier` | Damage multiplier of an orb crit (2.0 = double). The holder's `critical_multiplier_increase` raises it. |
+| `hit_sound_db` | Volume offset (dB) of the swipe clip a shuriken plays when it hits an enemy. |
+| `crit_chance` | Base chance a shuriken hit crits (0.1 = 10%). The holder's `critical_chance_increase` raises it. 0 = never crits. |
+| `crit_multiplier` | Damage multiplier of a shuriken crit (2.0 = double). The holder's `critical_multiplier_increase` raises it. |
 
-## `reflect_projectiles`
+## `modifiers.reflect_projectiles`
 
 Read by `src/Systems/Items/modifiers/reflect_projectiles_modifier.gd` (through `BaseModifier.item_crit_chance_with`). See `docs/systems/modifiers.md` (catalog row).
 
@@ -197,7 +232,15 @@ Read by `src/Systems/Items/modifiers/reflect_projectiles_modifier.gd` (through `
 | `crit_chance` | Base chance a reflected shot crits (0.1 = 10%). The holder's `critical_chance_increase` raises it. 0 = never crits. |
 | `crit_multiplier` | Damage multiplier of a reflected crit (2.0 = double). The holder's `critical_multiplier_increase` raises it. |
 
-## `needle_explosion`
+## `modifiers.stat_on_kill`
+
+Read by `src/Systems/Items/modifiers/stat_on_kill_modifier.gd`. Catalog row in `docs/systems/modifiers.md`.
+
+| Key | Meaning |
+|---|---|
+| `proc_chance` | Chance a kill pays out the stat gain (0.05 = 5%). Rolled once per kill; stacks scale the gain, not the chance. |
+
+## `modifiers.needle_explosion`
 
 Read by `src/Systems/Items/modifiers/needle_explosion_modifier.gd`. Design in `docs/plans/modifier-ideas.md` §19; catalog row in `docs/systems/modifiers.md`.
 
@@ -216,7 +259,7 @@ Read by `src/Systems/Items/modifiers/needle_explosion_modifier.gd`. Design in `d
 | `crit_chance` | Base chance a needle crits (0.15 = 15%). The holder's `critical_chance_increase` raises it. |
 | `crit_multiplier` | Damage multiplier of a needle crit. The holder's `critical_multiplier_increase` raises it. |
 
-## `run_event`
+## `sounds.run_event`
 
 Read by `src/ui/numberspawn/run_event_spawner.gd`, the floating text of the Run history.
 
@@ -225,7 +268,7 @@ Read by `src/ui/numberspawn/run_event_spawner.gd`, the floating text of the Run 
 | `sound_db` | Volume offset (dB) of the pop that plays with each message. |
 | `sound_pitch_rand` | Random pitch spread, so a payday's stacked messages do not sound identical. |
 
-## `arena`
+## `world.arena`
 
 Read by `src/Systems/arena.gd`. The ground art is brown; each theme recolours it (and the wall outline) with a hue-rotate shader. A random theme is picked when the arena loads and a different one at every `StageManager.start_new_stage()`.
 
@@ -235,7 +278,7 @@ Read by `src/Systems/arena.gd`. The ground art is brown; each theme recolours it
 | `decor_scale` | Scale of a decor sprite (the sheet cells are 128x128 px, so 0.5 is 64x64, one ground cell). |
 | `themes` | List of themes, one picked per stage: `{name, hue_shift, saturation, brightness}` recolours the flat ground and the border (`hue_shift` is degrees, the art starts brown so ~75-100 is green; the others are multipliers). An optional `decor` is the path of an 8x8 sheet of transparent-background sprites, or a list of such paths (each sprite picks a sheet at random), scattered over the ground instead of the default sheet; unlike the default it is not recoloured, so pair it with a ground colour that suits it. Sheets are `src/Assets/tiles/tiles_<biome>_<n>.png` (pandora, moon, jungle, desert, lakebed, tundra); none is global, each is listed only on the ground colours that suit it (e.g. moon on `ash`/`night`/`moon`, tundra on `ice`/`snow`). Add a row for a new look; an empty list leaves the art brown. |
 
-## `final_boss_stage_choise`
+## `stage_choice`
 
 Read by `StageManager.choice_every_stages()` in `src/Scripts/stage_manager.gd`. See `docs/systems/stage_manager.md`.
 
@@ -286,7 +329,7 @@ Add the key to the JSON, read it where it is used with `GameConfig.section("..."
 
 `test/Systems/Items/test_item_generation_config.gd` checks that the file parses and that every key under `modifier_weights` names a real modifier scene, so a typo there fails a test instead of silently doing nothing.
 
-## `egg_layer`
+## `enemies.egg_layer`
 
 Read by `src/Systems/movement/bahaviour/egg_layer_movement_behaviour.gd` and `src/Systems/enemies/hatch_after.gd`.
 
@@ -301,7 +344,7 @@ Read by `src/Systems/movement/bahaviour/egg_layer_movement_behaviour.gd` and `sr
 | `hatch_telegraph` | Last seconds of `hatch_time` the egg swells and shakes. |
 | `hatch_swell` | Extra scale share the egg reaches by the hatch. |
 
-## `territorial_giant`
+## `enemies.territorial_giant`
 
 Read by `src/Systems/movement/bahaviour/territorial_movement_behaviour.gd`.
 
@@ -314,7 +357,7 @@ Read by `src/Systems/movement/bahaviour/territorial_movement_behaviour.gd`.
 | `wander_radius` | How far a calm wander point is picked from the giant. |
 | `burrow_time` | Seconds of the sink-away at wave end, before it frees itself without a reward. |
 
-## `trees`
+## `world.trees`
 
 Read by `src/Systems/tree_spawner.gd`. `docs/systems/trees.md` has the mechanics.
 
@@ -322,7 +365,7 @@ Read by `src/Systems/tree_spawner.gd`. `docs/systems/trees.md` has the mechanics
 |---|---|
 | `roll_interval` | Seconds between spawn rolls during a wave. |
 | `spawn_chance` | 0-1. Chance one roll adds a tree. Expected trees per wave = `phase_duration / roll_interval * spawn_chance`. Never scales with the stage. |
-| `health` | A tree's health on stage 1, multiplied by the enemy stage curve (`enemy_scaling`). |
+| `health` | A tree's health on stage 1, multiplied by the enemy stage curve (`enemies.scaling`). |
 | `coins_min`, `coins_max` | Coins paid for a felled tree, rolled inclusive, then scaled by `coin_gain`. |
 | `item_drop_chance` | 0-1. Chance a felled tree also drops an item pickup. The fruit (heal pickup) always drops. |
 | `min_player_distance` | Pixels from the player a tree must spawn at least. |

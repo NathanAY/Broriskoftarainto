@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dysiyj8oq42tg"]
+
+[ext_resource type="Script" uid="uid://beh2c02nqcujt" path="res://src/Systems/Items/modifiers/corpse_burst_modifier.gd" id="1_corpse"]
+
+[node name="CorpseBurst" type="Node"]
+script = ExtResource("1_corpse")

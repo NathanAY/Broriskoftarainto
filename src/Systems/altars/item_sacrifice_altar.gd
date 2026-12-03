@@ -9,19 +9,19 @@ func add_item(item: Item):
     altar_item = item
     _update_menu_text()
 
+func _ready():
+    super._ready()
+    interaction_menu.get_node("Button2").pressed.connect(_on_destroy_and_heal)
+
 func _populate_menu(menu: Control):
-    var label: Label = menu.get_node("Description/Label")
-    label.text = "🪔 Sacrifice Altar\nOffering required: %d item(s)\n\nReward:\n%s\n%s" % [
-            sacrifice_cost,
-            altar_item.name,
-            altar_item.description
-        ]
+    # The altar offers only its two buttons; the offering, cost and reward stay hidden.
+    menu.get_node("Description").visible = false
 
     var sacrifice_button: Button = menu.get_node("Button")
     sacrifice_button.text = "'Enter' Sacrifice"
 
-    var cancel_button: Button = menu.get_node("Button2")
-    cancel_button.text = "'Tab' Leave"
+    var destroy_button: Button = menu.get_node("Button2")
+    destroy_button.text = "'Tab' Destroy and heal"
 
 func _update_menu_text():
     if interaction_menu:
@@ -45,4 +45,8 @@ func default_action():
     sacrifice_cost = sacrifice_count + 1
 
 func cancel_action():
+    _on_destroy_and_heal()
+
+func _on_destroy_and_heal():
+    _heal_character_to_full()
     queue_free()

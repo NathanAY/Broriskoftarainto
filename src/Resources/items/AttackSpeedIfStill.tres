@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Item" format=3 uid="uid://dtuwgvfelhnx4"]
 
 [ext_resource type="PackedScene" uid="uid://3g46r8pwf6mq" path="res://src/Systems/stats/conditions/StandingStillManager.tscn" id="1_so34u"]
-[ext_resource type="Script" uid="uid://bi8j7om4juysb" path="res://src/Systems/Items/Item.gd" id="2_d61em"]
+[ext_resource type="Script" uid="uid://d8eh8t03p7l" path="res://src/Systems/Items/Item.gd" id="2_d61em"]
 
 [resource]
 script = ExtResource("2_d61em")
@@ -15,6 +15,5 @@ modifiers = {
 "standing_still": 1.0
 }
 }
-effect_scene = Array[PackedScene]([])
 condition_managers = Array[PackedScene]([ExtResource("1_so34u")])
-metadata/_custom_type_script = "uid://bi8j7om4juysb"
+metadata/_custom_type_script = "uid://d8eh8t03p7l"

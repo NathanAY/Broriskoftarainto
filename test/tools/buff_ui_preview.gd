@@ -37,7 +37,7 @@ const STACKED_BUFF_TRIGGERS := 3
 
 ## A second stat for `MULTI_STAT_BUFF`: the tile has to composite both icons, and
 ## this is the only buff in the fixture that touches two.
-const MULTI_STAT_EXTRA := {"area_radius": {"percent": 0.3}}
+const MULTI_STAT_EXTRA := {"area_size_multiplier": {"percent": 0.3}}
 
 ## Long enough that the arcs are still legible in the shot: the scene settles for
 ## three frames, and a 3s buff drains a visible wedge of its arc while it does.

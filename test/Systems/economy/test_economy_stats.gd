@@ -105,7 +105,7 @@ func test_stock_hint_states_the_configured_growth() -> void:
 ## judge the item before buying. The penalty is read from the CreditLineModifier
 ## block of the config, the same place the modifier reads it.
 func test_credit_limit_hint_states_the_debt_damage_penalty() -> void:
-	var penalty := float(GameConfig.section("economy_modifiers").get("CreditLineModifier", {}).get("debt_damage_penalty", 0.0))
+	var penalty := float(GameConfig.section("modifiers.economy").get("CreditLineModifier", {}).get("debt_damage_penalty", 0.0))
 	var hint := ItemTooltip.stat_hint("credit_limit")
 	assert_str(hint).contains(ItemTooltip._percent_text(penalty * 100.0))
 	assert_str(hint).not_contains("{")
@@ -290,7 +290,7 @@ func test_zero_base_economy_stat_rolls_its_configured_amount() -> void:
 	var factory: ItemFactory = auto_free(load("res://src/Systems/Items/ItemFactory.tscn").instantiate())
 	add_child(factory)
 	factory.rng.seed = 7
-	var overrides: Dictionary = GameConfig.section("item_generation").get("stat_overrides", {})
+	var overrides: Dictionary = GameConfig.section("items.generation").get("stat_overrides", {})
 	for stat_name in Wallet.ECONOMY_STATS:
 		var override: Dictionary = overrides.get(stat_name, {})
 		var low := float(override.get("min_roll", override.get("roll", 1.0)))

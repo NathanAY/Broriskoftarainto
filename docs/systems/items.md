@@ -6,7 +6,7 @@ Purpose
 Key scripts / scenes
 - `src/Systems/Items/Item.gd` (class_name `Item`)
 - `src/Systems/Items/item_holder.gd` (class_name `ItemHolder`)
-- `src/Systems/Items/item_pickup.gd` (pickup behavior)
+- `src/Systems/Items/item_pickup.gd` (pickup behavior). A dropped item's menu has two buttons only: **Pick up** (adds the item) and **Destroy and heal** (removes it and heals the character to full). Its stats and modifiers are not shown there. The sacrifice altar (`src/Systems/altars/item_sacrifice_altar.gd`) uses the same two-button menu, with **Destroy and heal** in place of **Leave**. Both call `Interactable._heal_character_to_full()`.
 - `src/Systems/Items/item_builder.gd` (class_name `ItemBuilder`)
 - `src/Systems/Items/item_price_analyzer.gd` (class_name `ItemPriceAnalyzer`) — prices items for the shop
 

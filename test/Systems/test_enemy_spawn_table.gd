@@ -9,7 +9,7 @@ const ENEMY_SCENE := "res://src/Systems/enemies/Enemy.tscn"
 const BOSS_SCENE := "res://src/Systems/enemies/EnemyBoss.tscn"
 
 
-## Weights live in `game_config.json` (`enemy_rarity`), not on the row, so a test
+## Weights live in `game_config.json` (`enemies.rarity`), not on the row, so a test
 ## that needs a particular weight sets it there with `_set_weight`.
 func _entry(scene_path: String, min_stage: int = 1) -> EnemySpawnEntry:
     var entry := EnemySpawnEntry.new()
@@ -23,7 +23,7 @@ var _saved_rarity: Dictionary = {}
 
 ## Overrides one scene's `weight` in the live config block; `after_test` restores it.
 func _set_weight(scene_path: String, weight: float) -> void:
-    var block := GameConfig.section("enemy_rarity")
+    var block := GameConfig.section("enemies.rarity")
     var key := scene_path.get_file().get_basename()
     if not _saved_rarity.has(key):
         _saved_rarity[key] = block.get(key, null)
@@ -31,7 +31,7 @@ func _set_weight(scene_path: String, weight: float) -> void:
 
 
 func after_test() -> void:
-    var block := GameConfig.section("enemy_rarity")
+    var block := GameConfig.section("enemies.rarity")
     for key in _saved_rarity:
         if _saved_rarity[key] == null:
             block.erase(key)
@@ -194,7 +194,7 @@ const LANCER_SCENE := "res://src/Systems/enemies/EnemyLancer.tscn"
 ## Rarity numbers are read from `game_config.json`, so the tests derive their
 ## expectation from the same block instead of pinning a literal.
 func _rarity(scene_path: String) -> Dictionary:
-    return GameConfig.section("enemy_rarity").get(scene_path.get_file().get_basename(), {})
+    return GameConfig.section("enemies.rarity").get(scene_path.get_file().get_basename(), {})
 
 
 func test_a_row_weight_comes_from_the_config() -> void:
@@ -225,9 +225,9 @@ func test_a_special_enemy_health_comes_from_the_config() -> void:
 
 
 ## The test owns the pattern: it swaps the config block for its own numbers and
-## puts the original back, so a balance pass on `enemy_scaling` breaks nothing.
+## puts the original back, so a balance pass on `enemies.scaling` breaks nothing.
 func _with_scaling(pattern: Array, step: float) -> Dictionary:
-    var block := GameConfig.section("enemy_scaling")
+    var block := GameConfig.section("enemies.scaling")
     var saved := block.duplicate(true)
     block["health_bonus_pattern"] = pattern
     block["health_bonus_cycle_step"] = step
@@ -235,7 +235,7 @@ func _with_scaling(pattern: Array, step: float) -> Dictionary:
 
 
 func _restore_scaling(saved: Dictionary) -> void:
-    var block := GameConfig.section("enemy_scaling")
+    var block := GameConfig.section("enemies.scaling")
     block.clear()
     block.merge(saved)
 
@@ -318,7 +318,7 @@ func test_a_stage_roster_has_both_roles_within_each_cap() -> void:
 func test_specials_stop_being_drawn_at_the_alive_cap() -> void:
     var spawner: EnemySpawner = _build_tree()["spawner"]
     spawner.spawn_table = _role_rows()
-    var roles := GameConfig.section("enemy_roles")
+    var roles := GameConfig.section("enemies.roles")
     var saved := roles.duplicate()
     roles["special_share"] = 1.0
     spawner.current_stage = 1
@@ -342,7 +342,7 @@ func test_specials_stop_being_drawn_at_the_alive_cap() -> void:
 func test_with_no_special_rows_the_spawner_falls_back_to_horde_rows() -> void:
     var spawner: EnemySpawner = _build_tree()["spawner"]
     spawner.spawn_table = [_entry(ENEMY_SCENE)]
-    var roles := GameConfig.section("enemy_roles")
+    var roles := GameConfig.section("enemies.roles")
     var saved := roles.duplicate()
     roles["special_share"] = 1.0
     for _i in 20:

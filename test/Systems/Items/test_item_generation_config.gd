@@ -44,9 +44,9 @@ func _new_item_count(factory: ItemFactory) -> int:
 # --- the config file -------------------------------------------------------------
 
 func test_config_file_parses_and_feeds_the_factory() -> void:
-	var block := GameConfig.section("item_generation")
+	var block := GameConfig.section("items.generation")
 	assert_bool(block.is_empty()).override_failure_message(
-		"game_config.json is missing, invalid, or has no item_generation block").is_false()
+		"game_config.json is missing, invalid, or has no items.generation block").is_false()
 	var factory := _factory()
 	assert_float(factory.negative_modifier_chance).is_equal(float(block["negative_modifier_chance"]))
 	assert_float(factory.repeat_item_chance_scale).is_equal(float(block["repeat_item_chance_scale"]))
@@ -130,3 +130,10 @@ func test_a_smaller_scale_generates_more_new_items() -> void:
 	# At a quarter the repeat chance can never pass 25%, so new items dominate.
 	assert_int(new_at_quarter * 2).is_greater(BATCH)
 	collect_orphan_node_details()
+
+
+func test_a_dotted_path_walks_into_groups_and_a_missing_step_is_empty() -> void:
+	assert_bool(GameConfig.section("items.generation").is_empty()).is_false()
+	assert_dict(GameConfig.section("items")).contains_keys(["generation", "rarity"])
+	assert_bool(GameConfig.section("items.nope.deeper").is_empty()).is_true()
+	assert_bool(GameConfig.section("nope").is_empty()).is_true()

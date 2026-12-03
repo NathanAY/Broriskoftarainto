@@ -65,7 +65,7 @@ var spawn_timer: Timer = null
 const MIN_SPAWN_MULTIPLIER := 0.1
 const MAX_SPAWN_MULTIPLIER := 20.0
 
-## `role` values in `enemy_rarity`, and the group the spawner puts specials in so
+## `role` values in `enemies.rarity`, and the group the spawner puts specials in so
 ## it can count how many are alive.
 const ROLE_HORDE := "horde"
 const ROLE_SPECIAL := "special"
@@ -112,7 +112,7 @@ func effective_spawn_multiplier() -> float:
 ## result never drops below `enemy_spawn_rate.min_multiplier`.
 static func spawn_rate_factor(rate: float) -> float:
     var factor := 1.0 + rate if rate >= 0.0 else 1.0 / (1.0 - rate)
-    var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.05))
+    var floor_factor := float(GameConfig.section("enemies.spawn_rate").get("min_multiplier", 0.05))
     return maxf(floor_factor, factor)
 
 
@@ -142,21 +142,21 @@ func scaled_group_size() -> int:
 
 
 ## What every group cap is multiplied by on this stage: it gains
-## `enemy_groups.group_growth_per_step` of its own size per
-## `enemy_groups.stages_per_step` stages reached, so a big type grows by more
+## `enemies.groups.group_growth_per_step` of its own size per
+## `enemies.groups.stages_per_step` stages reached, so a big type grows by more
 ## members than a small one (0 steps turns the growth off).
 func group_stage_factor() -> float:
-    var groups := GameConfig.section("enemy_groups")
+    var groups := GameConfig.section("enemies.groups")
     var step := int(groups.get("stages_per_step", 5))
     if step <= 0:
         return 1.0
     return 1.0 + float(groups.get("group_growth_per_step", 1.0)) * floorf(float(current_stage - 1) / step)
 
 
-## Tick-rate factor of the current stage (`enemy_groups.interval_speedup_per_stage`
+## Tick-rate factor of the current stage (`enemies.groups.interval_speedup_per_stage`
 ## per stage past the first), so later stages spawn groups more often.
 func stage_speedup() -> float:
-    var per_stage := float(GameConfig.section("enemy_groups").get("interval_speedup_per_stage", 0.05))
+    var per_stage := float(GameConfig.section("enemies.groups").get("interval_speedup_per_stage", 0.05))
     return 1.0 + per_stage * float(maxi(current_stage - 1, 0))
 
 
@@ -265,7 +265,7 @@ func pick_spawn_entry() -> EnemySpawnEntry:
         return _weighted_draw(hordes)
     if hordes.is_empty():
         return _weighted_draw(specials)
-    var share := float(GameConfig.section("enemy_roles").get("special_share", 0.3))
+    var share := float(GameConfig.section("enemies.roles").get("special_share", 0.3))
     if _special_alive_count() < max_specials_alive() and randf() < share:
         return _weighted_draw(specials)
     return _weighted_draw(hordes)
@@ -274,7 +274,7 @@ func pick_spawn_entry() -> EnemySpawnEntry:
 ## How many specials may be alive at once: `special_alive_base` plus
 ## `special_alive_per_stage` for every stage past the first.
 func max_specials_alive() -> int:
-    var roles := GameConfig.section("enemy_roles")
+    var roles := GameConfig.section("enemies.roles")
     return int(roles.get("special_alive_base", 2)) + int(roles.get("special_alive_per_stage", 1)) * maxi(current_stage - 1, 0)
 
 
@@ -282,7 +282,7 @@ func _special_alive_count() -> int:
     return get_tree().get_nodes_in_group(SPECIAL_GROUP).size() if is_inside_tree() else 0
 
 
-## "horde" or "special", from the row's `role` in `enemy_rarity`. A scene the
+## "horde" or "special", from the row's `role` in `enemies.rarity`. A scene the
 ## config does not list is a horde enemy.
 func _role(entry: EnemySpawnEntry) -> String:
     return str(_rarity(entry).get("role", ROLE_HORDE))
@@ -322,9 +322,9 @@ func _open_rows() -> Array[EnemySpawnEntry]:
 
 
 ## Most distinct types of one role (`ROLE_HORDE` / `ROLE_SPECIAL`) a stage may
-## field (`enemy_roles` in the config).
+## field (`enemies.roles` in the config).
 func max_types_for_role(role: String) -> int:
-    var roles := GameConfig.section("enemy_roles")
+    var roles := GameConfig.section("enemies.roles")
     var key := "%s_types_stage_1" % role if current_stage <= 1 else "%s_types" % role
     return maxi(1, int(roles.get(key, 2)))
 
@@ -364,13 +364,13 @@ func _roll_role(rows: Array[EnemySpawnEntry], limit: int, heaviest_first: bool) 
     return picked
 
 
-## The `enemy_rarity` block of `game_config.json` for a row's scene, keyed by the
+## The `enemies.rarity` block of `game_config.json` for a row's scene, keyed by the
 ## scene's file name. An unlisted scene is a common enemy: nothing changes.
 func _rarity(entry: EnemySpawnEntry) -> Dictionary:
     if entry == null or entry.scene == null:
         return {}
     var key := entry.scene.resource_path.get_file().get_basename()
-    return GameConfig.section("enemy_rarity").get(key, {})
+    return GameConfig.section("enemies.rarity").get(key, {})
 
 
 ## Spawn weight from the config's `weight`; a scene it does not list weighs 1.
@@ -441,7 +441,7 @@ func spawn_enemy():
 
 ## How many enemies the next group of `entry` holds. A pack row always spawns its
 ## whole pack. Any other row spawns as many as the arena has room for under the
-## wave target, capped by that type's `group_max` (`enemy_rarity`, falling back to
+## wave target, capped by that type's `group_max` (`enemies.rarity`, falling back to
 ## `group_size`) and never below one. So a build that clears fast has a big
 ## deficit and gets full hordes, a crowded arena gets single spawns, and a
 ## special with a small `group_max` never arrives in a horde.
@@ -573,17 +573,17 @@ func _apply_stage_scaling(enemy: Node) -> void:
 ## with `damage_growth_per_stage` 0.2 it is 1.0, 1.2, 1.44, 1.728, ... Shared by
 ## `BossSpawner`, so bosses and enemies follow one curve.
 static func damage_multiplier(stage: int) -> float:
-    var step := 1.0 + float(GameConfig.section("enemy_scaling")["damage_growth_per_stage"])
+    var step := 1.0 + float(GameConfig.section("enemies.scaling")["damage_growth_per_stage"])
     return pow(step, maxi(stage - 1, 0))
 
 
 ## The fraction of its own health an enemy gains at `stage` (0.2 = +20%). The
-## `enemy_scaling` config gives a pattern that repeats every `pattern.size()`
+## `enemies.scaling` config gives a pattern that repeats every `pattern.size()`
 ## stages, so hard and easy stages alternate (a sawtooth), plus a step added once
 ## per finished cycle so each cycle's peak is higher than the last. Static, so
 ## `TreeSpawner` scales its trees by the same curve.
 static func health_bonus(stage: int) -> float:
-    var scaling := GameConfig.section("enemy_scaling")
+    var scaling := GameConfig.section("enemies.scaling")
     var pattern: Array = scaling.get("health_bonus_pattern", [0.0])
     if pattern.is_empty():
         return 0.0

@@ -6,6 +6,8 @@ var properties := {}       # scalable dictionary for future (bounce, chain, etc.
 var base_speed = 1050
 var direction = Vector2.ZERO
 var life_time = 3
+## Seconds since the projectile entered the tree.
+var age := 0.0
 @export var damage: float = 0
 ## One random clip plays for every hit this projectile lands, on top of the
 ## source weapon's own hit sound. Empty plays nothing.
@@ -17,6 +19,8 @@ var source_weapon: Object = null
 # The item effect whose own damage this projectile is (reflect), credited and crit-rolled
 # as that item. Null for weapon shots.
 var item_effect: BaseModifier = null
+# The modifiers whose hits led to this shot (see DamageContext.causes).
+var causes: Array[BaseModifier] = []
 # groups to ignore (friendly fire)
 var ignore_groups: Array = []
 # Optional target (only used by homing behaviors)
@@ -24,13 +28,6 @@ var target: Node = null
 
 func _ready():
     connect("body_entered", Callable(self, "_on_area_entered"))
-    # Automatically remove projectile after 3 seconds if it doesn't hit anything
-    var timer := Timer.new()
-    timer.one_shot = true
-    timer.wait_time = life_time
-    add_child(timer)
-    timer.timeout.connect(Callable(self, "_on_timeout"))
-    timer.start()
     if base_speed > 10000:       
         var stretch = 1.0 + float(base_speed) / 500
         scale.x = scale.x * stretch # elongate along X axis
@@ -39,9 +36,6 @@ func _ready():
         var stretch = 1.0 + float(base_speed) / 5000
         scale.x = scale.x * stretch # elongate along X axis
         return
-
-func _on_timeout():
-    queue_free()
 
 func attachEventManager(em: Node):
     event_manager = em
@@ -54,6 +48,12 @@ func set_properties(dict: Dictionary) -> void:
     pierce_left = properties.get("pierce", 0)
 
 func _physics_process(delta):
+    # A projectile that hits nothing is removed after `life_time` seconds. A counter here
+    # replaces a Timer node per shot; it follows `Engine.time_scale` like the Timer did.
+    age += delta
+    if age >= life_time:
+        queue_free()
+        return
     if direction != Vector2.ZERO:
         global_position += direction * base_speed * delta
 
@@ -99,6 +99,7 @@ func do_damage(body):
     ctx.weapon = source_weapon as BaseWeapon
     # The item may be removed while its shot is in flight.
     ctx.item_effect = item_effect if is_instance_valid(item_effect) else null
+    ctx.causes = causes
     ctx.tags.append("projectile")
     SoundManager.play_random(hit_sounds, [], -20, 0)
     # Pickups and modifier-spawned projectiles have no source weapon.

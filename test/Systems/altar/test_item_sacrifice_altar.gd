@@ -46,3 +46,41 @@ func test_sacrifice_without_enough_items_changes_nothing() -> void:
 	assert_bool(holder.items.has(altar.altar_item)).is_false()
 	assert_int(altar.sacrifice_cost).is_equal(cost)
 	ctx["scene"].free()
+
+
+## The altar offers only its two buttons: the offering, reward and cost text stay hidden.
+func test_altar_menu_hides_description() -> void:
+	var ctx := _setup()
+	var altar: ItemSacrificeAltar = ctx["altar"]
+
+	altar.show_menu()
+
+	var description: Control = altar.interaction_menu.get_node("Description")
+	assert_bool(description.visible).is_false()
+	ctx["scene"].free()
+
+
+func test_altar_second_button_destroys_and_heals() -> void:
+	var ctx := _setup()
+	var altar: ItemSacrificeAltar = ctx["altar"]
+
+	altar.show_menu()
+
+	var destroy_button: Button = altar.interaction_menu.get_node("Button2")
+	assert_bool("heal" in destroy_button.text.to_lower()).is_true()
+	ctx["scene"].free()
+
+
+## Destroy-and-heal restores the character to full health and removes the altar.
+func test_altar_destroy_and_heal_restores_full_health_and_removes_altar() -> void:
+	var ctx := _setup()
+	var altar: ItemSacrificeAltar = ctx["altar"]
+	var character: Character = ctx["scene"].get_node("Character")
+	var health: Health = character.get_node("Health")
+	health.current_health = 1.0
+
+	altar._on_destroy_and_heal()
+
+	assert_float(health.current_health).is_equal(health.max_health)
+	assert_bool(altar.is_queued_for_deletion()).is_true()
+	ctx["scene"].free()

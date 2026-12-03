@@ -1,6 +1,6 @@
 # One row of the spawner's enemy table: which scene to spawn and the stage it
 # unlocks on. How likely it is to come up lives in `game_config.json`
-# (`enemy_rarity`), keyed by the scene's file name.
+# (`enemies.rarity`), keyed by the scene's file name.
 #
 # A Resource rather than two parallel exported arrays, because the inspector
 # cannot check that two arrays are the same length, and a row of

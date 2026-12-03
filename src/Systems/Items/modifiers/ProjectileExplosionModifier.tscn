@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c7lhp6cgkitqc"]
+[gd_scene format=3 uid="uid://bb0vsenwyqbpf"]
 
 [ext_resource type="Script" uid="uid://b7n3x5h7dd17j" path="res://src/Systems/Items/modifiers/projectile_explosion_modifier.gd" id="1_vmfed"]
 

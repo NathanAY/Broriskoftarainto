@@ -22,6 +22,9 @@ class_name AreaBurstOnEnter
 ## The blast visual, sized to the same radius the damage scan uses.
 @export var burst_scene: PackedScene = preload("res://src/Scenes/particles/explosion_burst.tscn")
 
+## The config section the blast's sound is read from. See `ExplosionBurst.sound_section`.
+@export var burst_sound_section: String = "sounds.explosion"
+
 var _shape: CollisionShape2D = null
 var _fired: bool = false
 var _corpse: Node = null
@@ -36,6 +39,7 @@ func _spawn_visual(radius: float) -> void:
     if burst == null:
         return
     burst.radius = radius
+    burst.sound_section = burst_sound_section
     get_parent().add_child(burst)
     burst.global_position = global_position
 

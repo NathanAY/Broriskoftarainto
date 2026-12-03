@@ -1,14 +1,14 @@
 extends Node2D
-class_name SpinningOrb
+class_name SpinningShuriken
 
 @export var orbit_center: Node2D
 
-## Distance from the centre the orb travels, in **meters** (the unit the
+## Distance from the centre the shuriken travels, in **meters** (the unit the
 ## spawning modifier configures). Converted to pixels only where it places the
-## orb, since a `Vector2` offset is pixels.
+## shuriken, since a `Vector2` offset is pixels.
 @export var orbit_radius: float = 0.2
-## Where the orb sits on its orbit, in degrees. The spawning modifier sets it every
-## frame, so the whole ring turns together and each orb keeps its spacing.
+## Where the shuriken sits on its orbit, in degrees. The spawning modifier sets it every
+## frame, so the whole ring turns together and each shuriken keeps its spacing.
 @export var orbit_angle := 0.0
 @export var damage := 3.0
 
@@ -16,15 +16,17 @@ class_name SpinningOrb
 @onready var collision_shape: CollisionShape2D = $Area2D/CollisionShape2D
 
 var event_manager: EventManager
-## The spawning modifier, credited with the orb's damage so its item shows it.
+## The spawning modifier, credited with the shuriken's damage so its item shows it.
 var source_modifier: BaseModifier
+## The modifiers whose hits led to this shuriken (see DamageContext.causes).
+var causes: Array[BaseModifier] = []
 var ignore_groups: Array[StringName] = []
-## One of these clips plays for each enemy the orb touches. Set by the spawning modifier.
+## One of these clips plays for each enemy the shuriken touches. Set by the spawning modifier.
 var hit_sounds: Array[AudioStream] = []
 var overlapping_bodies: Array = []
-var modifier_meta := "spawned_by_SpinningOrb"
-## Seconds until the orb expires. The spawning modifier sets it; a hit at its cap
-## resets the oldest orb's value instead of spawning a new orb.
+var modifier_meta := "spawned_by_SpinningShuriken"
+## Seconds until the shuriken expires. The spawning modifier sets it; a hit at its cap
+## resets the oldest shuriken's value instead of spawning a new shuriken.
 var life_left: float = INF
 
 func _ready():
@@ -80,6 +82,7 @@ func _deal_contact_damage():
         ctx.final_amount = damage
         ctx.tags.append(modifier_meta)
         ctx.item_effect = source_modifier
+        ctx.causes = causes
         Damage.deal(ctx, event_manager)
-        SoundManager.play(hit_sounds.pick_random(), float(GameConfig.section("spinning_orbs").get("hit_sound_db", -20.0)), 0.0)
+        SoundManager.play(hit_sounds.pick_random(), float(GameConfig.section("modifiers.spinning_shurikens").get("hit_sound_db", -20.0)), 0.0)
     overlapping_bodies.clear()

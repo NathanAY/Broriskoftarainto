@@ -10,6 +10,8 @@ extends GdUnitTestSuite
 
 const ENEMY_SCENE := "res://src/Systems/enemies/Enemy.tscn"
 const BURST_SCENE := "res://src/Systems/damage/AreaBurstOnEnter.tscn"
+const TOADSTINKER_SCENE := "res://src/Systems/enemies/EnemyToadstinker.tscn"
+const BURST_PACKED := "res://src/Scenes/particles/explosion_burst.tscn"
 
 ## Blast damage the burst deals.
 const BLAST_DAMAGE := 25.0
@@ -144,6 +146,35 @@ func test_a_delayed_burst_shows_a_fuse_until_it_detonates() -> void:
     assert_int(_fuses().size()).override_failure_message(
         "the fuse outlived the blast"
     ).is_equal(0)
+
+
+## The Toadstinker's blast is mixed louder than an item's `Explosion`. Its burst
+## names its own config section, so raising it leaves every other blast alone.
+func test_the_toadstinker_blast_is_louder_than_an_item_explosion() -> void:
+    SoundTestSupport.release_all_players()
+    SoundManager.sounds_to_play.clear()
+    _root = Node2D.new()
+    _root.name = "World"
+    add_child(_root)
+    var toad: Enemy = load(TOADSTINKER_SCENE).instantiate()
+    _root.add_child(toad)
+    (toad.get_node("AreaBurstOnEnter") as AreaBurstOnEnter).detonation_delay = 0.0
+
+    _kill(toad)
+
+    var blasts := SoundManager.sounds_to_play.filter(
+        func(e): return ExplosionBurst.BLAST_SOUNDS.has(e[SoundManager.SOUND]))
+    assert_int(blasts.size()).override_failure_message("the Toadstinker queued no blast sound").is_equal(1)
+    var toad_db: float = blasts[0][SoundManager.VOLUME]
+    SoundManager.sounds_to_play.clear()
+
+    var item_burst: ExplosionBurst = load(BURST_PACKED).instantiate()
+    _root.add_child(item_burst)
+    var item_db: float = SoundManager.sounds_to_play[0][SoundManager.VOLUME]
+    SoundManager.sounds_to_play.clear()
+
+    assert_float(toad_db).override_failure_message(
+        "the Toadstinker's blast is no louder than an item explosion").is_greater(item_db)
 
 
 func test_an_instant_burst_shows_no_fuse() -> void:

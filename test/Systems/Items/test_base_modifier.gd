@@ -140,6 +140,34 @@ func _hit_event(weapon: Object) -> Dictionary:
 	return {"weapon": weapon, "body": null, "damage_context": DamageContext.new()}
 
 
+## A modifier never reacts to a hit it dealt itself, nor to one that a hit of its own
+## caused, so an item cannot trigger itself through on_hit, even via a chain of items.
+func test_a_modifier_ignores_the_hits_it_dealt_or_caused() -> void:
+	var holder := _build_holder()
+	var em: EventManager = holder.get_node("EventManager")
+	var probe := ScopedProbe.new()
+	holder.add_child(probe)
+	probe.attachEventManager(em)
+	var other = auto_free(BaseModifier.new())
+
+	var own := DamageContext.new()
+	own.item_effect = probe
+	em.emit_event("on_hit", {"damage_context": own})
+	var caused := DamageContext.new()
+	caused.item_effect = other
+	caused.causes = [probe]
+	em.emit_event("on_hit", {"damage_context": caused})
+	assert_int(probe.hits).is_equal(0)
+
+	var foreign := DamageContext.new()
+	foreign.item_effect = other
+	em.emit_event("on_hit", {"damage_context": foreign})
+	assert_int(probe.hits).is_equal(1)
+
+	probe.free()
+	holder.free()
+
+
 func test_unbound_subscription_tracks_every_weapon() -> void:
 	var holder := _build_holder()
 	var em: EventManager = holder.get_node("EventManager")
@@ -170,7 +198,7 @@ func test_bound_subscription_scopes_without_any_handler_guard() -> void:
 	# an event from another weapon must not reach the guard-less handler
 	em.emit_event("on_hit", _hit_event(weapon_b))
 	assert_int(probe.hits).is_equal(0)
-	# an event without any weapon key (e.g. explosion/orb sources) must not either
+	# an event without any weapon key (e.g. explosion/shuriken sources) must not either
 	em.emit_event("on_hit", {"damage_context": DamageContext.new()})
 	assert_int(probe.hits).is_equal(0)
 	# an event from the bound weapon fires

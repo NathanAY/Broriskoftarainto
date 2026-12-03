@@ -95,6 +95,14 @@ func test_armor_is_a_base_stat_hidden_while_zero() -> void:
 	assert_that(stats.display_stat_names()).contains("armor")
 
 
+func test_multiplier_stats_are_hidden_until_they_show_a_bonus() -> void:
+	var stats := _lone_stats()
+	for stat_name in Stats.HIDDEN_AT_ONE_STATS:
+		assert_that(stats.display_stat_names()).not_contains(stat_name)
+		stats.add_modifier({stat_name: {"percent": 0.2}})
+		assert_that(stats.display_stat_names()).contains(stat_name)
+
+
 func test_display_stat_names_never_lists_the_condition_key() -> void:
 	var stats := _lone_stats()
 	stats.add_modifier({"damage": {"flat": 1.0}, "condition": {"standing_still": 1.0}})
@@ -151,10 +159,10 @@ func test_character_ui_omits_a_zero_modifier_only_stat() -> void:
 	add_child(ui)
 	await get_tree().process_frame
 
-	# Every base stat that is non-zero; zero ones (energy shield, armor, economy) are hidden.
+	# Every base stat with something to show; zero ones (energy shield, armor, economy) are hidden.
 	var non_zero := 0
 	for stat_name in stats.stats.keys():
-		if stats.get_stat(stat_name) != 0.0:
+		if not stats.is_hidden_in_panel(stat_name):
 			non_zero += 1
 	assert_int(ui.stats_container.get_child_count()).is_equal(non_zero)
 	assert_that(_listed_stats(ui)).not_contains(REGEN)
@@ -318,6 +326,6 @@ func test_enemy_spawn_rate_is_a_neutral_stat_in_every_list() -> void:
 
 
 func test_enemy_spawn_rate_hint_states_the_floor_from_config() -> void:
-	var floor_factor := float(GameConfig.section("enemy_spawn_rate").get("min_multiplier", 0.0))
+	var floor_factor := float(GameConfig.section("enemies.spawn_rate").get("min_multiplier", 0.0))
 	assert_str(ItemTooltip.stat_hint("enemy_spawn_rate")).contains(ItemTooltip._percent_text(floor_factor * 100.0))
 	assert_str(ItemTooltip.stat_hint("enemy_spawn_rate")).not_contains("{")

@@ -3,7 +3,7 @@ extends BaseModifier
 ## he can carry ranged weapons only (`ranged_only`). Instead, every
 ## `lay_interval` seconds a `Mine` drops under him packed with every projectile
 ## his weapons would have fired in that time, at `damage_multiplier` damage to
-## make up for flying in random directions. Numbers come from the `miner_mine`
+## make up for flying in random directions. Numbers come from the `modifiers.miner_mine`
 ## block of `game_config.json`. Character-only: its generation weight is 0.
 
 @export var display_name: String = "Minefield"
@@ -21,7 +21,7 @@ var _carry: Dictionary = {}
 
 
 static func config() -> Dictionary:
-	return GameConfig.section("miner_mine")
+	return GameConfig.section("modifiers.miner_mine")
 
 
 func get_tooltip_stats() -> String:

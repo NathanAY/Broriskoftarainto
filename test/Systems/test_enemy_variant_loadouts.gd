@@ -29,7 +29,7 @@ const VARIANTS := [
 		"scene": "res://src/Systems/enemies/EnemyBulwark.tscn",
 		# It is the contact-damage wall, so it keeps Thorns.
 		"weapon": "contact",
-		# Its health is set in game_config.json (enemy_rarity), not in the scene.
+		# Its health is set in game_config.json (enemies.rarity), not in the scene.
 		"slower_than_grunt": true,
 	},
 	{
@@ -54,7 +54,7 @@ const VARIANTS := [
 		"scene": "res://src/Systems/enemies/EnemyLancer.tscn",
 		# The charge is a body check, so it still hurts on touch.
 		"weapon": "contact",
-		# Its health is set in game_config.json (enemy_rarity), not in the scene.
+		# Its health is set in game_config.json (enemies.rarity), not in the scene.
 		"behaviour": "charge",
 	},
 	{

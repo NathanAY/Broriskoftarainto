@@ -16,7 +16,7 @@ class_name TreeSpawner
 ## Every PNG in this folder is a tree sprite; each spawn picks one at random.
 @export_dir var sprite_dir: String = "res://src/Assets/trees"
 
-## Read from the `trees` config in `_ready()`; tests set them directly.
+## Read from the `world.trees` config in `_ready()`; tests set them directly.
 var spawn_chance: float = 0.0
 var item_drop_chance: float = 0.0
 ## Seconds a rolled tree's `TreeSprout` plays before the tree appears.
@@ -47,7 +47,7 @@ func _ready() -> void:
 
 
 static func _cfg() -> Dictionary:
-	return GameConfig.section("trees")
+	return GameConfig.section("world.trees")
 
 
 func start_wave() -> void:

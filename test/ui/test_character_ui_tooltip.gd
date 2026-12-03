@@ -8,7 +8,7 @@ const PISTOL_WEAPON := "res://src/Resources/weapons/Pistol.tres"
 const SHOTGUN_WEAPON := "res://src/Resources/weapons/Shotgun.tres"
 const DEATH_AURA := "res://src/Resources/weapons/DeathAura.tres"
 const THORNS_WEAPON := "res://src/Resources/weapons/Thorns.tres"
-const SPINNING_ORBS_MODIFIER := "res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn"
+const SPINNING_SHURIKENS_MODIFIER := "res://src/Systems/Items/modifiers/SpinningShurikensModifier.tscn"
 const PLUS_DAMAGE_ITEM := "res://src/Resources/items/PlusDamageItem.tres"
 const BUFF_SCENE := "res://src/Systems/Items/Buffs/buff.tscn"
 const DEBUFF_SCENE := "res://src/Systems/Items/Buffs/DebuffSource.tscn"
@@ -72,6 +72,21 @@ func test_weapon_tooltip_lines() -> void:
 func test_explosive_shot_line_shows_the_fraction_of_the_hit() -> void:
     var weapon := _weapon_with(SHOTGUN_WEAPON, {"explosive_shot": {"fraction": 0.25}})
     assert_that(ItemTooltip.tooltip_lines(weapon)).contains("explosive shot: 25% of hit damage")
+
+
+## The radius is a number the player can act on, so a declared one is printed in meters, and
+## the holder's area stat scales it.
+func test_explosive_shot_line_shows_the_blast_radius_scaled_by_the_area_stat() -> void:
+    var weapon := _weapon_with(SHOTGUN_WEAPON, {"explosive_shot": {"fraction": 0.25, "radius": 0.4}})
+    assert_that(ItemTooltip.tooltip_lines(weapon)).contains("explosive shot: 25% of hit damage, 0.4 m radius")
+
+    var stats := Stats.new()
+    stats.event_manager = EventManager.new()
+    auto_free(stats.event_manager)
+    auto_free(stats)
+    stats.set_base_stat("area_size_multiplier", 2.0)
+    weapon.stats = stats
+    assert_that(ItemTooltip.tooltip_lines(weapon)).contains("explosive shot: 25% of hit damage, 0.4 (0.8) m radius")
 
 
 func test_area_weapon_description_reaches_lines_and_card_rows() -> void:
@@ -144,8 +159,8 @@ func test_weapon_card_shows_crit_numbers_with_the_holder_increase_in_brackets() 
 ## An item effect's crit reads like a weapon's: its own numbers, then the holder's in
 ## brackets. The expected text is derived from the effect's own numbers, not pinned.
 func test_item_effect_crit_shows_its_own_numbers_with_the_holder_increase_in_brackets() -> void:
-    var orbs: Node = auto_free(load(SPINNING_ORBS_MODIFIER).instantiate())
-    var display := ItemTooltip.display_from_node(orbs, "Spinning Orbs")
+    var shurikens: Node = auto_free(load(SPINNING_SHURIKENS_MODIFIER).instantiate())
+    var display := ItemTooltip.display_from_node(shurikens, "Spinning Shurikens")
     var chance: float = display["item_crit_chance"]
     var multiplier: float = display["item_crit_multiplier"]
     assert_float(chance).is_greater(0.0)
@@ -381,10 +396,11 @@ func test_stat_on_kill_tooltip_follows_configured_stat() -> void:
     var inst: Node = load("res://src/Systems/Items/modifiers/StatOnKillModifier.tscn").instantiate()
     inst.set("target_stat", "damage")
     inst.set("add_amount", 2.0)
+    var chance_text := str(snappedf(float(inst.call("proc_chance")) * 100.0, 0.1))
     var configured: PackedScene = ItemBuilder.pack_instance(inst)
     inst.free()
     var item: Item = ItemBuilder.make_effect_item("Stat On Kill", "flavor", configured, {})
-    assert_that(ItemTooltip.tooltip_lines(item)).contains("effect: Stat On Kill — Gain 2 damage per stack (Triggers on kill)")
+    assert_that(ItemTooltip.tooltip_lines(item)).contains("effect: Stat On Kill — %s%% chance per kill to gain 2 damage per stack (Triggers on kill)" % chance_text)
 
 
 ## The effect row carries "Damage: base (final)" like a weapon card, derived from the
@@ -393,7 +409,7 @@ func test_item_damage_effects_show_damage_number_like_weapons() -> void:
     var stats: Stats = auto_free(Stats.new())
     stats.stats["item_damage"] = 8.0
     stats.stats["damage"] = 1.5
-    for path in ["res://src/Systems/Items/modifiers/SpinningOrbsModifier.tscn", "res://src/Systems/Items/modifiers/ReflectProjectilesModifier.tscn"]:
+    for path in ["res://src/Systems/Items/modifiers/SpinningShurikensModifier.tscn", "res://src/Systems/Items/modifiers/ReflectProjectilesModifier.tscn"]:
         var scene: PackedScene = load(path)
         var item: Item = ItemBuilder.make_effect_item("Test Item", "flavor", scene, {})
         var display: Dictionary = ItemTooltip.resolve_effect_display_for_item(item, 0)

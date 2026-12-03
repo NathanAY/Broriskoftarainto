@@ -40,8 +40,8 @@ const DEFAULT_STATS := {
     "item_damage": 5.0,
     "flat_weapon_damage": 0.0,
     "attack_speed": 1.0,
-    "area_radius": 1.0,
-    "attack_range": 1.67,
+    # Multiplier on every weapon's own `weapon_range` (see `BaseWeapon.range_with`).
+    "attack_range_multiplier": 1.0,
     "movement_speed": 1.0,
     # Increases on each weapon's own crit chance and crit multiplier (see
     # `BaseWeapon.crit_chance_with`). 0.5 = +50% of the weapon's own value.
@@ -121,7 +121,7 @@ func get_stat(stat_name: String) -> float:
 ## Modifier-only stats (the regen rates) are not in [constant DEFAULT_STATS], so
 ## iterating the base keys alone would hide them.
 func display_stat_names() -> Array:
-    var names: Array = stats.keys().filter(func(stat_name): return get_stat(stat_name) != 0.0)
+    var names: Array = stats.keys().filter(func(stat_name): return not is_hidden_in_panel(stat_name))
     for mod in modifiers:
         if typeof(mod) != TYPE_DICTIONARY:
             continue
@@ -129,9 +129,20 @@ func display_stat_names() -> Array:
             var stat_name := str(key)
             if stat_name == "condition" or names.has(stat_name):
                 continue
-            if get_stat(stat_name) != 0.0:
+            if not is_hidden_in_panel(stat_name):
                 names.append(stat_name)
     return names
+
+
+## Multiplier stats that rest at 1.0 and show as a "0%" bonus. They are hidden
+## while the shown bonus is 0, like every other stat at 0.
+const HIDDEN_AT_ONE_STATS: Array[String] = ["area_size_multiplier", "projectile_speed_multiplier", "attack_range_multiplier"]
+
+
+## True while the stat has nothing to show: 0, or for [constant HIDDEN_AT_ONE_STATS] 1.0.
+func is_hidden_in_panel(stat_name: String) -> bool:
+    var neutral := 1.0 if stat_name in HIDDEN_AT_ONE_STATS else 0.0
+    return is_equal_approx(get_stat(stat_name), neutral)
 
 
 ## movement_speed is stored in meters per second; convert to pixels per second

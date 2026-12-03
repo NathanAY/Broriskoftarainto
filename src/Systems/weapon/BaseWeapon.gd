@@ -79,7 +79,15 @@ static func play_default_hit_sound(is_crit: bool) -> void:
 ## field so the number damage is measured against cannot drift from the number
 ## the tooltip prints.
 func get_range_px() -> float:
-    return Stats.meters_to_px(weapon_range)
+    return Stats.meters_to_px(range_with(stats))
+
+## Reach in meters as `holder_stats` sees it: the weapon's own `weapon_range`
+## times the holder's `attack_range_multiplier`. Unequipped, there is no holder,
+## so it is the authored number. An `AreaWeapon` also scales it with `area_size_multiplier`.
+func range_with(holder_stats: Stats) -> float:
+    if not is_instance_valid(holder_stats):
+        return weapon_range
+    return weapon_range * holder_stats.get_stat("attack_range_multiplier")
 
 # --- tooltip contract --------------------------------------------------------
 # `ItemTooltip.weapon_card_rows` owns the card's row format; a weapon only says

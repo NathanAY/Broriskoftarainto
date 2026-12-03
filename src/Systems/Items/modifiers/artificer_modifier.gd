@@ -1,7 +1,7 @@
 extends BaseModifier
 ## The Artificer's signature. His weapons deal no damage of their own
 ## (`WeaponHolder.weapons_deal_no_damage`), so item effects are his only damage.
-## Weapons still fire and still hit, so on_hit listeners (Spinning Orbs, life
+## Weapons still fire and still hit, so on_hit listeners (Spinning Shurikens, life
 ## leech) keep working. Character-only: it is never offered in the shop.
 
 

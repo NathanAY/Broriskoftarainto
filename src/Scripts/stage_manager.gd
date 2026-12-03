@@ -44,10 +44,10 @@ func tree_spawner() -> TreeSpawner:
 
 ## Every this many stages the player is asked "final boss or one more stage?":
 ## after stage 3, 6, 9... The stages in between finish into a normal shop, exactly
-## as they always did. Read from `game_config.json` (`final_boss_stage_choise`), see
+## as they always did. Read from `game_config.json` (`stage_choice`), see
 ## `docs/systems/game_config.md`.
 static func choice_every_stages() -> int:
-    return maxi(1, int(GameConfig.section("final_boss_stage_choise").get("every_stages", 3)))
+    return maxi(1, int(GameConfig.section("stage_choice").get("every_stages", 3)))
 
 var shop_portal_scene = preload("res://src/Systems/ShopPortal.tscn")
 var run_end_screen = preload("res://src/Scenes/menu/RunEndScreen.tscn")

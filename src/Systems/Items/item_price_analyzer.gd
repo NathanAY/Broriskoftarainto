@@ -15,6 +15,9 @@ func get_price(resource: Resource, stage: int = 0, discount: float = 0.0) -> int
     var price := float(_type_price(resource))
     if resource is Item:
         price *= Item.rarity_value("positive_multipliers", (resource as Item).rarity)
+    elif resource is BaseWeapon:
+        # Priced by the damage the rarity adds.
+        price *= BaseWeapon.RARITY_DAMAGE_MULTIPLIERS[(resource as BaseWeapon).rarity]
     price = roundi(price * _stage_growth(stage))
     if discount == 0.0:
         return int(price)

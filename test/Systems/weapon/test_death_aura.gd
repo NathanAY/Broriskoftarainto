@@ -152,6 +152,66 @@ func test_leaves_an_enemy_beyond_its_range_untouched() -> void:
 	test_scene.free()
 
 
+## `area_size_multiplier` widens the aura: the same enemy that is out of reach at the
+## stat's base is hit once it is raised. The enemy sits at twice the base reach so the
+## orbit phase cannot decide the base case.
+func test_area_size_multiplier_widens_the_aura_reach() -> void:
+	var runner := scene_runner(WeaponTestSupport.TEST_SCENE)
+	var test_scene := runner.scene()
+	runner.set_time_factor(5)
+	get_tree().current_scene = test_scene
+
+	var enemy: Enemy = test_scene.get_node("Enemy")
+	var character: Character = test_scene.get_node("Character")
+	enemy.global_position = character.global_position + Vector2(_aura_range_px() * 2.0, 0.0)
+	var e_health := WeaponTestSupport.give_enemy_health(enemy)
+	var aura := WeaponTestSupport.equip_only_weapon(character, DEATH_AURA)
+	var stats := character.get_node("Stats") as Stats
+	var base_stat := stats.get_stat("area_size_multiplier")
+
+	@warning_ignore("redundant_await")
+	await runner.simulate_frames(WeaponTestSupport.FRAMES)
+	assert_float(WeaponTestSupport.health_left(e_health)).override_failure_message(
+		"the enemy was hit before the area stat was raised").is_equal(WeaponTestSupport.ENEMY_HEALTH)
+
+	stats.set_base_stat("area_size_multiplier", base_stat * 3.0)
+	assert_float(aura.get_range_px()).is_equal_approx(_aura_range_px() * 3.0, 0.01)
+	@warning_ignore("redundant_await")
+	await runner.simulate_frames(WeaponTestSupport.FRAMES)
+
+	assert_float(WeaponTestSupport.health_left(e_health)).override_failure_message(
+		"raising area_size_multiplier did not bring the enemy inside the aura").is_less(
+		WeaponTestSupport.ENEMY_HEALTH)
+
+	test_scene.free()
+
+
+## The ring is drawn at the scaled reach and the card prints "base (scaled)" in meters, so the
+## player reads the number the aura really has.
+func test_scaled_aura_draws_the_ring_and_the_card_at_the_scaled_range() -> void:
+	var runner := scene_runner(WeaponTestSupport.TEST_SCENE)
+	var test_scene := runner.scene()
+	get_tree().current_scene = test_scene
+
+	var character: Character = test_scene.get_node("Character")
+	var aura := WeaponTestSupport.equip_only_weapon(character, DEATH_AURA)
+	var stats := character.get_node("Stats") as Stats
+	stats.set_base_stat("area_size_multiplier", 2.0)
+	@warning_ignore("redundant_await")
+	await runner.simulate_frames(2)
+
+	assert_float(aura.visual_radius_px()).is_equal_approx(aura.get_range_px(), 0.01)
+	assert_float(aura.get_range_px()).is_greater(Stats.meters_to_px(aura.weapon_range))
+	var range_row := ""
+	for row in ItemTooltip.weapon_card_rows(aura):
+		if row.label == "Range":
+			range_row = row.value
+	var scaled := ItemTooltip.format_value(snappedf(aura.weapon_range * stats.get_stat("area_size_multiplier"), 0.01))
+	assert_str(range_row).contains("(%s m)" % scaled)
+
+	test_scene.free()
+
+
 ## The burst is centred on the weapon sprite the selector measures from, and sized
 ## to the weapon's reach. `try_shoot` is called directly because a burst frees
 ## itself quickly, so a sample at the end of a timer window can miss it.

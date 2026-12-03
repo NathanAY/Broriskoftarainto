@@ -31,7 +31,7 @@ A **stage** is one full difficulty round; it is made of **phases** (Wave, Boss, 
 
 A **stage** is one `Wave -> Boss -> Shop` round. `current_stage` starts at 1 and only climbs — there is no `max_stages` ceiling, because the player decides when the run ends.
 
-The question is asked on every **choice stage**: each stage whose number is a multiple of `StageManager.choice_every_stages()` (3, 6, 9... by default, the `final_boss_stage_choise.every_stages` value in `game_config.json`). On a choice stage the shop's **Go next** spawns **two portals** next to the player, in `Nodes`. On every other stage **Go next** starts the next stage, exactly as it always did:
+The question is asked on every **choice stage**: each stage whose number is a multiple of `StageManager.choice_every_stages()` (3, 6, 9... by default, the `stage_choice.every_stages` value in `game_config.json`). On a choice stage the shop's **Go next** spawns **two portals** next to the player, in `Nodes`. On every other stage **Go next** starts the next stage, exactly as it always did:
 
 | Portal | What `StageManager` does |
 |---|---|

@@ -15,7 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://x036pxnqk432" path="res://src/Systems/movement/bahaviour/ChaseDistanceMovementBehaviour.tscn" id="12_pdagp"]
 [ext_resource type="PackedScene" uid="uid://cmvgx8sqctngm" path="res://src/Scenes/effects/TextureBurstManager.tscn" id="13_burst"]
 [ext_resource type="PackedScene" uid="uid://brgr2yeaajlxi" path="res://src/Scenes/effects/HitFlashManager.tscn" id="14_flash"]
-[ext_resource type="Resource" uid="uid://bgn8r0a7k4wq2" path="res://src/Resources/weapons/boss/GunnerPistol.tres" id="15_pistol"]
+[ext_resource type="Resource" uid="uid://bhn714l8eq2ee" path="res://src/Resources/weapons/boss/GunnerPistol.tres" id="15_pistol"]
 
 [sub_resource type="Gradient" id="Gradient_shadow"]
 offsets = PackedFloat32Array(0.6935484, 1)
@@ -68,9 +68,8 @@ event_manager = NodePath("../EventManager")
 [node name="Stats" parent="." unique_id=436586025 node_paths=PackedStringArray("event_manager") instance=ExtResource("5_qv8uo")]
 event_manager = NodePath("../EventManager")
 stats = {
-"area_radius": 1.0,
 "area_size_multiplier": 1.0,
-"attack_range": 1.67,
+"attack_range_multiplier": 1.0,
 "attack_speed": 1.0,
 "damage": 1.0,
 "energy_shield": 0.0,

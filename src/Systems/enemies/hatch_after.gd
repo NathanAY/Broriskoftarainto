@@ -28,7 +28,7 @@ func _on_owner_died(_event: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	var cfg := GameConfig.section("egg_layer")
+	var cfg := GameConfig.section("enemies.egg_layer")
 	var hatch_time := float(cfg.get("hatch_time", 6.0))
 	var telegraph := float(cfg.get("hatch_telegraph", 1.0))
 	if _elapsed >= hatch_time:
@@ -42,7 +42,7 @@ func _telegraph(progress: float) -> void:
 	var visual := get_parent().get_node_or_null("Node2D") as Node2D
 	if visual == null:
 		return
-	var swell := float(GameConfig.section("egg_layer").get("hatch_swell", 0.25))
+	var swell := float(GameConfig.section("enemies.egg_layer").get("hatch_swell", 0.25))
 	visual.position = Vector2(sin(_elapsed * 60.0), 0.0) * 4.0 * progress
 	visual.scale = Vector2.ONE * (1.0 + swell * progress) * _base_scale(visual)
 

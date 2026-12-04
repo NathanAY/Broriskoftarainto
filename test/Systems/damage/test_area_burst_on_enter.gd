@@ -13,8 +13,9 @@ const BURST_SCENE := "res://src/Systems/damage/AreaBurstOnEnter.tscn"
 const TOADSTINKER_SCENE := "res://src/Systems/enemies/EnemyToadstinker.tscn"
 const BURST_PACKED := "res://src/Scenes/particles/explosion_burst.tscn"
 
-## Blast damage the burst deals.
-const BLAST_DAMAGE := 25.0
+## The owner's `item_damage` the tests give the bursting enemy, so their expected
+## blast damage is owned here rather than read from a balance value.
+const ITEM_DAMAGE := 10.0
 
 var _root: Node2D = null
 
@@ -24,18 +25,27 @@ func after_test() -> void:
         _root.free()
 
 
-## An enemy that carries a death burst.
-func _spawn_bursting_enemy(blast_radius: float = 0.5) -> Enemy:
-    _root = Node2D.new()
-    _root.name = "World"
-    add_child(_root)
+## An enemy that carries a death burst. The stat is set before the burst enters
+## the tree, because the burst snapshots `item_damage` in its own `_ready`.
+func _spawn_bursting_enemy(blast_radius: float = 0.5, item_damage: float = ITEM_DAMAGE) -> Enemy:
+    if not is_instance_valid(_root):
+        _root = Node2D.new()
+        _root.name = "World"
+        add_child(_root)
     var enemy: Enemy = load(ENEMY_SCENE).instantiate()
     _root.add_child(enemy)
+    (enemy.get_node("Stats") as Stats).set_base_stat("item_damage", item_damage)
     var burst: AreaBurstOnEnter = load(BURST_SCENE).instantiate()
     burst.blast_radius = blast_radius
-    burst.blast_damage = BLAST_DAMAGE
     enemy.add_child(burst)
     return enemy
+
+
+## The blast a target takes: the owner's `item_damage` times the config's
+## `damage_fraction`, then the enemy softening every roster hit carries.
+func _expected_blast_damage() -> float:
+    var fraction := float(GameConfig.section("enemies.death_burst").get("damage_fraction", 3.0))
+    return ITEM_DAMAGE * fraction * EnemySpawner.damage_dealt_multiplier()
 
 
 func _kill(enemy: Enemy) -> void:
@@ -57,7 +67,27 @@ func test_the_burst_hits_a_damageable_inside_the_radius() -> void:
 
     assert_float(health.current_health).override_failure_message(
         "the death burst did not hit a damageable standing inside its radius"
-    ).is_equal(100.0 - BLAST_DAMAGE * Damage.enemy_damage_multiplier())
+    ).is_equal(100.0 - _expected_blast_damage())
+
+
+## The blast is the owner's `item_damage` times the config multiple, not a fixed
+## number: doubling the stat doubles the damage.
+func test_the_burst_scales_with_the_owners_item_damage() -> void:
+    var base_enemy := _spawn_bursting_enemy()
+    var base_health := DamageableBody.spawn(_root, Vector2(50, 0))
+    _kill(base_enemy)
+    var base_hit := 100.0 - base_health.current_health
+
+    var doubled_enemy := _spawn_bursting_enemy(0.5, ITEM_DAMAGE * 2.0)
+    var doubled_health := DamageableBody.spawn(_root, Vector2(50, 0))
+    _kill(doubled_enemy)
+    var doubled_hit := 100.0 - doubled_health.current_health
+
+    assert_float(base_hit).override_failure_message(
+        "the burst dealt no damage, so the scaling cannot be measured").is_greater(0.0)
+    assert_float(doubled_hit).override_failure_message(
+        "doubling item_damage did not double the blast"
+    ).is_equal_approx(base_hit * 2.0, 0.001)
 
 
 func test_the_burst_misses_a_damageable_outside_the_radius() -> void:
@@ -119,7 +149,7 @@ func test_a_delayed_burst_waits_then_hits_and_draws_the_blast() -> void:
 
     assert_float(health.current_health).override_failure_message(
         "the delayed burst never hit after its delay"
-    ).is_equal(100.0 - BLAST_DAMAGE * Damage.enemy_damage_multiplier())
+    ).is_equal(100.0 - _expected_blast_damage())
     var visuals := _root.get_children().filter(func(n): return n is ExplosionBurst)
     assert_int(visuals.size()).override_failure_message("no blast visual was drawn").is_equal(1)
     assert_float((visuals[0] as ExplosionBurst).radius).is_equal(expected_radius)
@@ -205,7 +235,7 @@ func test_a_burst_that_outlives_its_corpse_still_lands_the_scaled_damage() -> vo
         "the corpse outlived the delay, so this is not the path the Toadstinker takes").is_false()
     assert_float(health.current_health).override_failure_message(
         "a blast after its corpse was freed landed at full strength"
-    ).is_equal(100.0 - BLAST_DAMAGE * Damage.enemy_damage_multiplier())
+    ).is_equal(100.0 - _expected_blast_damage())
 
 
 func _fuses() -> Array[Node]:

@@ -255,6 +255,7 @@ func _spawn_adds(boss: Enemy) -> void:
         var add: Enemy = add_scene.instantiate()
         var at := target.global_position + Vector2.from_angle(rng.randf() * TAU) * distance
         add.global_position = BossBullets.clamp_to_arena(boss, at, 64.0)
+        EnemySpawner.apply_damage_dealt_multiplier(add)
         boss.get_parent().add_child(add)
         add.visual.modulate = add_tint
         add.set_target_position(target)

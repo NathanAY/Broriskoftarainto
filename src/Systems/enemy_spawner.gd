@@ -565,7 +565,8 @@ func _apply_stage_scaling(enemy: Node) -> void:
         return
     # Scale only by phase
     stats.set_base_stat("health", stats.stats["health"] * (1.0 + health_bonus(current_stage)))
-    stats.set_base_stat("damage", stats.stats["damage"] * damage_multiplier(current_stage))
+    stats.set_base_stat("damage",
+        stats.stats["damage"] * damage_multiplier(current_stage) * damage_dealt_multiplier())
 
 
 ## The factor every enemy and boss damage stat is multiplied by at `stage`. Each
@@ -575,6 +576,27 @@ func _apply_stage_scaling(enemy: Node) -> void:
 static func damage_multiplier(stage: int) -> float:
     var step := 1.0 + float(GameConfig.section("enemies.scaling")["damage_growth_per_stage"])
     return pow(step, maxi(stage - 1, 0))
+
+
+## How much of its own number an enemy's hit lands, as a fraction. Every attack an
+## enemy makes - contact, a gun, a boss coin or attack - has this baked into its
+## `damage` stat when the enemy is created, so the roster is softened in one place
+## instead of in each weapon `.tres`. `game_config.json` `enemies.scaling`
+## (`0.5` = enemies deal half). Because it is the enemy's own stat, a weapon the
+## roster shares with the player (`Thorns`, `Pistol`) is untouched for the player.
+static func damage_dealt_multiplier() -> float:
+    return float(GameConfig.section("enemies.scaling").get("damage_dealt_multiplier", 1.0))
+
+
+## Bakes [method damage_dealt_multiplier] into an enemy's `damage` stat. Call it
+## exactly once per enemy, at creation. The spawner and boss spawner fold it into
+## the stage scaling they already apply; the paths that create an enemy with no
+## stage scaling (hatchling, egg, boss adds) call this directly. A split child
+## inherits the parent's already-scaled stat and must not call it again.
+static func apply_damage_dealt_multiplier(enemy: Node) -> void:
+    var stats = enemy.get_node_or_null("Stats")
+    if stats != null:
+        stats.set_base_stat("damage", stats.stats["damage"] * damage_dealt_multiplier())
 
 
 ## The fraction of its own health an enemy gains at `stage` (0.2 = +20%). The

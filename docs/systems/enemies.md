@@ -30,7 +30,7 @@
 - Returning `false` means "the hit did not land": callers must skip their attacker-side events (`after_deal_damage`, `on_hit`, `on_kill`) for a rejected hit, or kill rewards pay out once per corpse. See `docs/systems/event_manager.md`.
 
 ## Damage dealt
-- Every hit an enemy deals is scaled by `enemies.scaling.damage_dealt_multiplier` in `Damage.deal()` (see `docs/systems/damage.md`). It keys off the attacker being an `Enemy`, so contact weapons, guns, boss attacks and death blasts all obey it while a weapon shared with the player (`Thorns`, `Pistol`) is untouched for the player. Rebalance the roster's bite here, not in each weapon `.tres`.
+- Every enemy's `damage` stat has `enemies.scaling.damage_dealt_multiplier` baked in when the enemy is created (`EnemySpawner.apply_damage_dealt_multiplier()`), not per hit in `Damage.deal()`. Contact weapons, guns and boss attacks all read that stat, so the roster is softened in one place while a weapon shared with the player (`Thorns`, `Pistol`) keeps its full number. `SplitOnDeath` children inherit the parent's already-scaled stat, and `AreaBurstOnEnter` derives its blast from `item_damage` and scales that once in `_ready`. See `docs/systems/damage.md`. Rebalance the roster's bite here, not in each weapon `.tres`.
 
 ## An enemy is configured, not just a scene
 One export on `Enemy` is what lets one scene stand in for several enemy types. Everything else about an enemy is still its `.tscn`.
@@ -110,7 +110,7 @@ The children are added with `call_deferred`, into the same container the spawner
 The shipped splitter is the Slimeling: three children at `split_scale` 0.6, with no `split_scene`, so every mini is another Slimeling. The sheet's jelly cell is not used because it is translucent, and a see-through enemy reads as a hole in the arena (`docs/visual_style.md`).
 
 ## Death burst
-`AreaBurstOnEnter` is an optional child on an enemy scene. It subscribes to the owner's `on_death` and, when the enemy dies, damages everything in the `damageable` group inside its radius, then detaches itself.
+`AreaBurstOnEnter` is an optional child on an enemy scene. It subscribes to the owner's `on_death` and, when the enemy dies, damages everything in the `damageable` group inside its radius, then detaches itself. Its damage is the owner's `item_damage` stat times `enemies.death_burst.damage_fraction` (`3` today), read and enemy-softened once in `_ready`, so it tracks whatever `item_damage` the scene carries instead of a fixed number.
 
 `detonation_delay` (seconds, default 0) postpones the blast and its visual (`ExplosionBurst`, sized to `blast_radius`); the burst reparents to the corpse's parent so it outlives the death animation. While it waits it draws a `DetonationFuse` (`src/Scenes/particles/detonation_fuse.gd`) as its own child: the creature's own sprite swelling, squashing on a quickening beat, shaking and heating to orange. The burst hides the corpse's `Node2D` container so its death spin does not play under that, and the fuse is freed with the burst when the blast goes off. The Toadstinker uses 1.0, and carries no `TextureBurstManager`: the swelling body is its death effect, not shards.
 

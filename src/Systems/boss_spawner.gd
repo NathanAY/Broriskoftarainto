@@ -124,7 +124,8 @@ func _apply_scaling(stage: int, is_final: bool = false) -> void:
     # Scale only by phase
     var extra_health = health_growth_per_stage * stage
     stats.set_base_stat("health", stats.stats["health"] + extra_health)
-    stats.set_base_stat("damage", stats.stats["damage"] * EnemySpawner.damage_multiplier(stage))
+    stats.set_base_stat("damage",
+        stats.stats["damage"] * EnemySpawner.damage_multiplier(stage) * EnemySpawner.damage_dealt_multiplier())
     
     #boss_instance.item_holder.add_item(load("res://src/Resources/items/HealthMeat.tres"))
     # Clamped: the weapon ramp stops at `LOADOUT_STAGE_CAP` so a boss scaled past

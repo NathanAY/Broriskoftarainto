@@ -590,8 +590,7 @@ func test_the_beam_hits_a_body_at_most_once_per_interval() -> void:
     var player := _player_as_target(ctx, Vector2(300, 0))
     var beam := _attack(ctx, "GoldenBeam")
     var player_before := player.current_health
-    var one_hit := float(beam.cfg().get("damage", 2.0)) * (ctx["boss"] as Enemy).stats.get_stat("damage") \
-            * Damage.enemy_damage_multiplier()
+    var one_hit := float(beam.cfg().get("damage", 2.0)) * (ctx["boss"] as Enemy).stats.get_stat("damage")
 
     _run_attack(beam, ctx["boss"], ctx["target"])
 

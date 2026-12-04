@@ -96,14 +96,14 @@ Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `
 
 Damage is read by `EnemySpawner.damage_multiplier(stage)`, which enemies and bosses both use. It is geometric: each stage past the first multiplies the damage stat by `1 + damage_growth_per_stage`.
 
-How hard that damage actually lands is set by `damage_dealt_multiplier`, read by `Damage.enemy_damage_multiplier()` and applied in `Damage.deal()` to any hit whose attacker is an `Enemy`. It is the roster-wide dial: contact weapons, enemy guns, every boss attack and coin, and death blasts all pass through it, instead of each weapon `.tres` carrying a softened copy. Because it keys off the attacker, a weapon the roster shares with the player (`Thorns`, `Pistol`) is untouched for the player.
+How hard that damage actually lands is set by `damage_dealt_multiplier`, read by `EnemySpawner.damage_dealt_multiplier()` and baked into an enemy's `damage` stat once, when it is created (`EnemySpawner.apply_damage_dealt_multiplier()`), instead of per hit. It is the roster-wide dial: contact weapons, enemy guns and every boss attack and coin already carry it in their stat, so the roster is softened in one place instead of each weapon `.tres` carrying a softened copy. Because it is the enemy's own stat, a weapon the roster shares with the player (`Thorns`, `Pistol`) is untouched for the player. The spawner and boss spawner fold it into stage scaling; the hatchling, egg, boss-add and sandbox paths call the helper directly, and a split child inherits its parent's already-scaled stat.
 
 | Key | Meaning |
 |---|---|
 | `health_bonus_pattern` | Bonus per stage within a cycle, as a fraction (`0.2` = +20%). Index 0 is stage 1. An empty list means no health scaling. |
 | `health_bonus_cycle_step` | Added to every entry for each cycle already finished. `0` makes the pattern repeat unchanged. |
 | `damage_growth_per_stage` | Damage step per stage, as a fraction (`0.2` = +20% per stage, compounding). Stage 2 = ×1.2, stage 3 = ×1.44. `0` means no damage scaling. |
-| `damage_dealt_multiplier` | Fraction of its number an enemy's hit lands (`0.5` = enemies deal half). `1` leaves the roster unchanged. Applied after the crit roll; a delayed death blast scales itself, since its attacker is gone by then. |
+| `damage_dealt_multiplier` | Fraction of its number an enemy's hit lands (`0.5` = enemies deal half). `1` leaves the roster unchanged. Baked into the enemy's `damage` stat at creation (see `EnemySpawner.apply_damage_dealt_multiplier()`), so it needs no per-hit step and a delayed death blast (which bakes its own damage once) lands the same as an instant one. |
 
 With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
 
@@ -133,6 +133,14 @@ Read by `src/Systems/enemies/split_on_death.gd`.
 |---|---|
 | `child_health_fraction` | Share of the parent's current (stage- and elite-scaled) health each child gets. |
 | `spread_radius` | Pixels from the corpse at which children land, clamped to the arena. |
+
+## `enemies.death_burst`
+
+Read by `src/Systems/damage/area_burst_on_enter.gd`, the enemy death blast (`Toadstinker`).
+
+| Key | Meaning |
+|---|---|
+| `damage_fraction` | Share of the owner's `item_damage` stat the blast deals (`3` = `3 × item_damage`), the same key item bursts use. Snapshotted in `_ready` and then softened by `enemies.scaling.damage_dealt_multiplier` like every enemy hit. |
 
 ## `enemies.roles`
 

@@ -18,6 +18,14 @@ func _entry(scene_path: String, min_stage: int = 1) -> EnemySpawnEntry:
     return entry
 
 
+## The `damage` stat a scene ships with, before any spawn-time scaling.
+func _scene_damage(scene_path: String) -> float:
+    var probe: Enemy = load(scene_path).instantiate()
+    var damage := float((probe.get_node("Stats") as Stats).stats["damage"])
+    probe.free()
+    return damage
+
+
 var _saved_rarity: Dictionary = {}
 
 
@@ -276,6 +284,44 @@ func test_stage_scaling_multiplies_health_by_the_stage_bonus() -> void:
         base.stats.get_stat("health") * 1.5, 0.0001)
 
     _restore_scaling(saved)
+
+
+## The roster-wide damage dial is baked into a spawned enemy's `damage` stat, so
+## `Damage.deal` no longer has to scale each hit. Derived from the shipped scene's
+## own base damage, so a balance pass on the enemy keeps the assertion honest.
+func test_a_spawned_enemy_has_the_damage_multiplier_baked_into_its_damage_stat() -> void:
+    var ctx := _build_tree()
+    var spawner: EnemySpawner = ctx["spawner"]
+    var enemies: Node = ctx["enemies"]
+    spawner.use_group_spawning = false
+    spawner.spawn_table = [_entry(LANCER_SCENE)]
+    spawner.current_stage = 1
+
+    var base_damage := _scene_damage(LANCER_SCENE)
+    spawner.spawn_enemy()
+
+    var spawned := enemies.get_child(0) as Enemy
+    assert_float(spawned.stats.get_stat("damage")).is_equal_approx(
+        base_damage * EnemySpawner.damage_dealt_multiplier(), 0.0001)
+
+
+## Stage scaling and the dealt multiplier both touch the damage stat; the two
+## apply once each, so a stage-2 enemy is the stage step times the dealt dial,
+## not the dial twice.
+func test_the_dealt_multiplier_is_applied_once_alongside_stage_scaling() -> void:
+    var ctx := _build_tree()
+    var spawner: EnemySpawner = ctx["spawner"]
+    var enemies: Node = ctx["enemies"]
+    spawner.use_group_spawning = false
+    spawner.spawn_table = [_entry(LANCER_SCENE)]
+
+    var base_damage := _scene_damage(LANCER_SCENE)
+    spawner.current_stage = 2
+    spawner.spawn_enemy()
+
+    var spawned := enemies.get_child(0) as Enemy
+    assert_float(spawned.stats.get_stat("damage")).is_equal_approx(
+        base_damage * EnemySpawner.damage_multiplier(2) * EnemySpawner.damage_dealt_multiplier(), 0.0001)
 
 
 ## A missing block keeps the old behaviour of "no scaling" instead of crashing.

@@ -65,6 +65,7 @@ func _hatch() -> void:
 	var hatchling := hatchling_scene.instantiate() as Enemy
 	hatchling.global_position = egg.global_position
 	hatchling.set_target_position(egg.target)
+	EnemySpawner.apply_damage_dealt_multiplier(hatchling)
 	container.add_child(hatchling)
 	egg.remove_from_group("enemies")
 	egg.queue_free()

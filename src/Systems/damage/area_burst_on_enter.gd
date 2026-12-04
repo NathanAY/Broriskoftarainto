@@ -9,8 +9,9 @@
 extends Area2D
 class_name AreaBurstOnEnter
 
-## Damage one target takes from the blast.
-@export var blast_damage: float = 10.0
+## The config block the blast's damage is read from: its `damage_fraction` is the
+## share of the owner's `item_damage` stat one target takes.
+const DAMAGE_CONFIG_SECTION := "enemies.death_burst"
 
 ## Blast radius in **meters**, the unit a designer authors. Converted to pixels
 ## at the only place that needs them.
@@ -29,8 +30,11 @@ var _shape: CollisionShape2D = null
 var _fired: bool = false
 var _corpse: Node = null
 var _bus: EventManager = null
+## Damage one target takes, read from the owner's `item_damage` in `_ready` so a
+## blast that goes off after the corpse is freed still knows its own number.
+var _blast_damage: float = 0.0
 ## Whether the thing this burst belongs to is an enemy, captured on entry so the
-## hit can still be recognised as enemy damage after the corpse is freed.
+## enemy damage multiplier can be baked in before the corpse is freed.
 var _owner_is_enemy: bool = false
 
 
@@ -49,6 +53,12 @@ func _spawn_visual(radius: float) -> void:
 
 func _ready() -> void:
     _owner_is_enemy = get_parent() is Enemy
+    _blast_damage = _damage_from_owner()
+    # An enemy's blast lands at the same softened strength as the rest of the
+    # roster: the multiplier is baked in once here, at creation, rather than per
+    # hit. A blast with no enemy owner (an item's own burst) is left alone.
+    if _owner_is_enemy:
+        _blast_damage *= EnemySpawner.damage_dealt_multiplier()
     _shape = get_node_or_null("CollisionShape2D")
     if _shape != null and _shape.shape is CircleShape2D:
         # The shape is a shared sub-resource of the scene, so it is duplicated
@@ -62,6 +72,21 @@ func _ready() -> void:
         push_warning("AreaBurstOnEnter: the owner has no EventManager, so the burst never fires.")
         return
     bus.subscribe("on_death", Callable(self, "_on_owner_died"))
+
+
+## The damage one target takes before the enemy softening, from the owner's
+## `item_damage` stat times the config's `damage_fraction`. A blast whose owner
+## has no `Stats` (an item's own burst) falls back to the stat's default.
+func _damage_from_owner() -> float:
+    var fraction := float(GameConfig.section(DAMAGE_CONFIG_SECTION).get("damage_fraction", 3.0))
+    var item_damage := Stats.default_stat("item_damage")
+    var owner_node := get_parent()
+    var stats: Stats = null
+    if owner_node != null:
+        stats = owner_node.get_node_or_null("Stats") as Stats
+    if stats != null:
+        item_damage = stats.get_stat("item_damage")
+    return item_damage * fraction
 
 
 ## [member blast_radius] in pixels.
@@ -135,14 +160,10 @@ func _damage(target: Node, bus: EventManager) -> void:
     var ctx := DamageContext.new()
     ctx.source = _corpse if is_instance_valid(_corpse) else null
     ctx.target = target
-    ctx.base_amount = blast_damage
-    ctx.final_amount = blast_damage
+    ctx.base_amount = _blast_damage
+    ctx.final_amount = _blast_damage
     ctx.tags.append("explosion")
-    # A death blast is enemy damage like any other. `Damage.deal` applies the
-    # enemy multiplier itself when the attacker is still alive (the instant
-    # burst, still inside the death event), but a delayed burst goes off after
-    # the corpse - and its event bus - were freed, so there is no attacker left
-    # to key off and it would otherwise land at full strength.
-    if _owner_is_enemy and not (is_instance_valid(_corpse) and _corpse is Enemy):
-        ctx.final_amount *= Damage.enemy_damage_multiplier()
+    # The multiplier was baked into `_blast_damage` once, in `_ready`, so a burst
+    # that goes off after its corpse (and event bus) is freed lands the same as
+    # an instant one.
     Damage.deal(ctx, bus)

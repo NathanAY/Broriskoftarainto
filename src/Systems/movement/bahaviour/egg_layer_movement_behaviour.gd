@@ -91,6 +91,7 @@ func _lay_egg(creature_self: CharacterBody2D) -> void:
     var egg_stats := egg.get_node_or_null("Stats") as Stats
     if egg_stats != null:
         egg_stats.set_base_stat("health", _config("egg_health", 6.0))
+    EnemySpawner.apply_damage_dealt_multiplier(egg)
     egg.set_target_position(creature_self.target)
     container.add_child(egg)
     _eggs.append(egg)

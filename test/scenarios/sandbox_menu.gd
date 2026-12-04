@@ -259,6 +259,7 @@ func spawn_configured(centre: Vector2 = Vector2.INF) -> Array[Enemy]:
 		var stats := enemy.get_node("Stats") as Stats
 		stats.set_base_stat("health", _health_box.value)
 		stats.set_base_stat("movement_speed", _speed_box.value)
+		EnemySpawner.apply_damage_dealt_multiplier(enemy)
 		enemies_node.add_child(enemy)
 		# After `add_child()`, so the arena's own transform is in the way. The ring
 		# spreads a batch instead of stacking it on the player.

@@ -60,6 +60,9 @@ const DEFAULT_STATS := {
     "resale_value": 0.0,
     # Neutral stat (see `NEUTRAL_STATS`). Read by `EnemySpawner`, hidden while 0.
     "enemy_spawn_rate": 0.0,
+    # Raises the odds of a rarer offer from the shop and from drops (see
+    # `ItemFactory.roll_rarity`). A fraction shown as a percent: 0.5 reads +50%.
+    "luck": 0.0,
 }
 
 ## Stats that are neither a gain nor a loss: more enemies is gold for a fighter

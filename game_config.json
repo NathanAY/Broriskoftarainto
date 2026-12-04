@@ -9,6 +9,7 @@
 				"health": {"min_roll": 3.0, "pick_weight": 3},
 				"critical_chance_increase": {"min_roll": 0.3, "max_roll": 0.4},
 				"critical_multiplier_increase": {"min_roll": 0.15, "max_roll": 0.25},
+				"luck": {"min_roll": 0.1, "max_roll": 0.2},
 				"energy_shield": {"min_roll": 5.0},
 				"life_leach": {"roll": 0.05},
 				"stock_investment": {"roll": 16.0},

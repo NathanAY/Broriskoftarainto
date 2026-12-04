@@ -297,6 +297,9 @@ func test_fraction_and_point_percent_stats_show_as_percent() -> void:
 	assert_str(ItemTooltip.stat_rows({"life_leach": {"flat": 0.05}})[0].value).is_equal("+5%")
 	assert_str(ItemTooltip.stat_rows({"critical_chance_increase": {"flat": 0.5}})[0].value).is_equal("+50%")
 	assert_str(ItemTooltip.stat_rows({"critical_multiplier_increase": {"flat": 0.25}})[0].value).is_equal("+25%")
+	# Luck is one of these fractions too, read anywhere it appears.
+	assert_str(ItemTooltip.format_stat_value("luck", 0.25)).is_equal("25%")
+	assert_str(ItemTooltip.stat_rows({"luck": {"flat": 0.1}})[0].value).is_equal("+10%")
 
 
 func test_negative_stat_row_is_red_and_recovers() -> void:

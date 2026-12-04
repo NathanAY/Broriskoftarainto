@@ -219,6 +219,7 @@ The crit numbers are expected DPS, `E = 1 + chance × (multiplier − 1)`, so a 
 | `area_size_multiplier` | **+2%** | ×2.0 | Area damage scales ~r², so +2% radius = +4% AoE damage |
 | `item_damage` | **+3%** | ×2.0 | Renamed from `base_damage` to say it is *not* weapon damage; only two modifiers read it (§6.3) |
 | `attack_range_multiplier` | — | — | Scales every weapon's own `weapon_range` through `BaseWeapon.range_with`. No per-item budget set yet |
+| `luck` | **+10–20%** (fraction shown as a percent) | **none** (by design) | Raised the odds of a rarer shop/drop offer. Budgeted on the **ECO** axis, not OFF/DEF: a rarer offer is power *bought later* at a rarer offer's price, so it does not add a stat to the character. `+50%` = one stage deeper of rarity. Uncapped because the value is a *chance at* an offer, not a stat, and common stays the likeliest tier at any luck (the weight rule is in `docs/systems/item_factory.md`) |
 
 Buff and debuff items use the same table, scaled by the price-2 band: a price-2 buff gives **2× the price-1 amount** and lasts `duration` seconds (default 3.0), with `max_stacks 10` — both defaults on `src/Systems/Items/Buffs/buff.gd`. Budget the *time-averaged* value, not the peak: `amount × min(duration, expected_uptime)`. A buff applies its payload **once per stack**, so the peak it actually reaches is `amount × stacks` — that is why the HUD's buff tile reports the multiplied total (`docs/systems/items.md`), and it is the number to budget against, not `amount`.
 

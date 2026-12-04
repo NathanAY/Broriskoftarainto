@@ -173,9 +173,11 @@ func _gratable_stat_names() -> Array:
     return names
 
 ## Stats a buff or debuff may carry: the economy stats are only read at the
-## shop or on a kill, so a few seconds of "+2 stock" would do nothing.
+## shop or on a kill, so a few seconds of "+2 stock" would do nothing. Luck has
+## the same problem - it is read only when an offer is generated, and a buff
+## lives for seconds, so a luck buff would expire before the next roll.
 func _temporary_stat_names() -> Array:
-    return _gratable_stat_names().filter(func(stat_name): return not stat_name in Wallet.ECONOMY_STATS and not stat_name in Stats.NEUTRAL_STATS)
+    return _gratable_stat_names().filter(func(stat_name): return not stat_name in Wallet.ECONOMY_STATS and not stat_name in Stats.NEUTRAL_STATS and stat_name != "luck")
 
 func get_item_from_pool_or_generate() -> Item:
     var pool_size := drop_pool.size()
@@ -261,13 +263,38 @@ func _pick_item_type() -> String:
 ## weighs `weight * (1 + growth * (stage - 1) * i)`. Read from `game_config.json`.
 var rarity_stage_growth: float = float(GameConfig.section("items.rarity").get("stage_weight_growth", 0.5))
 
+## The player's `luck` right now, or 0 outside a run. Luck is an extra share of
+## stage growth: it slots into the same bracket, so `luck = 0.5` rolls rarity
+## odds as if one stage deeper. A fraction shown as a percent (0.5 = +50%).
+func _current_luck() -> float:
+    var character: Character = GlobalGameState.current_character
+    if character == null or character.stats == null:
+        return 0.0
+    return character.stats.get_stat("luck")
+
+## Stage growth and luck collapse into one `boost` (`Item.rarity_boost`), so the
+## roll and the tooltip's printed odds can never drift apart.
+func rarity_boost(stage: int, luck: float) -> float:
+    return Item.rarity_boost(stage, luck)
+
+## Tier `i` weighs `weights[i] * (1 + boost * i)`. Luck joins the stage-growth
+## bracket rather than adding a flat weight, so +50% luck is "+1 stage" for every
+## tier at once and never decays as stages inflate the higher tiers. Common
+## (i = 0) never changes, so luck moves share only towards the rarer tiers.
 func roll_rarity(stage: int) -> BaseWeapon.Rarity:
+    return roll_rarity_with_luck(stage, _current_luck())
+
+## `roll_rarity` with luck supplied, for callers (and tests) that already know it.
+func roll_rarity_with_luck(stage: int, luck: float) -> BaseWeapon.Rarity:
+    var boost := rarity_boost(stage, luck)
     var weights: Array[float] = []
     var total := 0.0
     for i in range(BaseWeapon.Rarity.LEGENDARY + 1):
-        var weight := maxf(0.0, Item.rarity_value("weights", i) * (1.0 + rarity_stage_growth * maxi(0, stage - 1) * i))
+        var weight := Item.rarity_weight(i, boost)
         weights.append(weight)
         total += weight
+    if total <= 0.0:
+        return BaseWeapon.Rarity.COMMON
     var pick := rng.randf() * total
     for i in range(weights.size()):
         pick -= weights[i]

@@ -27,6 +27,9 @@ Neutral stats
 Economy stats
 - `stock_investment`, `coin_gain`, `interest_rate`, `shop_discount`, `resale_value` are in `DEFAULT_STATS` at 0 but only the wallet reads them. They are hidden while 0 like every other stat. See `docs/systems/economy.md`.
 
+Luck
+- `luck` (in `DEFAULT_STATS` at 0, hidden until something sets it) is a fraction shown as a percent: `0.5` reads `+50%`. `ItemFactory.roll_rarity` reads it through `_current_luck()` for every generated offer, so it applies to the shop and to drops alike. It counts as extra stage depth for rarity, so `+50%` = one stage deeper at the default `stage_weight_growth` of `0.5`. There is no cap; see "Rarity" in `docs/systems/item_factory.md` for the formula and why common can never get more likely. It is excluded from buffs/debuffs because it is read only when an offer is generated, and the tooltip prints the rare-or-better odds it currently buys, derived from the live stat. A generated luck item rolls `items.generation.stat_overrides.luck` (`10%`..`20%`).
+
 Provided (dynamic) stats
 - A behavior modifier can OWN a stat on the holder via `BaseModifier.provided_stat`. The stat is dynamic: it only exists while at least one such modifier is attached.
 - `claim_provided_stat(stat_name, default_value)` installs the base value on first claim and bumps a reference count; `release_provided_stat(stat_name)` decrements and erases the stat key at zero. Both emit `on_stat_changes`.

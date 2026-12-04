@@ -26,6 +26,38 @@ static func rarity_value(key: String, item_rarity: int) -> float:
     var values: Array = GameConfig.section("items.rarity").get(key, RARITY_DEFAULTS[key])
     return float(values[clampi(item_rarity, 0, values.size() - 1)])
 
+## Relative roll weight of one rarity tier: its base `weights` entry times
+## `1 + boost * tier`. `boost` bundles stage growth and the player's `luck`, so
+## both raise the rarer tiers by the same rule. Common (tier 0) never moves.
+##
+## A negative boost (a luck curse) divides instead of multiplying, the same curve
+## `enemy_spawn_rate` uses for losses: each point cuts less than the last and the
+## factor never reaches 0, so a rare can always still roll. Multiplying a negative
+## `boost` through would zero out every tier past common at luck -100%.
+static func rarity_weight(item_rarity: int, boost: float) -> float:
+    var factor := 1.0 + boost * item_rarity if boost >= 0.0 else 1.0 / (1.0 - boost * item_rarity)
+    return maxf(0.0, rarity_value("weights", item_rarity) * factor)
+
+## Stage growth and luck collapse into one `boost`: the extra share each higher
+## tier's weight gains per step up the ladder, so `luck` and stage growth are the
+## same dial (`+0.5` luck = one stage deeper at the default growth). The one
+## implementation; the factory's roll and the tooltip's printed odds both call it.
+static func rarity_boost(stage: int, luck: float) -> float:
+    var growth := float(GameConfig.section("items.rarity").get("stage_weight_growth", 0.5))
+    return growth * maxi(0, stage - 1) + luck
+
+## Share (0-1) of rolls that land on `item_rarity` or above, for a given boost.
+## The tooltip prints this so a luck item states the odds it actually buys.
+static func rarity_odds_at_least(item_rarity: int, boost: float) -> float:
+    var total := 0.0
+    var at_or_above := 0.0
+    for tier in range(BaseWeapon.Rarity.LEGENDARY + 1):
+        var weight := rarity_weight(tier, boost)
+        total += weight
+        if tier >= item_rarity:
+            at_or_above += weight
+    return at_or_above / total if total > 0.0 else 0.0
+
 ## Damage this item's own effect (a shuriken, a reflected shot) has dealt in the current
 ## stage. Credited by `ItemHolder.credit_item_damage`, cleared by `reset_stage_damage`
 ## when the next stage starts, and kept through the shop like a weapon's.

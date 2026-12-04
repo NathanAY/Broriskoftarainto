@@ -15,7 +15,7 @@ static var _effect_display_cache: Dictionary = {}
 ## Plain-text hints explaining what each stat does, shown in the Stats list tooltips.
 ## Multi-line strings render as separate lines inside the tooltip card.
 ## Stats stored as a fraction (0.08) but shown as a percent on every row.
-const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value", "enemy_spawn_rate", "critical_chance_increase", "critical_multiplier_increase"]
+const PERCENT_STATS: Array[String] = ["shop_discount", "life_leach", "coin_gain", "interest_rate", "resale_value", "enemy_spawn_rate", "critical_chance_increase", "critical_multiplier_increase", "luck"]
 
 ## Stats already stored in percent points (10 = 10%), so only the sign is added.
 const POINT_PERCENT_STATS: Array[String] = ["percent_regen_per_second"]
@@ -92,6 +92,7 @@ const STAT_HINTS: Dictionary = {
     "free_rerolls": "Rerolls you get for free in every shop visit. Free rerolls do not make the next paid reroll more expensive.",
     "credit_limit": "How far your money may go below zero. You can spend into debt up to this amount in the shop.\nDebt grows every time you enter the shop and lowers your damage by {debt_damage_penalty} while you owe money.",
     "enemy_spawn_rate": "Changes how many enemies each wave fields and how fast they come.\n10% = 10 percent more enemies.\nA negative value divides the wave by 1 + its size, so each point cuts less: -100% = half, -300% = a quarter.\nMore enemies means more coins, fewer means a safer wave.\nNever below {enemy_spawn_rate_floor} of a normal wave.",
+    "luck": "Raises the odds the shop and drops roll a rarer offer.\nRarity already climbs with the stage - later stages roll rarer items than stage 1.\nLuck adds to that same climb instead of a separate roll, so {luck_one_stage} luck rolls exactly the odds of one stage further on, {luck_two_stages} of two.\nOn stage {luck_stage} your chance of a rare or better: {luck_rare_odds}. One stage deeper it would be {luck_rare_odds_deeper}.\nNo cap, but common stays the likeliest tier.",
 }
 
 
@@ -114,6 +115,24 @@ static func stat_hint(stat_name: String, stats: Stats = null) -> String:
     if stat_name == "enemy_spawn_rate":
         var floor_factor := float(GameConfig.section("enemies.spawn_rate").get("min_multiplier", 0.05))
         hint = hint.replace("{enemy_spawn_rate_floor}", _percent_text(floor_factor * 100.0))
+    if stat_name == "luck":
+        # Every number in the hint is filled from the same rule the roll uses, so
+        # it cannot state odds or a stage equivalence the game does not honour.
+        var growth := float(GameConfig.section("items.rarity").get("stage_weight_growth", 0.5))
+        hint = hint.replace("{luck_one_stage}", _percent_text(growth * 100.0))
+        hint = hint.replace("{luck_two_stages}", _percent_text(growth * 2.0 * 100.0))
+        # The odds the player actually gets: their luck plus the stage they are
+        # on. Without a holder (an item card in a preview) there is no stage to
+        # read, so stage 1 is assumed.
+        var luck := float(stats.get_stat("luck")) if stats != null else 0.0
+        var stage := StageManager.stage_of(stats) if stats != null else 1
+        hint = hint.replace("{luck_stage}", str(stage))
+        hint = hint.replace("{luck_rare_odds}",
+            _percent_text(Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, Item.rarity_boost(stage, luck)) * 100.0))
+        # The same odds one stage later, so "one stage deeper" reads as a number
+        # the player can picture rather than a phrase they have to trust.
+        hint = hint.replace("{luck_rare_odds_deeper}",
+            _percent_text(Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, Item.rarity_boost(stage + 1, luck)) * 100.0))
     return hint
 
 

@@ -26,6 +26,20 @@ func _counts(factory: ItemFactory, stage: int) -> Array[int]:
 	return counts
 
 
+## Counts over `BATCH` draws at a fixed luck, with the seed reset first so two
+## calls with equal `boost` are set-equal rather than merely similar.
+func _counts_with_luck(factory: ItemFactory, stage: int, luck: float) -> Array[int]:
+	factory.rng.seed = SEED
+	var counts: Array[int] = [0, 0, 0, 0, 0]
+	for i in range(BATCH):
+		counts[factory.roll_rarity_with_luck(stage, luck)] += 1
+	return counts
+
+
+func _counts_of_at_least_rare(counts: Array[int]) -> int:
+	return counts[BaseWeapon.Rarity.RARE] + counts[BaseWeapon.Rarity.EPIC] + counts[LEGENDARY]
+
+
 ## A hand-made item with one gain and one loss, so extra lines are the only new keys.
 func _base_item() -> Item:
 	return ItemBuilder.make_stat_item("Test", "", {
@@ -66,6 +80,112 @@ func test_later_stages_roll_higher_rarity_more_often() -> void:
 	var later := _counts(_factory(), 4)
 	assert_int(later[LEGENDARY]).is_greater(first[LEGENDARY])
 	assert_int(later[BaseWeapon.Rarity.COMMON]).is_less(first[BaseWeapon.Rarity.COMMON])
+
+
+## Luck raises the odds of a rare or better and lowers common, without touching
+## the weight formula's shape: common's own weight is the one weight it cannot
+## move, so its share can only fall.
+func test_luck_raises_the_odds_of_a_rare_or_better() -> void:
+	var factory := _factory()
+	var none := _counts_with_luck(factory, 1, 0.0)
+	var lucky := _counts_with_luck(factory, 1, 1.0)
+	assert_int(_counts_of_at_least_rare(lucky)).is_greater(_counts_of_at_least_rare(none))
+	assert_int(lucky[BaseWeapon.Rarity.COMMON]).is_less(none[BaseWeapon.Rarity.COMMON])
+
+
+## Luck and stage growth are the same dial, so `luck = stage_weight_growth` on
+## stage 1 must roll exactly the odds stage 2 rolls at luck 0. This is what makes
+## "+50% luck = one stage deeper" true rather than a description.
+func test_luck_equals_one_stage_of_growth() -> void:
+	var factory := _factory()
+	var one_stage_deeper := _counts_with_luck(factory, 2, 0.0)
+	var luck_as_growth := _counts_with_luck(factory, 1, factory.rarity_stage_growth)
+	assert_array(luck_as_growth).is_equal(one_stage_deeper)
+
+
+## The rule itself, independent of the RNG: tier `i`'s weight is multiplied by
+## `1 + boost * i` and common is unchanged. Asserted on the weight helper so a
+## rebalance of `weights` cannot make this stale.
+func test_weight_rule_scales_each_tier_by_its_index() -> void:
+	var boost := 0.5
+	for tier in range(LEGENDARY + 1):
+		var base := Item.rarity_value("weights", tier)
+		assert_float(Item.rarity_weight(tier, boost)).is_equal_approx(base * (1.0 + boost * tier), 0.0001)
+	assert_float(Item.rarity_weight(BaseWeapon.Rarity.COMMON, boost)).is_equal_approx(
+		Item.rarity_value("weights", BaseWeapon.Rarity.COMMON), 0.0001)
+
+
+## A negative luck push must still leave every tier able to roll, because a
+## weight is clamped at 0 and never removed from the pool.
+func test_negative_luck_still_allows_every_tier() -> void:
+	var factory := _factory()
+	var counts := _counts_with_luck(factory, 1, -5.0)
+	for tier in range(LEGENDARY + 1):
+		assert_int(counts[tier]).override_failure_message("tier %d never rolled at negative luck" % tier).is_greater(0)
+
+
+## The tooltip prints the odds a luck item buys. It reads the same weight rule,
+## so the printed number is the share the roll produces.
+func test_tooltip_odds_match_the_roll_distribution() -> void:
+	var factory := _factory()
+	var luck := 1.0
+	var counts := _counts_with_luck(factory, 1, luck)
+	var observed := _counts_of_at_least_rare(counts) / float(BATCH)
+	var predicted := Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, factory.rarity_boost(1, luck))
+	# Sampled, so allow a few points of noise either side.
+	assert_float(observed).is_between(predicted - 0.05, predicted + 0.05)
+
+
+## The hint names the odds for the holder's live luck, not the stat-item payload:
+## a player at +100% luck reads a bigger number than one at +10%.
+func test_luck_hint_states_the_holders_live_odds() -> void:
+	var stats := Stats.new()
+	# `set_base_stat` emits through the event manager, so a bare Stats needs one.
+	var bus := EventManager.new()
+	stats.event_manager = bus
+	stats.set_base_stat("luck", 1.0)
+	var high := ItemTooltip.stat_hint("luck", stats)
+	stats.set_base_stat("luck", 0.1)
+	var low := ItemTooltip.stat_hint("luck", stats)
+	assert_str(high).override_failure_message("the {luck_rare_odds} placeholder was not filled").not_contains("{luck_rare_odds}")
+	assert_str(low).not_contains("{luck_rare_odds}")
+	assert_str(high).is_not_equal(low)
+	# No placeholder of any name may survive into the shown text.
+	for placeholder in ["{luck_stage}", "{luck_one_stage}", "{luck_two_stages}", "{luck_rare_odds_deeper}"]:
+		assert_str(high).override_failure_message("placeholder %s was not filled" % placeholder).not_contains(placeholder)
+	# Built with the same formatter the hint uses, so a formatting change (one
+	# decimal, snapping) does not fail a test that is about the odds.
+	var odds := Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, Item.rarity_boost(1, 1.0))
+	assert_str(high).contains(ItemTooltip.format_stat_value("luck", odds))
+	# The stage equivalence is read from the config, not typed into the string.
+	var growth := float(GameConfig.section("items.rarity").get("stage_weight_growth", 0.5))
+	assert_str(high).contains(ItemTooltip.format_stat_value("luck", growth))
+	# "One stage deeper" is the stage-2 odds, not a second description of stage 1.
+	var deeper := Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, Item.rarity_boost(2, 1.0))
+	assert_str(high).contains(ItemTooltip.format_stat_value("luck", deeper))
+	stats.free()
+	bus.free()
+
+
+## The stage shown and its "one deeper" figure follow the stage the holder is on:
+## the same luck on stage 4 reads like the stage-5 odds without it. Pinned through
+## stage 1 vs stage 2 here, which is enough to prove the number tracks `stage`.
+func test_luck_hint_odds_follow_the_holders_stage() -> void:
+	var stats := Stats.new()
+	var bus := EventManager.new()
+	stats.event_manager = bus
+	stats.set_base_stat("luck", 0.0)
+	# No StageManager in a test tree, so both read stage 1 and the deeper figure
+	# is stage 2. The assertion is that the two differ, i.e. the hint is not
+	# printing one number twice.
+	var hint := ItemTooltip.stat_hint("luck", stats)
+	var stage_one := ItemTooltip.format_stat_value("luck", Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, Item.rarity_boost(1, 0.0)))
+	var stage_two := ItemTooltip.format_stat_value("luck", Item.rarity_odds_at_least(BaseWeapon.Rarity.RARE, Item.rarity_boost(2, 0.0)))
+	assert_str(hint).contains(stage_one)
+	assert_str(hint).contains(stage_two)
+	assert_str(stage_one).is_not_equal(stage_two)
+	stats.free()
+	bus.free()
 
 
 func test_rarity_scales_gains_by_positive_and_losses_by_negative_multiplier() -> void:

@@ -10,10 +10,10 @@
 				"critical_chance_increase": {"min_roll": 0.3, "max_roll": 0.4},
 				"critical_multiplier_increase": {"min_roll": 0.15, "max_roll": 0.25},
 				"energy_shield": {"min_roll": 5.0},
-				"life_leach": {"min_roll": 0.04},
+				"life_leach": {"roll": 0.05},
 				"stock_investment": {"roll": 16.0},
-				"coin_gain": {"min_roll": 0.1},
-				"interest_rate": {"min_roll": 0.15},
+				"coin_gain": {"roll": 0.22},
+				"interest_rate": {"roll": 0.25},
 				"shop_discount": {"min_roll": 0.08, "max_roll": 0.4},
 				"resale_value": {"roll": 0.05},
 				"enemy_spawn_rate": {"min_roll": 0.05, "max_roll": 0.15}

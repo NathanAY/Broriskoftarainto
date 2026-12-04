@@ -39,6 +39,17 @@ static func format_stat_value(stat_name: String, value: float) -> String:
     return "%.2f" % value
 
 
+## A flat change to a stat, as opposed to `format_stat_value`'s absolute value:
+## a multiplier/fraction stat delta reads as a percent (+0.09 on
+## `area_size_multiplier` is "9%"), everything else stays a plain number.
+static func format_stat_delta(stat_name: String, value: float) -> String:
+    if stat_name in POINT_PERCENT_STATS:
+        return _percent_text(value)
+    if stat_name in PERCENT_STATS or stat_name in MULTIPLIER_STATS:
+        return _percent_text(value * 100.0)
+    return format_value(value)
+
+
 ## Fills a stat-list row: "Name: value", red while the shown value is negative.
 static func show_stat_row(label: Label, display_name: String, stat_name: String, value: float) -> void:
     var shown := format_stat_value(stat_name, value)

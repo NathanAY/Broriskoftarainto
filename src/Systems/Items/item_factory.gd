@@ -605,6 +605,7 @@ func _configure_dynamic_modifier(scene: PackedScene) -> PackedScene:
     var context := {
         "rng": rng,
         "stats": stats.stats if stats != null else {},
+        "stat_overrides": stat_overrides,
     }
     var mutated: bool = bool(instance.call("randomize_for_generation", context))
     if not mutated:
@@ -635,20 +636,35 @@ func _pick_stat_name(names: Array) -> String:
 func _pick_weight(stat_name: String) -> float:
     return maxf(0.0, float(stat_overrides.get(stat_name, {}).get("pick_weight", 1.0)))
 
-func _generate_stat_modifiers(chosen_stat, base_value) -> Dictionary:
-    var modifier_value = {}
-    if base_value == 0:
-        var override: Dictionary = stat_overrides.get(str(chosen_stat), {})
+## The flat amount one generated stat line gives for `stat_name`: the single rule
+## a stat item and a generation-randomized modifier (StatOnKillModifier) share.
+##
+## A stat with a base value rolls 5-10% of it. A base-0 stat uses its
+## `items.generation.stat_overrides` entry - a `min_roll`..`max_roll` range, else
+## its `roll` (default 1) - and every roll is then raised to `min_roll`.
+## `rng_source` may be null for the deterministic midpoint (0.075 of base, or
+## mid-range).
+static func roll_stat_flat(stat_name: String, base_value: float, rng_source: RandomNumberGenerator, overrides: Dictionary) -> float:
+    var override: Dictionary = overrides.get(stat_name, {})
+    var value: float
+    if is_zero_approx(base_value):
         if override.has("max_roll"):
-            # A range: `min_roll` (or 0) up to `max_roll`.
-            modifier_value["flat"] = rng.randf_range(float(override.get("min_roll", 0.0)), float(override["max_roll"]))
+            var low := float(override.get("min_roll", 0.0))
+            var high := float(override["max_roll"])
+            value = rng_source.randf_range(low, high) if rng_source != null else (low + high) / 2.0
         else:
-            modifier_value["flat"] = float(override.get("roll", 1.0))
+            value = float(override.get("roll", 1.0))
     else:
-        modifier_value["flat"] = float("%.2f" % [base_value * rng.randf_range(0.05, 0.1)])
-    var min_roll = stat_overrides.get(str(chosen_stat), {}).get("min_roll")
+        var fraction := rng_source.randf_range(0.05, 0.1) if rng_source != null else 0.075
+        value = float("%.2f" % [base_value * fraction])
+    var min_roll = override.get("min_roll")
     if min_roll != null:
-        modifier_value["flat"] = maxf(float(modifier_value["flat"]), float(min_roll))
+        value = maxf(value, float(min_roll))
+    return value
+
+
+func _generate_stat_modifiers(chosen_stat, base_value) -> Dictionary:
+    var modifier_value := {"flat": roll_stat_flat(str(chosen_stat), float(base_value), rng, stat_overrides)}
     # A neutral stat is a gain either way (fewer enemies for an economy build,
     # more for a fighter), so its gain line points down `neutral_stat_negative_chance`
     # of the time. Callers never roll one as a loss.

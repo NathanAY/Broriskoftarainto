@@ -79,6 +79,38 @@ func test_stat_on_kill_randomize_owns_stat_roll() -> void:
     collect_orphan_node_details()
 
 
+func test_stat_on_kill_roll_matches_item_generation_rule() -> void:
+    # The amount must come from ItemFactory.roll_stat_flat, the same
+    # `items.generation.stat_overrides` rule a stat item rolls. The old
+    # hand-rolled copy returned a flat 1.0 for any base-0 stat, which is 100%
+    # life leach or shop discount. The expectation is derived from the shared
+    # rule, so a config rebalance does not pin a number here.
+    var cases := [
+        {"stat": "life_leach", "base": 0.0},
+        {"stat": "shop_discount", "base": 0.0},
+        {"stat": "health", "base": 10.0},
+    ]
+    for entry in cases:
+        var stat_name := str(entry["stat"])
+        var available := {stat_name: float(entry["base"])}
+        var modifier: StatOnKillModifier = StatOnKillModifier.new()
+        add_child(modifier)
+        var rng := RandomNumberGenerator.new()
+        rng.seed = 12345
+        assert_bool(modifier.randomize_for_generation({"rng": rng, "stats": available})).is_true()
+        assert_str(modifier.target_stat).is_equal(stat_name)
+
+        # Replay the same draw: pick the only stat, then roll its amount.
+        var overrides: Dictionary = GameConfig.section("items.generation").get("stat_overrides", {})
+        var replay := RandomNumberGenerator.new()
+        replay.seed = 12345
+        replay.randi_range(0, available.size() - 1)
+        var expected := ItemFactory.roll_stat_flat(stat_name, float(entry["base"]), replay, overrides)
+        assert_float(modifier.add_amount).is_equal_approx(expected, 0.001)
+        modifier.free()
+    collect_orphan_node_details()
+
+
 func test_stat_on_kill_randomize_empty_stats_returns_false() -> void:
     var modifier: StatOnKillModifier = StatOnKillModifier.new()
     add_child(modifier)

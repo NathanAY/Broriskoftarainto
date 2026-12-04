@@ -392,15 +392,23 @@ func test_heal_on_event_tooltip_follows_configured_values() -> void:
 
 
 func test_stat_on_kill_tooltip_follows_configured_stat() -> void:
-    # The factory randomises target_stat / add_amount; the tooltip must show them.
-    var inst: Node = load("res://src/Systems/Items/modifiers/StatOnKillModifier.tscn").instantiate()
-    inst.set("target_stat", "damage")
-    inst.set("add_amount", 2.0)
-    var chance_text := str(snappedf(float(inst.call("proc_chance")) * 100.0, 0.1))
-    var configured: PackedScene = ItemBuilder.pack_instance(inst)
-    inst.free()
-    var item: Item = ItemBuilder.make_effect_item("Stat On Kill", "flavor", configured, {})
-    assert_that(ItemTooltip.tooltip_lines(item)).contains("effect: Stat On Kill — %s%% chance per kill to gain 2 damage per stack (Triggers on kill)" % chance_text)
+    # The factory randomises target_stat / add_amount; the tooltip must show them
+    # formatted like every other stat - a readable name and a percent for a
+    # multiplier stat - not the raw key and its raw delta.
+    var cases := [
+        {"stat": "area_size_multiplier", "amount": 0.09, "expected": "9% Area size multiplier"},
+        {"stat": "health", "amount": 2.0, "expected": "2 Health"},
+    ]
+    for entry in cases:
+        var inst: Node = load("res://src/Systems/Items/modifiers/StatOnKillModifier.tscn").instantiate()
+        inst.set("target_stat", entry["stat"])
+        inst.set("add_amount", entry["amount"])
+        var chance_text := str(snappedf(float(inst.call("proc_chance")) * 100.0, 0.1))
+        var configured: PackedScene = ItemBuilder.pack_instance(inst)
+        inst.free()
+        var item: Item = ItemBuilder.make_effect_item("Stat On Kill", "flavor", configured, {})
+        assert_that(ItemTooltip.tooltip_lines(item)).contains(
+            "effect: Stat On Kill — %s%% chance per kill to gain %s per stack (Triggers on kill)" % [chance_text, entry["expected"]])
 
 
 ## The effect row carries "Damage: base (final)" like a weapon card, derived from the

@@ -28,10 +28,11 @@ Damage.deal(ctx, event_manager)   # returns true when the hit landed
 `deal()` runs, in this fixed order:
 1. `before_deal_damage` on the attacker's bus — attacker bonuses (e.g. `PlusDamageToHealthyTargetModifier`).
 2. **Crit roll** — the source behind the hit rolls, where `stats` is the attacker's `Stats`. A weapon hit (`ctx.weapon`) uses `crit_chance_with(stats)` and `crit_multiplier_with(stats)`. An item effect's own hit (`ctx.item_effect`, e.g. shurikens and reflect) uses `item_crit_chance_with(stats)` and `item_crit_multiplier_with(stats)`, which read its `crit_chance` / `crit_multiplier` from its `game_config.json` section. A crit multiplies `final_amount`, sets `is_crit` and emits `on_crit`. Skipped when `ctx.can_crit` is false or neither a weapon nor an item effect is set.
-3. `Health.apply_damage()` on the target: **armor** (`final_amount *= 10 / (10 + armor)`, negative armor amplifies) → `before_take_damage` → subtract → `on_death` if lethal → `after_take_damage`. Returns false (and nothing below runs) when the target is already dead.
-4. `after_deal_damage` — every landed hit; damage numbers read it. A hit whose health and shield damage both total 0 floats no number.
-5. `on_hit` — **direct hits only** (`ctx.weapon` or `ctx.item_effect` set), then life leach.
-6. `on_kill` — when this hit killed the target.
+3. **Enemy damage multiplier** — `_scale_enemy_damage()` multiplies `final_amount` by `enemies.scaling.damage_dealt_multiplier` when the attacker is an `Enemy`. This is the roster-wide dial: contact weapons, enemy guns, boss attacks and coins all pass through it, so the roster is softened in one place rather than in each weapon `.tres`. It keys off the *attacker*, not the weapon, so a weapon the roster shares with the player (`Thorns`, `Pistol`) is untouched for the player.
+4. `Health.apply_damage()` on the target: **armor** (`final_amount *= 10 / (10 + armor)`, negative armor amplifies) → `before_take_damage` → subtract → `on_death` if lethal → `after_take_damage`. Returns false (and nothing below runs) when the target is already dead.
+5. `after_deal_damage` — every landed hit; damage numbers read it. A hit whose health and shield damage both total 0 floats no number.
+6. `on_hit` — **direct hits only** (`ctx.weapon` or `ctx.item_effect` set), then life leach.
+7. `on_kill` — when this hit killed the target.
 
 Dead targets: `Health` latches `is_dead` on the killing blow and rejects every later hit, because a dying entity stays in the tree for its whole death animation (~0.7s for an `Enemy`). Without that, a corpse would keep flashing, bursting and paying `on_kill` rewards. Do not guard damage with the owner's private state or groups; `Health` is the backstop.
 

@@ -29,6 +29,9 @@ var _shape: CollisionShape2D = null
 var _fired: bool = false
 var _corpse: Node = null
 var _bus: EventManager = null
+## Whether the thing this burst belongs to is an enemy, captured on entry so the
+## hit can still be recognised as enemy damage after the corpse is freed.
+var _owner_is_enemy: bool = false
 
 
 ## Plays the blast at this node's position, parented beside it so it outlives it.
@@ -45,6 +48,7 @@ func _spawn_visual(radius: float) -> void:
 
 
 func _ready() -> void:
+    _owner_is_enemy = get_parent() is Enemy
     _shape = get_node_or_null("CollisionShape2D")
     if _shape != null and _shape.shape is CircleShape2D:
         # The shape is a shared sub-resource of the scene, so it is duplicated
@@ -134,4 +138,11 @@ func _damage(target: Node, bus: EventManager) -> void:
     ctx.base_amount = blast_damage
     ctx.final_amount = blast_damage
     ctx.tags.append("explosion")
+    # A death blast is enemy damage like any other. `Damage.deal` applies the
+    # enemy multiplier itself when the attacker is still alive (the instant
+    # burst, still inside the death event), but a delayed burst goes off after
+    # the corpse - and its event bus - were freed, so there is no attacker left
+    # to key off and it would otherwise land at full strength.
+    if _owner_is_enemy and not (is_instance_valid(_corpse) and _corpse is Enemy):
+        ctx.final_amount *= Damage.enemy_damage_multiplier()
     Damage.deal(ctx, bus)

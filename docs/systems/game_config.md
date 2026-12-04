@@ -96,11 +96,14 @@ Read by `EnemySpawner.health_bonus(stage)`. An enemy's health is multiplied by `
 
 Damage is read by `EnemySpawner.damage_multiplier(stage)`, which enemies and bosses both use. It is geometric: each stage past the first multiplies the damage stat by `1 + damage_growth_per_stage`.
 
+How hard that damage actually lands is set by `damage_dealt_multiplier`, read by `Damage.enemy_damage_multiplier()` and applied in `Damage.deal()` to any hit whose attacker is an `Enemy`. It is the roster-wide dial: contact weapons, enemy guns, every boss attack and coin, and death blasts all pass through it, instead of each weapon `.tres` carrying a softened copy. Because it keys off the attacker, a weapon the roster shares with the player (`Thorns`, `Pistol`) is untouched for the player.
+
 | Key | Meaning |
 |---|---|
 | `health_bonus_pattern` | Bonus per stage within a cycle, as a fraction (`0.2` = +20%). Index 0 is stage 1. An empty list means no health scaling. |
 | `health_bonus_cycle_step` | Added to every entry for each cycle already finished. `0` makes the pattern repeat unchanged. |
 | `damage_growth_per_stage` | Damage step per stage, as a fraction (`0.2` = +20% per stage, compounding). Stage 2 = ×1.2, stage 3 = ×1.44. `0` means no damage scaling. |
+| `damage_dealt_multiplier` | Fraction of its number an enemy's hit lands (`0.5` = enemies deal half). `1` leaves the roster unchanged. Applied after the crit roll; a delayed death blast scales itself, since its attacker is gone by then. |
 
 With `[0, 0.2, 0.4, 0.2]` and step `0.2`, stages 1-9 get +0, 20, 40, 20, 20, 40, 60, 40, 40%.
 

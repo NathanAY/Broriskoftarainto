@@ -57,7 +57,7 @@ func test_the_burst_hits_a_damageable_inside_the_radius() -> void:
 
     assert_float(health.current_health).override_failure_message(
         "the death burst did not hit a damageable standing inside its radius"
-    ).is_equal(100.0 - BLAST_DAMAGE)
+    ).is_equal(100.0 - BLAST_DAMAGE * Damage.enemy_damage_multiplier())
 
 
 func test_the_burst_misses_a_damageable_outside_the_radius() -> void:
@@ -119,7 +119,7 @@ func test_a_delayed_burst_waits_then_hits_and_draws_the_blast() -> void:
 
     assert_float(health.current_health).override_failure_message(
         "the delayed burst never hit after its delay"
-    ).is_equal(100.0 - BLAST_DAMAGE)
+    ).is_equal(100.0 - BLAST_DAMAGE * Damage.enemy_damage_multiplier())
     var visuals := _root.get_children().filter(func(n): return n is ExplosionBurst)
     assert_int(visuals.size()).override_failure_message("no blast visual was drawn").is_equal(1)
     assert_float((visuals[0] as ExplosionBurst).radius).is_equal(expected_radius)
@@ -184,6 +184,28 @@ func test_an_instant_burst_shows_no_fuse() -> void:
     await get_tree().process_frame
 
     assert_int(_fuses().size()).is_equal(0)
+
+
+## The real danger path: the shipped Toadstinker delays its blast past its own
+## death animation, so the corpse (and its event bus, the only attacker
+## `Damage.deal` could read) is gone by the time it goes off. The blast must still
+## land at the same halved strength an instant one does - scaling itself, since
+## there is no attacker left to key off.
+func test_a_burst_that_outlives_its_corpse_still_lands_the_scaled_damage() -> void:
+    var enemy := _spawn_bursting_enemy()
+    var burst := enemy.get_node("AreaBurstOnEnter") as AreaBurstOnEnter
+    # Longer than the enemy's ~0.7s death animation, so the corpse is freed first.
+    burst.detonation_delay = 1.2
+    var health := DamageableBody.spawn(_root, Vector2(50, 0))
+
+    _kill(enemy)
+    await get_tree().create_timer(1.6).timeout
+
+    assert_bool(is_instance_valid(enemy)).override_failure_message(
+        "the corpse outlived the delay, so this is not the path the Toadstinker takes").is_false()
+    assert_float(health.current_health).override_failure_message(
+        "a blast after its corpse was freed landed at full strength"
+    ).is_equal(100.0 - BLAST_DAMAGE * Damage.enemy_damage_multiplier())
 
 
 func _fuses() -> Array[Node]:

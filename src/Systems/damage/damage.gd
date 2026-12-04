@@ -32,6 +32,7 @@ static func deal(ctx: DamageContext, bus: EventManager) -> bool:
 			ctx.attacker = bus.get_parent()
 		bus.emit_event("before_deal_damage", {"damage_context": ctx})
 		_roll_crit(ctx, bus)
+	_scale_enemy_damage(ctx)
 	if not health.apply_damage(ctx):
 		return false
 	# Only a weapon's direct hit is credited to it; secondary damage has no weapon.
@@ -58,6 +59,25 @@ static func armor_multiplier(armor: float) -> float:
 	if armor >= 0.0:
 		return 10.0 / (10.0 + armor)
 	return 1.0 - armor / 10.0
+
+## How much of its own number an enemy's hit actually lands, as a fraction.
+## Every attack an enemy makes - contact, a gun, a boss coin or attack, a death
+## blast - is multiplied by this, so the roster can be softened in one place
+## instead of in each weapon `.tres`. `game_config.json` `enemies.scaling`
+## (`0.5` = enemies deal half). A weapon shared with the player (Thorns, Pistol)
+## is left alone for the player because the scaling keys off the *attacker*, not
+## the weapon.
+static func enemy_damage_multiplier() -> float:
+	return float(GameConfig.section("enemies.scaling").get("damage_dealt_multiplier", 1.0))
+
+## Applies [method enemy_damage_multiplier] to a hit an `Enemy` is dealing.
+## Scaled after the crit roll and before armor, so it reduces the attacker's own
+## output rather than the target's defence. A hit whose attacker is gone (a death
+## burst that detonates after its corpse was freed) has no attacker to key off,
+## so its source is responsible for scaling it - see `area_burst_on_enter.gd`.
+static func _scale_enemy_damage(ctx: DamageContext) -> void:
+	if is_instance_valid(ctx.attacker) and ctx.attacker is Enemy:
+		ctx.final_amount *= enemy_damage_multiplier()
 
 
 ## The defender's armor step, run by `Health.apply_damage()` before any

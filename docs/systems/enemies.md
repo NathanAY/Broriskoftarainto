@@ -29,6 +29,9 @@
 - `Health.apply_damage(damage_context) -> bool` (`src/Systems/damage/health.gd`) is the single entry point for damage and the only place the dead check lives. It latches `Health.is_dead` on death, so a dying enemy is neither damaged nor heard from again.
 - Returning `false` means "the hit did not land": callers must skip their attacker-side events (`after_deal_damage`, `on_hit`, `on_kill`) for a rejected hit, or kill rewards pay out once per corpse. See `docs/systems/event_manager.md`.
 
+## Damage dealt
+- Every hit an enemy deals is scaled by `enemies.scaling.damage_dealt_multiplier` in `Damage.deal()` (see `docs/systems/damage.md`). It keys off the attacker being an `Enemy`, so contact weapons, guns, boss attacks and death blasts all obey it while a weapon shared with the player (`Thorns`, `Pistol`) is untouched for the player. Rebalance the roster's bite here, not in each weapon `.tres`.
+
 ## An enemy is configured, not just a scene
 One export on `Enemy` is what lets one scene stand in for several enemy types. Everything else about an enemy is still its `.tscn`.
 

@@ -325,6 +325,39 @@ func test_two_armor_items_reduce_once_by_the_summed_stat() -> void:
 	assert_float(ctx.final_amount).is_equal_approx(20.0 * Damage.armor_multiplier(10.0), 0.001)
 
 
+# ---------------- enemy damage scaling ----------------
+
+const ENEMY_SCENE := "res://src/Systems/enemies/Enemy.tscn"
+
+
+## Every hit an enemy deals is multiplied by `enemies.scaling.damage_dealt_multiplier`,
+## so the whole roster - contact, guns, boss attacks - is softened in one place.
+## Derived from the config, so a rebalance keeps the assertion honest.
+func test_an_enemy_hit_is_scaled_by_the_enemy_damage_multiplier() -> void:
+	var enemy: Enemy = auto_free(load(ENEMY_SCENE).instantiate())
+	add_child(enemy)
+	var target := _entity("Target")
+
+	var ctx := _hit(target, 20.0)
+	Damage.deal(ctx, _bus(enemy))
+
+	assert_float(ctx.final_amount).is_equal_approx(
+		20.0 * Damage.enemy_damage_multiplier(), 0.001)
+
+
+## The multiplier keys off the attacker being an `Enemy`, not off the weapon, so a
+## weapon the roster shares with the player (Thorns, Pistol) is left alone for the
+## player: a non-enemy attacker lands its full number.
+func test_a_non_enemy_hit_is_not_scaled() -> void:
+	var player := _entity("Character")
+	var target := _entity("Target")
+
+	var ctx := _hit(target, 20.0)
+	Damage.deal(ctx, _bus(player))
+
+	assert_float(ctx.final_amount).is_equal_approx(20.0, 0.001)
+
+
 # ---------------- listener phases ----------------
 
 func test_listeners_run_by_phase_not_by_subscription_order() -> void:

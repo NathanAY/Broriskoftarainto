@@ -14,6 +14,7 @@ JSON has no comments, so the meaning of each key lives here.
 | `modifiers` | one block per tuned modifier: `economy` (keyed by scene name), `spinning_shurikens`, `reflect_projectiles`, `stat_on_kill`, `needle_explosion`, `corpse_burst`, `miner_mine` |
 | `sounds` | `explosion`, `toadstinker_burst`, `run_event` |
 | `world` | `arena`, `trees` |
+| `weapons` | weapon firing timing, kept top level |
 | `stage_choice`, `final_boss` | stage flow and the final boss, kept top level |
 
 A new modifier's numbers go under `modifiers.<snake_name>`; its drop weight stays in `items.generation.modifier_weights`. The headings below use the full dotted path.
@@ -277,6 +278,14 @@ Read by `src/Systems/arena.gd`. The ground art is brown; each theme recolours it
 | `decor_chance` | Chance that each 64 px ground cell gets one decor sprite (from `tiles_decor.png`, or the theme's own `decor` sheet). |
 | `decor_scale` | Scale of a decor sprite (the sheet cells are 128x128 px, so 0.5 is 64x64, one ground cell). |
 | `themes` | List of themes, one picked per stage: `{name, hue_shift, saturation, brightness}` recolours the flat ground and the border (`hue_shift` is degrees, the art starts brown so ~75-100 is green; the others are multipliers). An optional `decor` is the path of an 8x8 sheet of transparent-background sprites, or a list of such paths (each sprite picks a sheet at random), scattered over the ground instead of the default sheet; unlike the default it is not recoloured, so pair it with a ground colour that suits it. Sheets are `src/Assets/tiles/tiles_<biome>_<n>.png` (pandora, moon, jungle, desert, lakebed, tundra); none is global, each is listed only on the ground colours that suit it (e.g. moon on `ash`/`night`/`moon`, tundra on `ice`/`snow`). Add a row for a new look; an empty list leaves the art brown. |
+
+## `weapons`
+
+Read by `BaseWeapon._first_shot_stagger()` in `src/Systems/weapon/BaseWeapon.gd`.
+
+| Key | Meaning |
+|---|---|
+| `first_shot_stagger` | Share of one firing cycle each weapon past the holder's first slot adds to its **first** shot's wait, so weapons equipped together do not all fire on the same frame. `0.1` spreads a six-weapon loadout over roughly half a cycle. It shifts only the opening shot: `wait_time` is restored immediately after, so the sustained fire rate is unchanged. `0` turns the stagger off; the first slot has no offset regardless. |
 
 ## `stage_choice`
 

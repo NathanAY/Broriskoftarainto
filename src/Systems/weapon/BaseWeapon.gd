@@ -196,6 +196,14 @@ func reset_stage_damage() -> void:
 
 var _current_attack_speed
 
+## Extra seconds this weapon's *first* shot waits beyond one normal fire cycle,
+## so weapons equipped together do not all fire on the same frame. One
+## `first_shot_stagger` step per slot on the holder (`_first_shot_stagger`). It
+## only shifts the opening shot: `_start_timer` restores `wait_time` right after
+## the longer countdown starts, so sustained fire is untouched. Zero for the first
+## weapon on a holder, so a lone weapon starts exactly as it always did.
+var _first_shot_delay: float = 0.0
+
 var holder_ref: WeakRef
 var stats: Stats
 var event_manager: Node
@@ -223,6 +231,15 @@ func apply_to(holder: Node) -> void:
     holder.add_child(timer) # attach to holder so it ticks
     timer.timeout.connect(_on_timeout)
     _update_timer_wait()
+    # Stagger the opening volley by this weapon's slot, so several weapons equipped
+    # in one frame do not all fire on the same frame. Slot 0 keeps no offset. The
+    # step is a fraction of this weapon's own cycle, so the spread scales with its
+    # cadence and is small next to a slow weapon's long wait (see
+    # `_first_shot_stagger`).
+    var weapon_holder := holder.get_node_or_null("WeaponHolder") as WeaponHolder
+    var slot := weapon_holder.weapons.find(self) if weapon_holder else 0
+    if slot > 0:
+        _first_shot_delay = _first_shot_stagger() * float(slot) * timer.wait_time
     # A Timer only ticks once it is inside the scene tree, and calling start()
     # before that is an engine error rather than a deferred start. Weapons can be
     # equipped while their holder is still off-tree - buying in the shop builds
@@ -235,7 +252,7 @@ func apply_to(holder: Node) -> void:
     # handler on the holder would still see an off-tree timer and fail exactly as
     # before. Waiting on the timer itself cannot run early.
     if timer.is_inside_tree():
-        timer.start()
+        _start_timer()
     else:
         timer.tree_entered.connect(_start_timer_when_holder_enters_tree, CONNECT_ONE_SHOT)
 
@@ -248,7 +265,30 @@ func apply_to(holder: Node) -> void:
 ## off-tree when the weapon was equipped. One-shot, so it fires at most once.
 func _start_timer_when_holder_enters_tree() -> void:
     if timer and is_instance_valid(timer):
+        _start_timer()
+
+## Starts the firing timer, holding the first shot back by [member _first_shot_delay].
+##
+## `Timer.start(time_sec)` waits `time_sec` for the first timeout **and writes
+## `wait_time` to it**, which would slow every later shot too. Restoring `wait_time`
+## immediately after keeps the longer first countdown while the timer reverts to
+## the weapon's real cycle from the second shot on, so the offset never changes the
+## sustained rate. Zero delay passes no argument, so a lone weapon starts the way
+## it always did.
+func _start_timer() -> void:
+    if _first_shot_delay > 0.0:
+        var cycle := timer.wait_time
+        timer.start(cycle + _first_shot_delay)
+        timer.wait_time = cycle
+    else:
         timer.start()
+
+## Share of one firing cycle each slot past the first adds to its first-shot wait,
+## read from `game_config.json`. With 0.1 a six-weapon loadout spreads its opening
+## volley over half a cycle.
+func _first_shot_stagger() -> float:
+    var stagger: float = GameConfig.section("weapons").get("first_shot_stagger", 0.1)
+    return stagger
 
 func remove_from(_holder: Node) -> void:
     WeaponBuiltinEffects.detach(self)

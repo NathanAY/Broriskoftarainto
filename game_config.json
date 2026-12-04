@@ -152,6 +152,7 @@
 		},
 		"trees": {"roll_interval": 2.0, "spawn_chance": 0.15, "health": 20.0, "coins_min": 3, "coins_max": 6, "item_drop_chance": 0.1, "min_player_distance": 250.0, "arena_margin": 120.0, "spawn_attempts": 10, "sprout_time": 1.0}
 	},
+	"weapons": {"first_shot_stagger": 0.1},
 	"stage_choice": {"every_stages": 3},
 	"final_boss": {
 		"phase_thresholds": [0.65, 0.30],

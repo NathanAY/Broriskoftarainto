@@ -72,8 +72,13 @@ func _pick_goal(creature_self: CharacterBody2D, target: Node) -> Vector2:
 
 
 func _live_egg_count() -> int:
-    # filter() returns an untyped Array, so it cannot be assigned to Array[Node] directly.
-    _eggs.assign(_eggs.filter(func(egg: Node) -> bool: return is_instance_valid(egg) and egg.is_in_group("enemies")))
+    # A freed egg is no longer a `Node` to the typed lambda, so filter() would
+    # throw on it and drop the still-live eggs too. Loop and test validity first.
+    var live: Array[Node] = []
+    for egg in _eggs:
+        if is_instance_valid(egg) and egg.is_in_group("enemies"):
+            live.append(egg)
+    _eggs.assign(live)
     return _eggs.size()
 
 

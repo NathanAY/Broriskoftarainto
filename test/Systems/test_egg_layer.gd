@@ -129,6 +129,24 @@ func test_a_destroyed_egg_frees_a_slot_for_the_next_one() -> void:
 	assert_bool(eggs[0] == first).is_false()
 
 
+func test_a_freed_egg_does_not_hide_the_live_ones() -> void:
+	_cfg({"egg_interval": 0.1, "lay_pause": 0.1, "max_eggs": 5, "hatch_time": 999.0, "keep_away": 10.0})
+	var layer: Enemy = _layer_with_target(Vector2(5000, 5000))["layer"]
+	for _i in 200:
+		layer.behaviour.process_movement(layer, 0.1)
+	var eggs := _container.get_children().filter(
+		func(c: Node) -> bool: return c.scene_file_path.ends_with("EnemyEgg.tscn"))
+	var count_before := eggs.size()
+
+	# Free one for real. A freed node is a plain Object, not a `Node`, so a typed
+	# filter() over it used to throw and wipe every still-live egg from the count.
+	eggs[0].queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_int(layer.behaviour._live_egg_count()).is_equal(count_before - 1)
+
+
 func test_the_layer_runs_away_from_a_player_inside_keep_away() -> void:
 	_cfg({"keep_away": 400.0, "egg_interval": 999.0})
 	var ctx := _layer_with_target(Vector2(-100, 0))

@@ -31,6 +31,9 @@ const PANEL_RADIUS := 8
 @onready var icon_plate: PanelContainer = $Margin/VBox/Header/IconPlate
 @onready var name_label: Label = $Margin/VBox/Header/NameBox/NameLabel
 @onready var type_badge: Label = $Margin/VBox/Header/NameBox/TypeBadge
+## The weapon's class line, under the name and the "WEAPON" badge: "Firearm 3/4
+## · Precision 1/2". Hidden for items and characters.
+@onready var class_label: Label = $Margin/VBox/Header/NameBox/ClassLabel
 @onready var info_scroll: ScrollContainer = $Margin/VBox/InfoScroll
 @onready var info_label: RichTextLabel = $Margin/VBox/InfoScroll/InfoLabel
 @onready var separator: HSeparator = $Margin/VBox/Separator
@@ -64,6 +67,7 @@ func set_resource(resource: Resource) -> void:
     is_weapon = resource is BaseWeapon
     _clear_icon()
     type_badge.visible = is_weapon
+    _update_class_label(resource)
     if resource == null:
         name_label.text = ""
         info_label.text = ""
@@ -76,6 +80,23 @@ func set_resource(resource: Resource) -> void:
     _add_icon(make_icon(resource, _icon_size()))
     refresh_body()
     _on_resource_changed()
+
+
+## Puts the weapon's class line under the name, where it reads as part of the
+## header rather than as another stat row. The counts come from the holder the
+## weapon belongs to; a card with no holder (a preview) shows the tags alone.
+func _update_class_label(resource: Resource) -> void:
+    if class_label == null:
+        return
+    if not (resource is BaseWeapon):
+        class_label.visible = false
+        class_label.text = ""
+        return
+    var weapon: BaseWeapon = resource
+    var holder := ItemTooltip.weapon_holder(weapon, holder_stats)
+    var counts := holder.class_counts() if holder != null else {}
+    class_label.text = WeaponClasses.header_text(weapon, counts, holder != null)
+    class_label.visible = not class_label.text.is_empty()
 
 
 ## Rebuilds only the stat body, e.g. after the holder's stats changed.
@@ -196,8 +217,26 @@ static func tone_color(tone: int) -> Color:
             return COLOR_POSITIVE
         ItemCardRow.Tone.NEGATIVE:
             return COLOR_NEGATIVE
+        ItemCardRow.Tone.MUTED:
+            return COLOR_MUTED
         _:
             return COLOR_NEUTRAL
+
+
+## Places `panel` beside `anchor` (a card's global rect), to the right when it
+## fits and to the left otherwise, clamped inside the viewport. Shared by the
+## tooltip and the shop offer card so their set-bonus cards sit the same way.
+static func place_beside(panel: Control, anchor: Rect2) -> void:
+    if panel == null:
+        return
+    var viewport_size := panel.get_viewport_rect().size
+    var gap := 16.0
+    var pos := anchor.position + Vector2(anchor.size.x + gap, 0.0)
+    if pos.x + panel.size.x > viewport_size.x:
+        pos.x = anchor.position.x - panel.size.x - gap
+    pos.x = maxf(pos.x, 0.0)
+    pos.y = clampf(pos.y, 0.0, maxf(viewport_size.y - panel.size.y, 0.0))
+    panel.global_position = pos
 
 
 ## Makes a node tree click-through so the row that owns the tooltip keeps

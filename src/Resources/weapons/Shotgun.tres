@@ -44,6 +44,7 @@ pellet_count = 5
 projectile_scene = ExtResource("1_hd58x")
 name = "Shotgun"
 description = "Shotgun"
+classes = Array[String](["Firearm", "Spray"])
 base_attack_speed = 0.8
 base_damage = 3.5
 crit_chance = 0.1

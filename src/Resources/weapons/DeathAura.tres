@@ -80,6 +80,7 @@
 script = ExtResource("1_363sm")
 name = "DeathAura"
 description = "Area weapon. Hits every enemy around the wielder."
+classes = Array[String](["Ward"])
 base_attack_speed = 2.0
 base_damage = 1.0
 crit_chance = 0.0

@@ -14,6 +14,9 @@ const UNAFFORDABLE_MODULATE := Color(0.55, 0.55, 0.6, 1)
 
 const FADE_OUT_TIME := 0.15
 
+## The set-bonus card shown beside a weapon offer while it is hovered.
+const SET_BONUSES_SCENE: PackedScene = preload("res://src/ui/WeaponSetBonuses.tscn")
+
 @onready var price_plate: PanelContainer = $Margin/VBox/PricePlate
 @onready var price_label: Label = $Margin/VBox/PricePlate/PriceLabel
 @onready var primary_button: Button = $Margin/VBox/Buttons/PrimaryButton
@@ -28,6 +31,7 @@ var _locked: bool = false
 var _affordable: bool = true
 var _hovered: bool = false
 var _resolving: bool = false
+var _set_bonuses: WeaponSetBonuses = null
 ## The scene's name colour, restored when a rare offer is replaced by a common one.
 var _default_name_color: Color = Color.WHITE
 
@@ -37,12 +41,17 @@ func _ready() -> void:
     _default_name_color = name_label.get_theme_color("font_color")
     mouse_entered.connect(func() -> void:
         _hovered = true
-        _refresh_border())
+        _refresh_border()
+        _show_set_bonuses())
     mouse_exited.connect(func() -> void:
         _hovered = false
-        _refresh_border())
+        _refresh_border()
+        _hide_set_bonuses())
     info_label.meta_hover_started.connect(_on_stat_line_hovered)
     info_label.meta_hover_ended.connect(_on_stat_line_left)
+    # The bonus card is a sibling in the shop's CanvasLayer, so it has to be
+    # freed with the offer it belongs to.
+    tree_exiting.connect(_free_set_bonuses)
 
 
 ## A stat line is a `[url]` link named after its stat. Hover shows the same hint
@@ -72,6 +81,10 @@ func _on_resource_changed() -> void:
         name_label.add_theme_color_override("font_color", BaseWeapon.RARITY_COLORS[item.rarity])
     else:
         name_label.add_theme_color_override("font_color", _default_name_color)
+    if _hovered:
+        _show_set_bonuses()
+    else:
+        _hide_set_bonuses()
 
 
 func _is_rare() -> bool:
@@ -109,6 +122,7 @@ func set_affordable(affordable: bool) -> void:
 ## sold so the row does not snap shut.
 func fade_out_and_free() -> void:
     _resolving = true
+    _hide_set_bonuses()
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     var tween := create_tween()
     tween.tween_property(self, "modulate:a", 0.0, FADE_OUT_TIME)
@@ -120,6 +134,56 @@ func fade_out_and_free() -> void:
 ## count a card that is already being resolved.
 func is_resolving() -> bool:
     return _resolving
+
+
+## Shows the full set-bonus card beside a weapon offer while it is hovered.
+## Non-weapon offers hide it.
+func _show_set_bonuses() -> void:
+    if not (item is BaseWeapon):
+        _hide_set_bonuses()
+        return
+    var weapon: BaseWeapon = item
+    var holder := ItemTooltip.weapon_holder(weapon, holder_stats)
+    var counts := holder.class_counts() if holder != null else {}
+    var panel := _ensure_set_bonuses()
+    if panel != null and panel.show_for(weapon, counts):
+        ItemDisplayPanel.place_beside(panel, get_global_rect())
+
+
+func _hide_set_bonuses() -> void:
+    if _set_bonuses != null and is_instance_valid(_set_bonuses):
+        _set_bonuses.visible = false
+
+
+## Built lazily on the first weapon hover: a shop card is instantiated while its
+## own row is still setting up children, where adding a sibling is rejected.
+func _ensure_set_bonuses() -> WeaponSetBonuses:
+    if _set_bonuses != null and is_instance_valid(_set_bonuses):
+        return _set_bonuses
+    var overlay := _overlay_parent()
+    if overlay == null:
+        return null
+    _set_bonuses = SET_BONUSES_SCENE.instantiate()
+    _set_bonuses.name = "WeaponSetBonuses"
+    overlay.add_child(_set_bonuses)
+    return _set_bonuses
+
+
+## The first CanvasLayer above this card (the ShopMenu), so the card floats over
+## the offer row instead of taking a slot in it.
+func _overlay_parent() -> Node:
+    var node := get_parent()
+    while node != null:
+        if node is CanvasLayer:
+            return node
+        node = node.get_parent()
+    return get_tree().current_scene if get_tree() != null else null
+
+
+func _free_set_bonuses() -> void:
+    if _set_bonuses != null and is_instance_valid(_set_bonuses):
+        _set_bonuses.queue_free()
+    _set_bonuses = null
 
 
 func _refresh_price_hint() -> void:

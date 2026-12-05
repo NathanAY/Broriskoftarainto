@@ -142,8 +142,17 @@ func display_stat_names() -> Array:
 const HIDDEN_AT_ONE_STATS: Array[String] = ["area_size_multiplier", "projectile_speed_multiplier", "attack_range_multiplier"]
 
 
+## Set-bonus numbers the weapon getters read. They are rules, not character
+## stats, so the stat panel never lists them. `WeaponClasses.STAT_PREFIX` is the
+## one definition; repeated here because Stats must not depend on the weapon
+## folder to hide a key.
+const WEAPON_CLASS_STAT_PREFIX := "weapon_class_"
+
+
 ## True while the stat has nothing to show: 0, or for [constant HIDDEN_AT_ONE_STATS] 1.0.
 func is_hidden_in_panel(stat_name: String) -> bool:
+    if stat_name.begins_with(WEAPON_CLASS_STAT_PREFIX):
+        return true
     var neutral := 1.0 if stat_name in HIDDEN_AT_ONE_STATS else 0.0
     return is_equal_approx(get_stat(stat_name), neutral)
 

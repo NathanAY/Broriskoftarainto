@@ -24,6 +24,11 @@ var event_manager: EventManager:
 ## How many weapons this holder may carry; 0 is no limit. The player's holder
 ## sets 6 in `Character.tscn`. Enemies keep 0 - the boss carries more than six.
 @export var max_weapons: int = 0
+## Whether the holder's weapons count toward weapon-class set bonuses. Only the
+## player's holder sets this (`Character.tscn`); an enemy carrying the same
+## weapons gets the plain ones, because a set bonus is a build reward the player
+## chooses and the roster would get for free on every grunt.
+@export var set_bonus_enabled: bool = false
 ## Refuses every weapon that is not a `ProjectileWeapon`. Set by the Miner's
 ## `MinerMineModifier`, which can only pack projectiles into its mines.
 var ranged_only: bool = false
@@ -57,6 +62,14 @@ var weapon_timers: Dictionary = {}   # key: weapon_instance (Resource), value: T
 ## pass, so `add_weapon` appending inside the loop body makes the loop extend
 ## itself and never terminate. The second tree entry hangs the game.
 var equipped: Dictionary = {}
+
+## The stat modifier this holder publishes for its weapon classes, kept so it can
+## be taken back off exactly as it was added.
+var _set_bonus_stat_entry: Dictionary = {}
+## Bound modifier nodes this holder attached for its class tiers (bounce, poison,
+## armor shred...). They are scoped by `BaseModifier.bound_class`, not by weapon
+## instance, because the bonus has to reach weapons bought later too.
+var _set_bonus_nodes: Array[BaseModifier] = []
 
 func _ready() -> void:
     # Equipping is deferred by one idle frame on purpose. `_ready` runs while the
@@ -125,6 +138,64 @@ func can_add_weapon(weapon_resource: BaseWeapon) -> bool:
 func accepts_kind(weapon_resource: BaseWeapon) -> bool:
     return weapon_resource != null and (not ranged_only or weapon_resource is ProjectileWeapon)
 
+## How many equipped weapons carry each class tag. A two-tag weapon counts once
+## toward each; rarity and duplicates do not change the count. Public because the
+## weapon card prints the same numbers the bonuses are built from.
+func class_counts() -> Dictionary:
+    var counts := {}
+    for weapon in weapons:
+        if weapon == null:
+            continue
+        for tag in weapon.classes:
+            var key := str(tag)
+            if key.is_empty():
+                continue
+            counts[key] = int(counts.get(key, 0)) + 1
+    return counts
+
+## Rebuilds the set-bonus stats and effect nodes from what is currently equipped.
+## Called after every add, remove and combine; cheap enough at six weapons, and
+## rebuilding the effects keeps their config in lockstep with the current counts.
+func _refresh_set_bonuses() -> void:
+    _clear_set_bonuses()
+    if not set_bonus_enabled:
+        return
+    var counts := class_counts()
+    if counts.is_empty():
+        return
+
+    var stats_node := _stats_node()
+    var stat_entry := WeaponClasses.stat_modifier_entry(counts)
+    if stats_node != null and not stat_entry.is_empty():
+        _set_bonus_stat_entry = stat_entry
+        stats_node.add_modifier(stat_entry)
+
+    if event_manager == null:
+        return
+    for effect in WeaponClasses.effect_entries(counts):
+        var node := WeaponBuiltinEffects.attach_effect(
+                str(effect["key"]), effect["config"], self, event_manager,
+                null, str(effect["class_name"]))
+        if node != null:
+            _set_bonus_nodes.append(node)
+
+func _clear_set_bonuses() -> void:
+    var stats_node := _stats_node()
+    if not _set_bonus_stat_entry.is_empty() and stats_node != null:
+        stats_node.remove_modifier(_set_bonus_stat_entry)
+    _set_bonus_stat_entry = {}
+    for node in _set_bonus_nodes:
+        if is_instance_valid(node):
+            node.detach()
+            node.queue_free()
+    _set_bonus_nodes.clear()
+
+func _stats_node() -> Stats:
+    var owner_node := hold_owner
+    if not is_instance_valid(owner_node):
+        return null
+    return owner_node.get_node_or_null("Stats") as Stats
+
 ## Merges an equipped weapon with its equipped duplicate: the duplicate is
 ## removed and `weapon_inst` climbs one rarity. Returns false when it has no
 ## duplicate of the same rarity (or is already legendary).
@@ -163,6 +234,7 @@ func add_weapon(weapon_resource: BaseWeapon) -> bool:
     equipped[weapon_inst] = true
     # Equip (create timer + start firing)
     _equip_weapon(weapon_inst)
+    _refresh_set_bonuses()
     if event_manager:
         event_manager.emit_event("on_weapon_changes", {"weapon_inst": weapon_inst, "hold_owner": hold_owner})
     return true
@@ -189,6 +261,7 @@ func remove_weapon(weapon_inst: BaseWeapon) -> void:
     # it as live. `add_weapon` always hands out a fresh duplicate, so this cannot
     # make a stale instance re-equip itself.
     equipped.erase(weapon_inst)
+    _refresh_set_bonuses()
     # reposition remaining visuals
     _reposition_weapons()
     if event_manager:

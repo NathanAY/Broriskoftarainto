@@ -45,6 +45,10 @@ func _on_hit(event: Dictionary) -> void:
     var hit_damage := float(event["damage_context"].base_amount) * damage_multiplier
     var base_damage := hit_damage * (1.0 + (damage_per_stack * (_active_stacks() - 1)))
     if existing:
+        # All poison sources on a target share one `PoisonEffect`, so a source
+        # with a higher cap (the Ward set bonus) must raise the live cap, or its
+        # extra stacks would never be reachable once another source applied first.
+        existing.max_stacks = maxi(existing.max_stacks, max_stacks)
         existing.add_poison()
     else:
         var p = PoisonEffect.new()

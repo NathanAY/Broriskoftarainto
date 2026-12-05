@@ -44,6 +44,7 @@ script = ExtResource("1_yx5y6")
 projectile_scene = ExtResource("1_120iq")
 name = "Pistol"
 description = "Pistol"
+classes = Array[String](["Firearm", "Precision"])
 base_attack_speed = 0.9
 base_damage = 11.5
 crit_chance = 0.25

@@ -21,6 +21,10 @@ const RARITY_COLORS: Array[Color] = [
 
 @export var name: String
 @export var description: String
+## Weapon classes this weapon belongs to (Firearm, Precision, Spray, Brawl,
+## Ward). Every equipped weapon counts once per tag toward its classes' set
+## bonuses; see `WeaponClasses` and `docs/systems/weapons.md`.
+@export var classes: Array[String] = []
 @export var rarity: Rarity = Rarity.COMMON
 @export var base_attack_speed: float = 1.0
 @export var base_damage: float = 5.0
@@ -160,26 +164,54 @@ func _holder_disarms_weapons() -> bool:
     var weapon_holder := owner_node.get_node_or_null("WeaponHolder") as WeaponHolder
     return weapon_holder != null and weapon_holder.weapons_deal_no_damage
 
+## Whether this weapon carries `tag` and therefore gains that class's set bonuses.
+func has_class(tag: String) -> bool:
+    return classes.has(tag)
+
+## This weapon's share of one class bonus, summed over its tags. A Pistol is
+## Firearm and Precision, so it reads both `weapon_class_firearm_*` and
+## `weapon_class_precision_*`; a Fist reads only Precision and Brawl. A weapon
+## with no tag gets 0, which is what keeps a mixed build from collecting a
+## bonus its class does not earn.
+func class_stat_with(holder_stats: Stats, bonus: String) -> float:
+    if not is_instance_valid(holder_stats):
+        return 0.0
+    var total := 0.0
+    for tag in classes:
+        total += holder_stats.get_stat(WeaponClasses.stat_key(tag, bonus))
+    return total
+
 ## Chance a direct hit crits, as `holder_stats` sees it: this weapon's own chance
-## times (1 + the holder's `critical_chance_increase`). Also asked of a shop offer,
-## so its card can show the player's number.
+## times (1 + the holder's `critical_chance_increase`) times its classes'
+## increases. Also asked of a shop offer, so its card can show the player's number.
 func crit_chance_with(holder_stats: Stats) -> float:
     if not is_instance_valid(holder_stats):
         return crit_chance
-    return crit_chance * (1.0 + holder_stats.get_stat("critical_chance_increase"))
+    var increase := holder_stats.get_stat("critical_chance_increase") \
+            + class_stat_with(holder_stats, "critical_chance_increase")
+    return crit_chance * (1.0 + increase)
 
 ## Damage multiplier of a crit, as `holder_stats` sees it: this weapon's own
-## multiplier times (1 + the holder's `critical_multiplier_increase`).
+## multiplier times (1 + the holder's `critical_multiplier_increase`) times its
+## classes' increases.
 func crit_multiplier_with(holder_stats: Stats) -> float:
     if not is_instance_valid(holder_stats):
         return crit_multiplier
-    return crit_multiplier * (1.0 + holder_stats.get_stat("critical_multiplier_increase"))
+    var increase := holder_stats.get_stat("critical_multiplier_increase") \
+            + class_stat_with(holder_stats, "critical_multiplier_increase")
+    return crit_multiplier * (1.0 + increase)
 
 ## Attacks per second held by `holder_stats`; the same number the fire timer uses.
 func attack_speed_with(holder_stats: Stats) -> float:
     if not is_instance_valid(holder_stats):
         return base_attack_speed
-    return base_attack_speed * holder_stats.get_stat("attack_speed")
+    var speed := holder_stats.get_stat("attack_speed")
+    return base_attack_speed * speed * (1.0 + class_stat_with(holder_stats, "attack_speed_increase"))
+
+## Fire a second volley every Nth attack (0 = never). A class bonus; read by
+## `_on_timeout` so it applies to every attack regardless of weapon subclass.
+func double_shot_every_with(holder_stats: Stats) -> int:
+    return int(class_stat_with(holder_stats, "double_shot_every"))
 
 ## Damage this weapon's direct hits have dealt in the current stage. It keeps its
 ## value through the shop and is cleared when the next stage starts
@@ -204,6 +236,11 @@ var _current_attack_speed
 ## weapon on a holder, so a lone weapon starts exactly as it always did.
 var _first_shot_delay: float = 0.0
 
+## Attacks landed since `apply_to`, counted for the Firearm set bonus's
+## "every Nth attack fires twice". Reset per equip so a combine or swap does not
+## carry a half-finished cycle.
+var _attack_count: int = 0
+
 var holder_ref: WeakRef
 var stats: Stats
 var event_manager: Node
@@ -224,6 +261,7 @@ func apply_to(holder: Node) -> void:
     event_manager = holder.get_node_or_null("EventManager")
     stats = holder.get_node_or_null("Stats")
     ignore_groups = holder.get_groups().filter(func(g): return g != "damageable")
+    _attack_count = 0
 
     # create and start timer
     timer = Timer.new()
@@ -329,7 +367,13 @@ func _on_timeout() -> void:
         targets = target_selector.find_targets(sprite_node, get_range_px(), holder)
 
     if targets.size() > 0:
+        _attack_count += 1
         try_shoot(targets)
+        # A class bonus can make every Nth attack a double volley. Counted here
+        # rather than in a subclass so Pistol, SMG and Shotgun all share it.
+        var every := double_shot_every_with(stats)
+        if every > 0 and _attack_count % every == 0:
+            try_shoot(targets)
 
 func _update_timer_wait() -> void:
     if not timer: return

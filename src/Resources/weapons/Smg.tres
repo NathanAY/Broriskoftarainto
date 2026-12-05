@@ -41,6 +41,7 @@ script = ExtResource("2_smg")
 projectile_scene = ExtResource("1_proj")
 name = "SMG"
 description = "SMG"
+classes = Array[String](["Firearm", "Spray"])
 base_attack_speed = 5
 base_damage = 2.0
 crit_chance = 0.12

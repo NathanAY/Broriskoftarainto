@@ -36,6 +36,12 @@ var stacks: Array[bool] = []  # each entry = active/inactive
 ## modifiers leave it null (holder-wide, unchanged behavior).
 var bound_weapon: Object = null
 
+## When non-empty, handler events must carry a weapon that has this class tag.
+## Weapon-class set bonuses bind this way because the bonus is not attached to
+## one weapon instance: it has to reach every weapon of the class held, now and
+## after the next purchase.
+var bound_class: String = ""
+
 ## Declares this modifier as a BENEFIT or a COST for UI colouring. Defaults to
 ## BENEFIT so every existing modifier keeps rendering exactly as before.
 @export var effect_kind: EffectKind = EffectKind.BENEFIT
@@ -157,8 +163,12 @@ func _unsubscribe_all() -> void:
 	_subscriptions.clear()
 
 ## True when this modifier may react to an event payload. Unbound modifiers
-## react to everything; bound ones only to events from their weapon.
+## react to everything; bound ones only to events from their weapon or from a
+## weapon carrying their class.
 func _is_bound_event(data: Dictionary) -> bool:
+	if not bound_class.is_empty():
+		var weapon := event_weapon(data)
+		return weapon != null and weapon.has_method("has_class") and weapon.has_class(bound_class)
 	if bound_weapon == null:
 		return true
 	return event_weapon(data) == bound_weapon

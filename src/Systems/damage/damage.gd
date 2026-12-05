@@ -89,6 +89,10 @@ static func _apply_life_leach(ctx: DamageContext) -> void:
 	if stats == null or health == null:
 		return
 	var chance := maxf(stats.get_stat("life_leach"), 0.0)
+	# The Brawl set bonus is scoped to the weapon behind the hit, so a Fist heals
+	# and a Pistol held at the same time does not.
+	if ctx.weapon != null:
+		chance += maxf(ctx.weapon.class_stat_with(stats, "life_leech"), 0.0)
 	var procs := int(chance)
 	if randf() < chance - floorf(chance):
 		procs += 1

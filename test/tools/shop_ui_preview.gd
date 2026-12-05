@@ -86,10 +86,13 @@ func _ready() -> void:
 
 	var weapon_holder: WeaponHolder = character.get_node("WeaponHolder")
 	# The player's limit, so the shot shows the count and the empty slots. Two
-	# pistols, so one pair of tiles carries the Combine button.
+	# pistols, so one pair of tiles carries the Combine button. Equipped through
+	# `add_weapon` and with set bonuses on, so the weapon tooltips also show the
+	# class rows the real player sees.
 	weapon_holder.max_weapons = 6
+	weapon_holder.set_bonus_enabled = true
 	for weapon in SAMPLE_WEAPONS:
-		weapon_holder.weapons.append(load("res://src/Resources/weapons/%s.tres" % weapon).duplicate(true))
+		weapon_holder.add_weapon(load("res://src/Resources/weapons/%s.tres" % weapon))
 
 	character.stats.set_base_stat("money", 78)
 	# Some economy stats, so the shot shows the payday line, the discounted

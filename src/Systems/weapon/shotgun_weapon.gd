@@ -15,12 +15,17 @@ func tooltip_details() -> Array:
 func projectiles_per_attack() -> int:
     return pellet_count
 
+## This weapon's cone as `holder_stats` sees it, after the Spray set bonus.
+func spread_with(holder_stats: Stats) -> float:
+    return maxf(0.0, spread_angle * (1.0 - class_stat_with(holder_stats, "spread_reduction")))
+
 func try_shoot(targets: Array[Node]) -> void:
     SoundManager.play_random(attack_sound, [], -20, 0.2)
     var dir = (targets[0].global_position - sprite_node.global_position).normalized()
+    var spread := spread_with(stats)
     for i in range(pellet_count):
         var p: Projectile = shoot_projectile(targets[0])
-        var angle = deg_to_rad(randf_range(-spread_angle, spread_angle))
+        var angle = deg_to_rad(randf_range(-spread, spread))
         var rotated = dir.rotated(angle)
         p.set_direction(rotated)
         p.damage = current_damage

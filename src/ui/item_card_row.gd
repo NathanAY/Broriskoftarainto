@@ -23,6 +23,7 @@ enum Tone {
     NEUTRAL,
     POSITIVE,
     NEGATIVE,
+    MUTED,  ## A real line the player does not have yet (the next set tier).
 }
 
 var kind: Kind = Kind.STAT

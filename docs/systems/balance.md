@@ -167,6 +167,16 @@ Three notes on how these were derived, because they are the parts that are easy 
 
 Full design rules and a worked example in Section 5.
 
+### 2.2.3 Weapon-class set bonuses
+
+A weapon class's three tiers (2 / 4 / 6 weapons, `weapon_classes` in `game_config.json`) are budgeted as **one step of the weapon tier table**, not as items:
+
+> **All tiers of one class together ≤ ×1.6** of the class weapons' damage with no tier.
+
+A full six-weapon commitment is a real power spike and should feel like one, but it may not beat the ×1.6 step between adjacent weapon tiers (§2.2). Treat the tiers roughly as ×1.10 at 2, another ×1.15 at 4 and another ×1.25 at 6; a tier that breaks the product has to shrink. The bonus is scoped by `BaseWeapon.classes`, so a mixed build pays slots without collecting the full set — that is the cost the ×1.6 buys.
+
+The rule is not enforced by a test yet; the tiers ship as starting proposals in `game_config.json`. See `docs/systems/weapons.md`, "Weapon classes and set bonuses".
+
 ### 2.3 The scaling budget across a whole run
 
 **[PROPOSED]** Total player power at the end of each stage, measured in multiples of the T0 baseline:

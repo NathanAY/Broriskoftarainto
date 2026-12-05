@@ -7,8 +7,12 @@ class_name SmgWeapon
 
 func tooltip_details() -> Array:
     var details := super.tooltip_details()
-    details.append(["Spread", "±%d°" % int(spread_angle)])
+    details.append(["Spread", "±%d°" % int(spread_with(stats))])
     return details
+
+## This weapon's spread as `holder_stats` sees it, after the Spray set bonus.
+func spread_with(holder_stats: Stats) -> float:
+    return maxf(0.0, spread_angle * (1.0 - class_stat_with(holder_stats, "spread_reduction")))
 
 func try_shoot(targets: Array[Node]) -> void:
     SoundManager.play_random(attack_sound, [], -20, 0.2)
@@ -16,4 +20,5 @@ func try_shoot(targets: Array[Node]) -> void:
     if p == null:
         return
     var dir: Vector2 = (targets[0].global_position - sprite_node.global_position).normalized()
-    p.set_direction(dir.rotated(deg_to_rad(randf_range(-spread_angle, spread_angle))))
+    var spread := spread_with(stats)
+    p.set_direction(dir.rotated(deg_to_rad(randf_range(-spread, spread))))

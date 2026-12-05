@@ -37,6 +37,7 @@ script = ExtResource("1_ukhvm")
 melee_scene = ExtResource("1_gd444")
 name = "Fist"
 description = "Fist"
+classes = Array[String](["Precision", "Brawl"])
 base_damage = 10.0
 crit_chance = 0.15
 crit_multiplier = 3.0

@@ -11,11 +11,15 @@
 extends RefCounted
 class_name WeaponBuiltinEffects
 
-# key (used in BaseWeapon.modifiers) -> modifier script to instantiate + bind
+# key (used in BaseWeapon.modifiers or a weapon-class tier) -> modifier script
 const MODIFIER_KEY_TO_SCRIPT := {
 	"knockback": preload("res://src/Systems/Items/modifiers/knockback_modifier.gd"),
 	"poison": preload("res://src/Systems/Items/modifiers/poison_modifier.gd"),
 	"explosive_shot": preload("res://src/Systems/Items/modifiers/projectile_explosion_modifier.gd"),
+	"bounce": preload("res://src/Systems/Items/modifiers/projectile_bounce_modifier.gd"),
+	"crit_explosion": preload("res://src/Systems/Items/modifiers/crit_explosion_modifier.gd"),
+	"armor_shred": preload("res://src/Systems/Items/modifiers/armor_shred_modifier.gd"),
+	"stun": preload("res://src/Systems/Items/modifiers/stun_modifier.gd"),
 }
 
 # alias config keys from the .tres dict onto the modifier script's variable names
@@ -35,6 +39,17 @@ const CONFIG_ALIASES := {
 		"fraction": "damage_fraction_of_hit",
 		"radius": "explosion_radius",
 		"damage": "explosion_damage",
+	},
+	"crit_explosion": {
+		"fraction": "damage_fraction_of_hit",
+		"radius": "explosion_radius",
+	},
+	"armor_shred": {
+		"amount": "shred_amount",
+		"duration": "shred_duration",
+	},
+	"stun": {
+		"duration": "stun_duration",
 	},
 }
 
@@ -59,13 +74,25 @@ static func attach_for_weapon(weapon: BaseWeapon, holder: Node, em: EventManager
 		if not MODIFIER_KEY_TO_SCRIPT.has(key):
 			continue
 		var config: Dictionary = weapon.modifiers[key]
-		var node: BaseModifier = MODIFIER_KEY_TO_SCRIPT[key].new()
-		_apply_config(node, CONFIG_ALIASES.get(key, {}), config)
-		node.bound_weapon = weapon
-		parent.add_child(node)
-		node.attachEventManager(em)
-		if not weapon.bound_effect_nodes.has(node):
+		var node := attach_effect(key, config, parent, em, weapon)
+		if node != null and not weapon.bound_effect_nodes.has(node):
 			weapon.bound_effect_nodes.append(node)
+
+
+## Instantiate one effect key under `parent` and wire it to `em`. `bound_weapon`
+## scopes it to one equipped weapon; `bound_class` scopes it to every weapon
+## carrying a class tag. A weapon-class set bonus passes the class and no weapon.
+static func attach_effect(key: String, config: Dictionary, parent: Node, em: EventManager,
+		bound_weapon: Object = null, bound_class: String = "") -> BaseModifier:
+	if parent == null or em == null or not MODIFIER_KEY_TO_SCRIPT.has(key):
+		return null
+	var node: BaseModifier = MODIFIER_KEY_TO_SCRIPT[key].new()
+	_apply_config(node, CONFIG_ALIASES.get(key, {}), config)
+	node.bound_weapon = bound_weapon
+	node.bound_class = bound_class
+	parent.add_child(node)
+	node.attachEventManager(em)
+	return node
 
 
 ## Unsubscribe and free every node bound to `weapon`.

@@ -155,6 +155,46 @@
 		"trees": {"roll_interval": 2.0, "spawn_chance": 0.15, "health": 20.0, "coins_min": 3, "coins_max": 6, "item_drop_chance": 0.1, "min_player_distance": 250.0, "arena_margin": 120.0, "spawn_attempts": 10, "sprout_time": 1.0}
 	},
 	"weapons": {"first_shot_stagger": 0.1},
+	"weapon_classes": {
+		"thresholds": [2, 4, 6],
+		"classes": {
+			"Firearm": {
+				"tiers": [
+					{"pierce": 1},
+					{"bounce": {"max_bounces": 1, "bounce_range": 3.33}},
+					{"double_shot_every": 6}
+				]
+			},
+			"Precision": {
+				"tiers": [
+					{"critical_chance_increase": 0.10},
+					{"critical_multiplier_increase": 0.15},
+					{"crit_explosion": {"fraction": 0.20, "radius": 0.21}}
+				]
+			},
+			"Spray": {
+				"tiers": [
+					{"attack_speed_increase": 0.10},
+					{"spread_reduction": 0.25},
+					{"armor_shred": {"amount": 2, "duration": 2.0}}
+				]
+			},
+			"Brawl": {
+				"tiers": [
+					{"life_leech": 0.05},
+					{"knockback": {"strength": 0.40, "duration": 0.15}},
+					{"stun": {"duration": 0.40}}
+				]
+			},
+			"Ward": {
+				"tiers": [
+					{"area_size_increase": 0.10},
+					{"poison": {"chance": 0.35, "duration": 2.0, "tick_interval": 0.5, "max_stacks": 3, "damage_multiplier": 1.0}},
+					{"poison_max_stacks": 3}
+				]
+			}
+		}
+	},
 	"stage_choice": {"every_stages": 3},
 	"final_boss": {
 		"phase_thresholds": [0.65, 0.30],

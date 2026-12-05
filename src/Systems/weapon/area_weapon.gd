@@ -27,7 +27,9 @@ const BURST_SCENE := preload("res://src/Scenes/particles/area_damage_burst.tscn"
 func range_with(holder_stats: Stats) -> float:
     if not is_instance_valid(holder_stats):
         return weapon_range
-    return super.range_with(holder_stats) * holder_stats.get_stat("area_size_multiplier")
+    return super.range_with(holder_stats) \
+            * holder_stats.get_stat("area_size_multiplier") \
+            * (1.0 + class_stat_with(holder_stats, "area_size_increase"))
 
 ## The targets are what `_on_timeout` already found with `weapon_range`, which is
 ## the aura's reach, so they are damaged as handed over rather than re-queried.

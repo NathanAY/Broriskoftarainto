@@ -48,6 +48,10 @@ func spawn_projectile(from: Vector2, dir: Vector2) -> Projectile:
     var spawn_mods := WeaponBuiltinEffects.get_spawn_time_modifiers(self)
     for key in spawn_mods:
         projectile_props[key] = projectile_props.get(key, 0.0) + spawn_mods[key]
+    # The set bonus is scoped by the weapon's own tags, so a Firearm shot gains
+    # it and a held Fist never sees it.
+    projectile_props["pierce"] = projectile_props.get("pierce", 0.0) \
+            + class_stat_with(stats, "pierce")
     p.set_properties(projectile_props)
     
     if projectile_speed > 0.0:

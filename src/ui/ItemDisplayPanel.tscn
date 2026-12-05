@@ -54,6 +54,13 @@ theme_type_variation = &"BadgeLabel"
 text = "Weapon"
 uppercase = true
 
+[node name="ClassLabel" type="Label" parent="Margin/VBox/Header/NameBox"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CaptionLabel"
+autowrap_mode = 2
+
 [node name="Separator" type="HSeparator" parent="Margin/VBox"]
 layout_mode = 2
 

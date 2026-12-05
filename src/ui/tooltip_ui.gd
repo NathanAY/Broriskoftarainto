@@ -14,11 +14,16 @@ const SCREEN_MARGIN := 16
 ## Icon size that fills `TooltipUi.tscn`'s IconHolder without growing the plate.
 const HINT_ICON_SIZE := Vector2(36, 36)
 
+## The separate set-bonus card a weapon tooltip shows beside itself.
+const SET_BONUSES_SCENE: PackedScene = preload("res://src/ui/WeaponSetBonuses.tscn")
+
 var _hovered_resource: Resource = null
 var _hovered_text: String = ""
 ## The last buff shown through `show_buff()`, kept so `_process()` knows it has
 ## something to follow and so a hidden tooltip stops moving.
 var _hovered_buff: BuffEntry = null
+## The companion card, a sibling of this tooltip. Null until `_ready()`.
+var _set_bonuses: WeaponSetBonuses = null
 
 ## Kept for callers/tests that read the tooltip body through `.label`.
 @onready var label: RichTextLabel = info_label
@@ -28,6 +33,14 @@ func _ready() -> void:
     super()
     # A tooltip sizes itself to its text, so the body must not be a scroll area.
     hug_body_content()
+    # `reset_size()` in `_show()` sees the label's *old* minimum on the frame the
+    # text changes, which left the panel taller than its content (very visible
+    # once the class rows moved out of the body). The label reports its real
+    # height one layout pass later; shrink then.
+    info_label.minimum_size_changed.connect(_fit_to_content)
+    # The bonus card is a sibling, so it does not follow a freed tooltip on its
+    # own. A whole scene frees both, but a tooltip freed on its own would leak it.
+    tree_exiting.connect(_free_set_bonuses)
 
 
 func show_for(resource: Resource) -> void:
@@ -38,6 +51,7 @@ func show_for(resource: Resource) -> void:
     _hovered_buff = null
     set_resource(resource)
     _show()
+    _update_set_bonuses()
 
 
 ## Plain text hint (e.g. a stat description). No resource, no header rows:
@@ -50,10 +64,12 @@ func show_text(text: String, icon: Texture2D = null) -> void:
     _hovered_resource = null
     _hovered_text = text
     _hovered_buff = null
+    _hide_set_bonuses()
     _clear_icon()
     separator.visible = false
     name_label.text = ""
     type_badge.visible = false
+    class_label.visible = false
     icon_plate.visible = icon != null
     if icon != null:
         _add_icon(make_texture_icon(icon, HINT_ICON_SIZE))
@@ -74,6 +90,8 @@ func show_buff(entry: BuffEntry) -> void:
     _hovered_resource = null
     _hovered_text = ""
     _hovered_buff = entry
+    _hide_set_bonuses()
+    class_label.visible = false
 
     name_label.text = entry.resolved_name()
     type_badge.visible = true
@@ -138,6 +156,7 @@ func hide_tooltip() -> void:
     _hovered_resource = null
     _hovered_text = ""
     _hovered_buff = null
+    _hide_set_bonuses()
     visible = false
 
 
@@ -145,6 +164,58 @@ func _show() -> void:
     visible = true
     reset_size()
     _position()
+
+
+## Fits the panel to the body after the label has measured its new text.
+func _fit_to_content() -> void:
+    if not visible:
+        return
+    reset_size()
+    _position()
+
+
+## The companion card is a sibling of this panel, so it can sit beside it instead
+## of inside it. Built lazily on the first weapon hover, not in `_ready`: a
+## tooltip is instantiated while its own parent is still setting up children,
+## where adding a sibling is rejected.
+func _ensure_set_bonuses() -> WeaponSetBonuses:
+    if _set_bonuses != null and is_instance_valid(_set_bonuses):
+        return _set_bonuses
+    var parent := get_parent()
+    if parent == null:
+        return null
+    _set_bonuses = SET_BONUSES_SCENE.instantiate()
+    _set_bonuses.name = "WeaponSetBonuses"
+    parent.add_child(_set_bonuses)
+    return _set_bonuses
+
+
+## Shows the bonus card only for a weapon with classes and configured tiers.
+## The counts are the same ones the header prints; a weapon with no holder (a
+## preview) shows its first tier as the next one.
+func _update_set_bonuses() -> void:
+    if not (_hovered_resource is BaseWeapon):
+        _hide_set_bonuses()
+        return
+    var panel := _ensure_set_bonuses()
+    if panel == null:
+        return
+    var weapon: BaseWeapon = _hovered_resource
+    var holder := ItemTooltip.weapon_holder(weapon, holder_stats)
+    var counts := holder.class_counts() if holder != null else {}
+    if panel.show_for(weapon, counts):
+        _position_set_bonuses()
+
+
+func _hide_set_bonuses() -> void:
+    if _set_bonuses != null and is_instance_valid(_set_bonuses):
+        _set_bonuses.visible = false
+
+
+func _free_set_bonuses() -> void:
+    if _set_bonuses != null and is_instance_valid(_set_bonuses):
+        _set_bonuses.queue_free()
+    _set_bonuses = null
 
 
 ## Makes `row` hoverable: shows this tooltip for `resource` on mouse_entered, hides on mouse_exited.
@@ -194,3 +265,13 @@ func _position() -> void:
     pos.x = maxf(pos.x, 0.0)
     pos.y = maxf(pos.y, 0.0)
     global_position = pos
+    _position_set_bonuses()
+
+
+## Keeps the bonus card beside the tooltip, flipping it to the left when the
+## right edge would go off screen. Called from `_position()`, so it follows the
+## tooltip exactly while the mouse moves.
+func _position_set_bonuses() -> void:
+    if _set_bonuses == null or not is_instance_valid(_set_bonuses) or not _set_bonuses.visible:
+        return
+    ItemDisplayPanel.place_beside(_set_bonuses, get_global_rect())

@@ -13,7 +13,10 @@ func get_tooltip_stats() -> String:
 
 func attachEventManager(em: EventManager):
     _cache_holder(em)
-    em.subscribe(trigger_event, Callable(self, "_on_attack"))
+    # `_subscribe` rather than `em.subscribe`: it wraps the listener in the
+    # bound-weapon / bound-class guard, so a set-bonus bounce only reaches shots
+    # from the class that earned it.
+    _subscribe(trigger_event, Callable(self, "_on_attack"))
 
 func _on_attack(data: Dictionary):
     if !data.has("projectile"):

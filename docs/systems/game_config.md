@@ -15,6 +15,7 @@ JSON has no comments, so the meaning of each key lives here.
 | `sounds` | `explosion`, `toadstinker_burst`, `run_event` |
 | `world` | `arena`, `trees` |
 | `weapons` | weapon firing timing, kept top level |
+| `weapon_classes` | set-bonus thresholds and each class's tiers, kept top level |
 | `stage_choice`, `final_boss` | stage flow and the final boss, kept top level |
 
 A new modifier's numbers go under `modifiers.<snake_name>`; its drop weight stays in `items.generation.modifier_weights`. The headings below use the full dotted path.
@@ -297,6 +298,21 @@ Read by `BaseWeapon._first_shot_stagger()` in `src/Systems/weapon/BaseWeapon.gd`
 | Key | Meaning |
 |---|---|
 | `first_shot_stagger` | Share of one firing cycle each weapon past the holder's first slot adds to its **first** shot's wait, so weapons equipped together do not all fire on the same frame. `0.1` spreads a six-weapon loadout over roughly half a cycle. It shifts only the opening shot: `wait_time` is restored immediately after, so the sustained fire rate is unchanged. `0` turns the stagger off; the first slot has no offset regardless. |
+
+## `weapon_classes`
+
+Read by `WeaponClasses` (`src/Systems/weapon/weapon_classes.gd`) from the holder's counts; see `docs/systems/weapons.md`, "Weapon classes and set bonuses". Each class block holds `tiers`, an array with one entry per threshold. Tier 0 applies at `thresholds[0]`, tier 1 at `thresholds[1]`, and a tier's bonuses stack on the tiers below it.
+
+| Key | Meaning |
+|---|---|
+| `thresholds` | Weapons of a class needed for each tier, in order (`[2, 4, 6]` shipped). A count of 3 is on tier 0; 4 climbs to tier 1. |
+| `classes.<Name>.tiers[i]` | The bonus that tier gives. A number key publishes a stat the weapon getters read (see below); `bounce`, `poison`, `knockback`, `crit_explosion`, `armor_shred` and `stun` attach a bound effect. |
+
+Number bonuses: `pierce` (extra targets per projectile), `critical_chance_increase` / `critical_multiplier_increase` (a share of the weapon's own crit, like the holder stat of the same name), `attack_speed_increase` (a share), `area_size_increase` (a share, `AreaWeapon` reach), `life_leech` (chance per hit to heal 1 HP, Brawl hits only), `spread_reduction` (a share of the SMG/Shotgun cone), `double_shot_every` (N = every Nth attack fires a second volley, 0 = off).
+
+Effect bonuses: `bounce` (`max_bounces`, `bounce_range` in meters), `poison` (`chance`, `duration`, `tick_interval`, `max_stacks`, `damage_multiplier`), `knockback` (`strength` in m/s, `duration`), `crit_explosion` (`fraction` of the crit's damage, `radius` in meters), `armor_shred` (`amount`, `duration` in seconds), `stun` (`duration` in seconds). `poison_max_stacks` adds to the poison effect's `max_stacks` for that class rather than publishing a stat.
+
+The policy for how much a full set may give is in `docs/systems/balance.md` §2.2.3.
 
 ## `stage_choice`
 

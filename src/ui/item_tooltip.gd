@@ -248,6 +248,8 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
     for line in WeaponBuiltinEffects.builtin_tooltip_lines(weapon):
         var split := _split_key_value(line)
         _append_weapon_row(rows, humanize_effect_name(split[0]), split[1])
+    # Class counts live in the header and the tier list in its own card beside
+    # this one, so neither is repeated in the body.
     # Always the last line of the card. A shop offer is not equipped (no `stats`
     # bound yet), so it has no fight to report.
     if weapon.stats != null:
@@ -449,6 +451,27 @@ static func _item_crit_text(chance: float, multiplier: float, holder_stats: Stat
         _with_final(chance * 100.0, BaseModifier.raised_by(chance, holder_stats, "critical_chance_increase") * 100.0, "%"),
         _with_final(multiplier, BaseModifier.raised_by(multiplier, holder_stats, "critical_multiplier_increase"), "x"),
     ]
+
+
+## The `WeaponHolder` belonging to the entity whose `Stats` were passed, so a
+## weapon card can print that holder's class counts. Null for a Stat node with no
+## owner, or an owner with no WeaponHolder.
+static func weapon_holder_for(holder_stats: Stats) -> WeaponHolder:
+    if not is_instance_valid(holder_stats):
+        return null
+    var owner_node := holder_stats.get_parent()
+    if owner_node == null:
+        return null
+    return owner_node.get_node_or_null("WeaponHolder") as WeaponHolder
+
+
+## The holder that answers for `weapon` on a card: the explicit `holder_stats`
+## (a shop offer), else the weapon's own bound `Stats` (an equipped weapon).
+static func weapon_holder(weapon: BaseWeapon, holder_stats: Stats) -> WeaponHolder:
+    var stats_node := holder_stats
+    if not is_instance_valid(stats_node) and weapon != null:
+        stats_node = weapon.stats
+    return weapon_holder_for(stats_node)
 
 
 ## The given holder's stats, else the player's; null when neither exists.

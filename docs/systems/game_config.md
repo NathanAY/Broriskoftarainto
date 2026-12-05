@@ -11,7 +11,7 @@ JSON has no comments, so the meaning of each key lives here.
 | `items` | `generation`, `rarity` |
 | `economy` | the wallet and shop numbers (one flat block) |
 | `shop` | `weapon_offers` (weapon offer chance and weighting), kept top level |
-| `enemies` | `scaling`, `spawn_rate`, `groups`, `roles`, `rarity`, `split_on_death`, `egg_layer`, `territorial_giant` |
+| `enemies` | `scaling`, `spawn_rate`, `groups`, `roles`, `rarity`, `split_on_death`, `chase_distance`, `egg_layer`, `territorial_giant` |
 | `modifiers` | one block per tuned modifier: `economy` (keyed by scene name), `spinning_shurikens`, `reflect_projectiles`, `stat_on_kill`, `needle_explosion`, `corpse_burst`, `miner_mine` |
 | `sounds` | `explosion`, `toadstinker_burst`, `run_event` |
 | `world` | `arena`, `trees` |
@@ -378,6 +378,14 @@ Read by `src/Systems/boss/boss_brain.gd`, `src/Systems/boss/boss_attack.gd` and 
 Add the key to the JSON, read it where it is used with `GameConfig.section("...").get("key", fallback)`, and document it in this file. Keep a fallback in code so a missing key does not break the game.
 
 `test/Systems/Items/test_item_generation_config.gd` checks that the file parses and that every key under `modifier_weights` names a real modifier scene, so a typo there fails a test instead of silently doing nothing.
+
+## `enemies.chase_distance`
+
+Read by `src/Systems/movement/bahaviour/chase_distance_movement_behaviour.gd` (the Gunner).
+
+| Key | Meaning |
+|---|---|
+| `resume_distance_factor` | A holding enemy walks again only once the target is past `stop_distance * (1 + factor)`. The gap stops it stuttering when the player circles just outside its stop distance |
 
 ## `enemies.egg_layer`
 

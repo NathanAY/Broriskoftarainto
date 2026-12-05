@@ -101,6 +101,13 @@ Weapon classes and set bonuses
 - Numbers are in `game_config.json` under `weapon_classes`, documented in `docs/systems/game_config.md`. `docs/systems/balance.md` §2.2.3 is the power rule for a full commitment.
 - Pinned by `test/Systems/weapon/test_weapon_classes.gd`.
 
+Shop weapon offers (`ItemFactory.get_random_weapon`, `shop.weapon_offers`)
+- A weapon offer is not a uniform draw. `get_random_weapon(holder)` weighs each weapon by what the holder carries: `1 + per_copy_weight × copies held + per_class_weight × held weapons sharing a class`. Holding a Pistol makes Pistols likeliest, SMGs and Fists somewhat likely (they share Firearm / Precision), and unrelated weapons keep the base weight, so an unheld weapon still appears.
+- The shop passes `character.weapon_holder` in `_generate_shop_offer()`, so committing to a weapon pays: the shop keeps offering it. `shop.weapon_offers.chance` replaces the old `WEAPON_CHANCE` constant in `src/Scenes/menu/shop_menu.gd`.
+- When the drawn weapon is one the holder carries and a held copy can still combine (rarity below legendary), `match_rarity_chance` of the time the offer takes that copy's rarity instead of `roll_rarity(stage)`. A legendary copy cannot combine, so it never matches. This turns buying toward a merge into a plan instead of luck.
+- Weapons the holder refuses (`WeaponHolder.accepts_kind`, the Miner's ranged-only rule) weigh 0, so a Miner is never offered a melee weapon. If every weapon weighs 0 the call returns null and the shop falls back to a generated item.
+- Numbers are `shop.weapon_offers` in `game_config.json`, documented in `docs/systems/game_config.md`. Pinned by `test/Systems/Items/test_weapon_offers.gd`.
+
 Known limitations / TODOs
 - Weapons are resource-duplicated at runtime which is fine but requires careful `duplicate(true)` behavior for deep-copy correctness.
 - No explicit pooling for projectiles shown; potential performance work if many projectiles spawn.

@@ -32,6 +32,12 @@ var repeat_item_chance_scale: float = float(GameConfig.section("items.generation
 ## `.tscn`. A scene that is not listed weighs 1.0.
 var modifier_weights: Dictionary = GameConfig.section("items.generation").get("modifier_weights", {})
 
+## How the shop weighs a weapon offer, from `shop.weapon_offers`: the offer
+## chance itself, the weight a held copy and a held class add, and the chance a
+## held weapon's offer matches a combinable copy's rarity. Copied so a test can
+## change one knob without touching the shared config dictionary.
+var weapon_offer_config: Dictionary = GameConfig.section("shop.weapon_offers").duplicate(true)
+
 @onready var stats: Stats = $Stats
 
 # preload or lazy-load effect/buff scenes
@@ -188,15 +194,93 @@ func get_item_from_pool_or_generate() -> Item:
     drop_pool.append(new_item)
     return new_item
 
-func get_random_weapon() -> BaseWeapon:
+## A weapon offer for the shop. With `holder` supplied the draw favours what the
+## player already carries: a held copy weighs `per_copy_weight`, and a weapon
+## sharing a class with something held weighs `per_class_weight` (the base weight
+## is 1). `holder` also filters out weapons it cannot accept (a Miner's melee).
+##
+## When the drawn weapon is one the holder carries, `match_rarity_chance` of the
+## time the offer takes the rarity of a held copy that can still combine, so
+## buying towards a merge is a plan rather than luck. Without a holder every
+## weapon weighs the same and the rarity is a plain roll.
+func get_random_weapon(holder: WeaponHolder = null) -> BaseWeapon:
     if weapon_resources.is_empty():
         _load_weapons()
     if weapon_resources.is_empty():
         return null
+    var template := _pick_weighted_weapon(holder)
+    if template == null:
+        return null
     # A copy, so the rolled rarity never leaks into the cached resource.
-    var weapon: BaseWeapon = weapon_resources.pick_random().duplicate()
-    weapon.rarity = roll_rarity(_current_stage())
+    var weapon: BaseWeapon = template.duplicate()
+    var matched := _held_combinable_rarity(holder, template.name)
+    if matched >= 0 and rng.randf() < float(weapon_offer_config.get("match_rarity_chance", 0.5)):
+        weapon.rarity = matched as BaseWeapon.Rarity
+    else:
+        weapon.rarity = roll_rarity(_current_stage())
     return weapon
+
+## The offer weight of `template` to `holder`. Weapons the holder refuses weigh
+## 0, so a Miner is never offered a melee weapon. No holder means a flat 1 each.
+func weapon_offer_weight(template: BaseWeapon, holder: WeaponHolder) -> float:
+    if template == null:
+        return 0.0
+    if holder == null:
+        return 1.0
+    if not holder.accepts_kind(template):
+        return 0.0
+    var copies := 0
+    var class_matches := 0
+    for held in holder.weapons:
+        if held == null:
+            continue
+        if held.name == template.name:
+            copies += 1
+        if _shares_class(held, template):
+            class_matches += 1
+    var per_copy := float(weapon_offer_config.get("per_copy_weight", 2.0))
+    var per_class := float(weapon_offer_config.get("per_class_weight", 0.5))
+    return 1.0 + per_copy * copies + per_class * class_matches
+
+## One weapon resource drawn by `weapon_offer_weight`, or null when every
+## resource weighs 0 (the holder refuses all of them).
+func _pick_weighted_weapon(holder: WeaponHolder) -> BaseWeapon:
+    var weights: Array[float] = []
+    var total := 0.0
+    for template in weapon_resources:
+        var weight := weapon_offer_weight(template, holder)
+        weights.append(weight)
+        total += weight
+    if total <= 0.0:
+        return null
+    var roll := rng.randf() * total
+    for i in weapon_resources.size():
+        roll -= weights[i]
+        if roll < 0.0:
+            return weapon_resources[i]
+    return weapon_resources[weapon_resources.size() - 1]
+
+## Whether two weapons share at least one class tag. Used for the offer weight,
+## so a Pistol makes an SMG (both Firearm) somewhat likelier.
+static func _shares_class(a: BaseWeapon, b: BaseWeapon) -> bool:
+    for tag in b.classes:
+        if a.has_class(tag):
+            return true
+    return false
+
+## The rarity of a held copy of `weapon_name` that can still combine, or -1.
+## Legendary copies cannot combine, so they are skipped. Several combinable
+## copies pick one at random, which keeps a seeded test able to see either.
+func _held_combinable_rarity(holder: WeaponHolder, weapon_name: String) -> int:
+    if holder == null:
+        return -1
+    var rarities: Array[int] = []
+    for held in holder.weapons:
+        if held != null and held.name == weapon_name and held.rarity < BaseWeapon.Rarity.LEGENDARY:
+            rarities.append(int(held.rarity))
+    if rarities.is_empty():
+        return -1
+    return rarities[rng.randi_range(0, rarities.size() - 1)]
 
 func _load_weapons() -> void:
     var dir = DirAccess.open(WEAPONS_DIR)

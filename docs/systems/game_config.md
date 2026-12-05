@@ -10,6 +10,7 @@ JSON has no comments, so the meaning of each key lives here.
 |---|---|
 | `items` | `generation`, `rarity` |
 | `economy` | the wallet and shop numbers (one flat block) |
+| `shop` | `weapon_offers` (weapon offer chance and weighting), kept top level |
 | `enemies` | `scaling`, `spawn_rate`, `groups`, `roles`, `rarity`, `split_on_death`, `egg_layer`, `territorial_giant` |
 | `modifiers` | one block per tuned modifier: `economy` (keyed by scene name), `spinning_shurikens`, `reflect_projectiles`, `stat_on_kill`, `needle_explosion`, `corpse_burst`, `miner_mine` |
 | `sounds` | `explosion`, `toadstinker_burst`, `run_event` |
@@ -90,6 +91,19 @@ Read through `Wallet.config()` by `src/Systems/Items/wallet.gd`, `src/Systems/It
 | `resale_value_cap` | Highest `resale_value` that counts; added to `sell_ratio`. |
 
 The per-item amount of each economy stat is its `roll` in `items.generation.stat_overrides`.
+
+## `shop.weapon_offers`
+
+Read by `ItemFactory` (`src/Systems/Items/item_factory.gd`) when a factory is created, and by `src/Scenes/menu/shop_menu.gd` for the offer chance. `docs/systems/weapons.md` ("Shop weapon offers") has the mechanic.
+
+| Key | Meaning |
+|---|---|
+| `chance` | 0-1. Chance one shop slot is a weapon offer; otherwise the slot is a generated item. |
+| `per_copy_weight` | Weight a held copy of the offered weapon adds to its draw weight. |
+| `per_class_weight` | Weight a held weapon sharing a class with the offered weapon adds. A held weapon counts once, however many tags it shares. |
+| `match_rarity_chance` | 0-1. Chance a held weapon's offer takes the rarity of a held copy that can still combine, instead of a plain rarity roll. |
+
+An offer's weight is `1 + per_copy_weight × copies held + per_class_weight × held weapons sharing a class`. A weapon the holder cannot accept (the Miner's melee rule) weighs 0. With no holder every weapon weighs 1 and the rarity is a plain roll.
 
 ## `enemies.scaling`
 

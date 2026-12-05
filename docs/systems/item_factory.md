@@ -9,7 +9,7 @@ Key scripts / scenes
 Data flow
 - Inputs: reads available stats from `Stats` instance plus the union of `provided_stat` names advertised by every Modifier scene (`_candidate_stat_names()`), and loads PackedScenes from `src/Systems/Items/modifiers` and buff/debuff scenes — so generated stat items / debuffs can target dynamic stats like `credit_limit` even before any owning modifier is attached.
 - Processing: random roll decides between stat/effect/buff/debuff generators; creates `Item` resources with modifiers and optionally pre-configured PackedScenes.
-- Outputs: returns an `Item` instance (or `null` if no sources available); maintains `drop_pool` cache. `get_random_weapon()` lazily loads `BaseWeapon` resources from `res://src/Resources/weapons` and returns a random one (used by the shop).
+- Outputs: returns an `Item` instance (or `null` if no sources available); maintains `drop_pool` cache. `get_random_weapon(holder)` lazily loads `BaseWeapon` resources from `res://src/Resources/weapons` and returns one weighted by what `holder` carries (used by the shop; see "Shop weapon offers" in `docs/systems/weapons.md`).
 
 Dependencies
 - `Stats` node reference (onready `$Stats`), PackedScenes under `src/Systems/Items/modifiers` and `src/Systems/Items/Buffs`.
@@ -112,7 +112,7 @@ Every item from `generate_random_item()` gets a rarity (`Item.rarity`, the same 
 - **Buff/debuff restriction** — luck is excluded from `_temporary_stat_names()`. It is read only at the moment an offer is generated, and a buff lives for seconds, so a luck buff would expire before the next roll.
 - **Scale** — `apply_rarity(item, rarity)` multiplies each positive `flat` in `Item.modifiers` by `positive_multipliers` and each negative one by the smaller `negative_multipliers`. A buff/debuff payload (scene 0) is the item's gain even when negative, so it scales by the positive multiplier and is re-packed. Effect scenes' own numbers (poison, homing, ...) and harmful COST scenes are **not** scaled.
 - **Extra lines** — up to `rarity` attempts (common 0, legendary 4) at `extra_positive_chance` each add a gain stat line, and one attempt at `extra_negative_chance` adds a loss line. Both pick a stat the item does not modify yet and roll it with `_generate_stat_modifiers`, times the rarity's multiplier.
-- **Shop weapons** — `get_random_weapon()` returns a **duplicate** of the cached weapon with `roll_rarity(stage)` stamped on it (same weights as items), so the cache stays common. Its damage multiplier is `BaseWeapon.RARITY_DAMAGE_MULTIPLIERS`, see `docs/systems/weapons.md`.
+- **Shop weapons** — `get_random_weapon(holder)` returns a **duplicate** of a cached weapon with `roll_rarity(stage)` stamped on it (same weights as items), so the cache stays common. With a holder the draw is weighted toward what it carries, and a held weapon can take a combinable copy's rarity instead; see "Shop weapon offers" in `docs/systems/weapons.md`. Its damage multiplier is `BaseWeapon.RARITY_DAMAGE_MULTIPLIERS`.
 - **Price** — `ItemPriceAnalyzer` multiplies the type price by the positive multiplier; a weapon by `RARITY_DAMAGE_MULTIPLIERS[rarity]`.
 - **Look** — above common, the icon tile (`IconCard`) and the shop card (`ShopItemCard`) take `BaseWeapon.RARITY_COLORS` as their border, and the shop card also colours the name. Hover and lock still win the shop card's border, so the name keeps showing the rarity.
 - **Balance** — a rare item breaks `balance.md`'s +15%-per-item rule by design; the rule predates rarity.

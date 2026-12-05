@@ -22,8 +22,6 @@ const SHOP_ITEM_CARD_SCENE: PackedScene = preload("res://src/Scenes/menu/ShopIte
 ## grids use, at the same compact scale: one gear card, one visual language.
 const ICON_CARD_SCENE: PackedScene = preload("res://src/ui/IconCard.tscn")
 
-const WEAPON_CHANCE: float = 0.1
-
 ## Number of slots in the shop row. The row always occupies this many slots:
 ## an empty placeholder is shown for every slot without an offer, so cards
 ## never resize when an offer is bought.
@@ -517,12 +515,15 @@ func _refill_shop_items():
         _add_shop_item_entry(new_offer)
     _sync_empty_slots()
 
-# 10% weapon chance, otherwise a generated item.
+## `shop.weapon_offers.chance` of a weapon offer, otherwise a generated item.
+## The holder rides along so the weapon draw favours what the player carries.
 func _generate_shop_offer() -> Resource:
     if not item_factory:
         return null
-    if item_factory.rng.randf() < WEAPON_CHANCE:
-        var weapon: BaseWeapon = item_factory.get_random_weapon()
+    var chance := float(item_factory.weapon_offer_config.get("chance", 0.1))
+    if item_factory.rng.randf() < chance:
+        var weapon_holder: WeaponHolder = character.get_node_or_null("WeaponHolder") if character else null
+        var weapon: BaseWeapon = item_factory.get_random_weapon(weapon_holder)
         if weapon:
             return weapon
     return item_factory.get_item_from_pool_or_generate()

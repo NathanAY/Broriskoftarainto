@@ -44,6 +44,9 @@ description = "SMG"
 classes = Array[String](["Firearm", "Spray"])
 base_attack_speed = 5
 base_damage = 2.0
+scaling = {
+"ranged_damage": 0.35
+}
 crit_chance = 0.12
 crit_multiplier = 2.0
 modifiers = {

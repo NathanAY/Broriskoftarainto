@@ -51,7 +51,7 @@ func _generate_stat_modifiers(_chosen_stat, base_value) -> Dictionary:
 
 **One formula for all 14 stats.** "5-10% of base" reads like a percentage budget and is not one.
 
-**The `base_value == 0` branch is the worst of them.** Seven stats in the pool have a base of 0 (`energy_shield`, `critical_chance_increase`, `critical_multiplier_increase`, `armor`, `flat_weapon_damage`, `projectile_pierce`, `life_leach` are 0.0 in `DEFAULT_STATS`). All but `life_leach` (its `roll` override is 0.05) and the two crit increases (a `min_roll`/`max_roll` range, below) roll a **hard constant `1.0`, with no RNG call and no scaling by the stat's actual scale** — a `1.0` means +1 percentage point on a 0-100 stat and a doubling on a 0-1 multiplier stat.
+**The `base_value == 0` branch is the worst of them.** Nine stats in the pool have a base of 0 (`energy_shield`, `critical_chance_increase`, `critical_multiplier_increase`, `armor`, `ranged_damage`, `melee_damage`, `area_damage`, `projectile_pierce`, `life_leach` are 0.0 in `DEFAULT_STATS`). All but `life_leach` (its `roll` override is 0.05) and the two crit increases (a `min_roll`/`max_roll` range, below) roll a **hard constant `1.0`, with no RNG call and no scaling by the stat's actual scale** — a `1.0` means +1 percentage point on a 0-100 stat and a doubling on a 0-1 multiplier stat.
 
 | Stat | Base | Roll | What 5-10% actually buys |
 |---|---|---|---|
@@ -62,7 +62,7 @@ func _generate_stat_modifiers(_chosen_stat, base_value) -> Dictionary:
 | `armor` | 0.0 | **1.0 (constant)** | +1 armor ≈ +10% EHP at 0 armor (`Damage.armor_multiplier`), and always exactly the same number. |
 | `flat_regen_per_second` / `percent_regen_per_second` | not in `DEFAULT_STATS`, and never rolled | — | Filtered out of the rollable pool (see above). The regen items already exist as effect items, and each publishes its per-second rate into the stat. |
 | `life_leach` | 0.0 | **0.05 (`roll` override)** | A per-hit chance to heal a flat HP amount, so the roll is a 5% chance. |
-| `flat_weapon_damage` | 0.0 | **1.0 (constant)** | +10% WB on a Fist, +20% on a Shotgun. Unbounded vs weapon tier. |
+| `ranged_damage` / `melee_damage` / `area_damage` | 0.0 | **1.0 (constant)** | Each weapon gets `ratio × 1.0` of the type it scales from (`weapons.md`): +10% WB on a Fist at 100%, nothing on a weapon of another type. Unbounded vs weapon tier. |
 | `projectile_pierce` | 0.0 | **1.0 (constant)** | +1 target on a Pistol that already pierces 1 → **+100% WB**. |
 | `item_damage` | 5.0 | 0.25 – 0.5 | Nothing, until you also hold Spinning Shurikens or Reflect, then +5-10% (`balance.md` §6.3). |
 

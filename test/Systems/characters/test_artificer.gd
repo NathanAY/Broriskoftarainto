@@ -77,6 +77,9 @@ func test_artificer_weapons_deal_no_damage() -> void:
 	var test_scene := _scene()
 	var character := _make_artificer(test_scene)
 	var weapon := WeaponTestSupport.equip_only_weapon(character, SMG)
+	# A flat damage-type bonus must not sneak damage back in through scaling.
+	for stat_name in weapon.scaling:
+		(character.get_node("Stats") as Stats).set_base_stat(stat_name, 5.0)
 	assert_float(weapon.current_damage).is_equal(0.0)
 	test_scene.free()
 

@@ -28,6 +28,12 @@ const RARITY_COLORS: Array[Color] = [
 @export var rarity: Rarity = Rarity.COMMON
 @export var base_attack_speed: float = 1.0
 @export var base_damage: float = 5.0
+## The flat stats this weapon adds a share of to its damage: stat name -> ratio,
+## e.g. `{"ranged_damage": 0.35}`. Usually one damage-type stat (`ranged_damage`,
+## `melee_damage`, `area_damage`); a plain stat such as `armor` counts only the
+## part above its default. Empty means no flat bonus at all (the boss weapons).
+## The ratio is weapon data, like `base_damage`; see `docs/systems/weapons.md`.
+@export var scaling: Dictionary = {}
 ## Chance a direct hit crits, as a fraction (0.15 = 15%). Zero means this weapon
 ## never crits: the holder's `critical_chance_increase` raises it, it does not add to it.
 @export_range(0.0, 1.0, 0.01) var crit_chance: float = 0.0
@@ -129,7 +135,7 @@ func can_combine_with(other: BaseWeapon) -> bool:
     return other != null and other != self and other.name == name \
             and other.rarity == rarity and rarity < Rarity.LEGENDARY
 
-## Damage one swing deals: (rarity_damage() + flat_weapon_damage) * damage.
+## Damage one swing deals: (rarity_damage() + scaling_bonus_with()) * damage.
 ##
 ## This is a getter rather than a cached field on purpose. `BaseWeapon` is a
 ## Resource, so a member initializer runs while the object is still bare -
@@ -157,7 +163,19 @@ func damage_with(holder_stats: Stats) -> float:
         return rarity_damage()
     if _holder_disarms_weapons():
         return 0.0
-    return (rarity_damage() + holder_stats.get_stat("flat_weapon_damage")) * holder_stats.get_stat("damage")
+    # Clamped so a curse that drives a stat below zero never turns a hit into a heal.
+    return maxf(0.0, (rarity_damage() + scaling_bonus_with(holder_stats)) * holder_stats.get_stat("damage"))
+
+## The flat damage [member scaling] adds for `holder_stats`: each ratio times how
+## far its stat sits above [method Stats.default_stat].
+func scaling_bonus_with(holder_stats: Stats) -> float:
+    if not is_instance_valid(holder_stats):
+        return 0.0
+    var total := 0.0
+    for stat_name in scaling:
+        var above_default := holder_stats.get_stat(stat_name) - Stats.default_stat(stat_name)
+        total += float(scaling[stat_name]) * above_default
+    return total
 
 ## Whether the holder this weapon is equipped on deals no weapon damage (the
 ## Artificer). A weapon not equipped yet has no holder, so its shop card shows

@@ -256,14 +256,14 @@ The character whose guns do no damage. Weapons are still fired, and each hit sti
 | `starting_weapons` | SMG. The fastest hit rate keeps the shurikens alive, and attack speed becomes the stat for keeping them up. |
 | `modifiers` | `ArtificerModifier` (generation weight 0, like `MinerMineModifier`): sets a flag on `WeaponHolder` that makes `BaseWeapon.damage_with()` return 0. |
 
-**Use a flag, not `flat_weapon_damage −100`:**
-- **Negative damage heals.** Nothing clamps `final_amount`, and `Health.apply_damage` subtracts it, so every weapon hit would heal the enemy past its max HP. `Health.apply_damage` should clamp at 0 either way. A `flat_weapon_damage` curse on a low-damage weapon has the same bug, only smaller.
-- Weapon cards would print negative damage, and the shop's `flat_weapon_damage` rolls would show as useless "+1" lines.
+**Use a flag, not `ranged_damage −100`:**
+- **Negative damage heals.** Nothing clamps `final_amount`, and `Health.apply_damage` subtracts it, so every weapon hit would heal the enemy past its max HP. `Health.apply_damage` should clamp at 0 either way. `BaseWeapon.damage_with()` now clamps at 0, but other damage paths do not.
+- Weapon cards would print negative damage, and the shop's damage-type stat rolls would show as useless "+1" lines.
 - A 0-damage hit still lands. `apply_damage` returns true, so `on_hit` still fires: shurikens spawn, life leech procs, and Riveted Rounds (17.1) turns each weapon hit into a pure item-damage hit.
 
 What has to be true before the Artificer ships:
 1. **At least 4 item-damage effects in the pool.** Today there are 2 (Spinning Shurikens, Reflect). Needle Explosion (19), Riveted Rounds (17.1) and Corpse Burst (15.1) make it a build instead of a single item.
-2. **Dead offers are handled.** For the Artificer these do nothing: `flat_weapon_damage` rolls, weapon rarity upgrades (rarity only scales damage), and on-hit riders that copy the hit's damage (Chain reads `final_amount`). Either the shop leaves them out for this character, or it labels them the way the Miner's offers show "Ranged only".
+2. **Dead offers are handled.** For the Artificer these do nothing: `ranged_damage`, `melee_damage` and `area_damage` rolls, weapon rarity upgrades (rarity only scales damage), and on-hit riders that copy the hit's damage (Chain reads `final_amount`). Either the shop leaves them out for this character, or it labels them the way the Miner's offers show "Ranged only".
 3. **Its budget is measured on item damage alone.** For this character the §6.3 hazard (item damage is worth more on a weak weapon) goes away: weapons deal 0, so item damage is the only axis and can be compared straight against the other characters in `balance.md` §5.
 
 Still useful for the Artificer: `attack_speed` and more weapons (more triggers), `damage` (multiplies every item effect), crit increases (§18), `armor` (Needle Explosion).

@@ -55,8 +55,10 @@ func _weapon_with(path: String, modifiers: Dictionary) -> BaseWeapon:
     weapon.modifiers = modifiers
     # These suites check the base card's labels and units; traits have their own
     # suite (`test_weapon_rarity_traits.gd`), so the `.tres` trait data must not
-    # add rows or lines here.
+    # add rows or lines here. The same goes for the scaling suffix on the Damage
+    # row (`test_weapon_damage_scaling.gd`).
     weapon.rarity_modifiers = []
+    weapon.scaling = {}
     return weapon
 
 

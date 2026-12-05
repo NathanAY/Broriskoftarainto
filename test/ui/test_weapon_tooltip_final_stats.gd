@@ -6,6 +6,15 @@ extends GdUnitTestSuite
 const PISTOL_WEAPON := "res://src/Resources/weapons/Pistol.tres"
 
 
+## The Pistol without its scaling: these tests pin the base and final numbers,
+## and the scaling suffix on the Damage row is pinned in
+## `test/Systems/weapon/test_weapon_damage_scaling.gd`.
+func _pistol() -> BaseWeapon:
+    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    weapon.scaling = {}
+    return weapon
+
+
 func _make_stats() -> Stats:
     var event_manager := EventManager.new()
     var stats := Stats.new()
@@ -23,16 +32,15 @@ func _row(weapon: BaseWeapon, label: String) -> String:
 
 
 func test_unbound_weapon_shows_base_only() -> void:
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     assert_str(_row(weapon, "Damage")).is_equal(ItemTooltip.format_value(weapon.rarity_damage()))
     assert_str(_row(weapon, "Attack Speed")).not_contains("(")
 
 
 func test_bound_weapon_shows_final_values_in_parentheses() -> void:
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     var stats := _make_stats()
     stats.set_base_stat("damage", 1.6)
-    stats.set_base_stat("flat_weapon_damage", 2.0)
     stats.set_base_stat("attack_speed", 1.5)
     weapon.stats = stats
 
@@ -47,7 +55,7 @@ func test_bound_weapon_shows_final_values_in_parentheses() -> void:
 
 func test_unequipped_weapon_uses_passed_holder_stats() -> void:
     # A shop offer is not equipped, so the shop hands it the player's stats.
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     var stats := _make_stats()
     stats.set_base_stat("damage", 2.0)
     var expected := ItemTooltip.format_value(snappedf(weapon.damage_with(stats), 0.01))
@@ -74,7 +82,7 @@ func test_shop_weapon_offer_follows_player_stats() -> void:
     var shop = auto_free(load("res://src/Scenes/menu/ShopMenu.tscn").instantiate())
     add_child(shop)
     shop.character = character
-    var weapon: BaseWeapon = load(PISTOL_WEAPON)
+    var weapon: BaseWeapon = _pistol()
     shop._add_shop_item_entry(weapon)
     var card: ShopItemCard = shop.items_container.get_child(shop.items_container.get_child_count() - 1)
     # Neutral stats: base number only.
@@ -89,7 +97,7 @@ func test_shop_weapon_offer_follows_player_stats() -> void:
 ## Mid-stage the card must show what the weapon has dealt so far, not only the
 ## finished stage's figure.
 func test_tooltip_shows_damage_dealt_so_far_this_stage() -> void:
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     weapon.stats = _make_stats()
     weapon.record_damage(3.5)
     assert_str(_row(weapon, "Stage Damage")).is_equal(ItemTooltip.format_value(snappedf(3.5, 0.01)))
@@ -97,14 +105,14 @@ func test_tooltip_shows_damage_dealt_so_far_this_stage() -> void:
 
 ## A shop offer has not been used yet, so its card has no stage damage to report.
 func test_shop_offer_has_no_stage_damage_row() -> void:
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     assert_str(_row(weapon, "Stage Damage")).is_empty()
 
 
 func test_stage_damage_is_the_last_row_of_the_card() -> void:
     # A description adds a flavor row after the stat rows, so this would fail
     # while the stage row sat before it.
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     weapon.stats = _make_stats()
     weapon.description = "A test description."
     var rows: Array = ItemTooltip.weapon_card_rows(weapon)
@@ -139,7 +147,7 @@ func test_item_without_item_damage_has_no_stage_damage_row() -> void:
 func test_neutral_stats_add_no_parentheses() -> void:
     # Default stats (damage 1, no flat, attack_speed 1) do not change anything,
     # so the card stays as short as an unequipped weapon's.
-    var weapon: BaseWeapon = load(PISTOL_WEAPON).duplicate()
+    var weapon: BaseWeapon = _pistol()
     weapon.stats = _make_stats()
     assert_str(_row(weapon, "Damage")).not_contains("(")
     assert_str(_row(weapon, "Attack Speed")).not_contains("(")

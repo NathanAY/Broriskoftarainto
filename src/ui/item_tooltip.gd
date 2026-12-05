@@ -68,9 +68,11 @@ static func _percent_text(points: float) -> String:
 const STAT_HINTS: Dictionary = {
     "health": "Maximum hit points. You die when it reaches 0.",
     "energy_shield": "Shield that absorbs incoming damage before health. Recharges over time.",
-    "damage": "Global damage multiplier for weapons and item damage.\nShown as a bonus: 0% = no change, 70% = 1.7x damage.\nFormula: (weapon base damage + flat weapon damage) * damage.",
+    "damage": "Global damage multiplier for weapons and item damage.\nShown as a bonus: 0% = no change, 70% = 1.7x damage.\nFormula: (weapon base damage + its share of ranged/melee/area damage) * damage.",
     "item_damage": "Base damage that belongs to items rather than to a weapon.\nYour weapons ignore this - it only feeds item effects that deal their own damage.",
-    "flat_weapon_damage": "Flat damage added to a weapon's own base damage before any multipliers.\nGreat for fast-attacking weapons with low base damage, since it scales with hits per second.",
+    "ranged_damage": "Flat damage for ranged weapons, added before any multipliers.\nEach weapon gets its own share of it: a weapon card lists that share after its damage.\nFast weapons get a smaller share, since they hit more often.",
+    "melee_damage": "Flat damage for melee weapons, added before any multipliers.\nEach weapon gets its own share of it: a weapon card lists that share after its damage.",
+    "area_damage": "Flat damage for area weapons, added before any multipliers.\nEach weapon gets its own share of it: a weapon card lists that share after its damage.\nArea weapons hit every enemy in reach, so their share is small.",
     "attack_speed": "Attack speed multiplier. Higher = more attacks per second = more on-hit effects.",
     "attack_range_multiplier": "Multiplier for how far every weapon you hold reaches: its range in meters times this.\nShown as a bonus, so 0% is no change. Each weapon card shows its range, then yours in brackets.",
     "movement_speed": "Movement speed in meters per second (m/s).",
@@ -226,7 +228,13 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
     # a gain to the player's stats). Attack speed shows the rate it actually
     # means, "0.8 attack/sec", instead of a bare multiplier-like number.
     # The number it really deals/fires at follows in parentheses: "Damage: 10 (16)".
-    _append_weapon_row(rows, "Damage", _with_final(weapon.rarity_damage(), weapon.damage_with(holder_stats)))
+    # The stats the damage grows from follow the numbers, shown even before the
+    # player owns any of them: "5 (5.5) (+50% Melee Damage +50% Armor)".
+    var damage_text := _with_final(weapon.rarity_damage(), weapon.damage_with(holder_stats))
+    var scaling := scaling_text(weapon)
+    if not scaling.is_empty():
+        damage_text += " (%s)" % scaling
+    _append_weapon_row(rows, "Damage", damage_text)
     if weapon.has_tooltip_range():
         _append_weapon_row(rows, "Range", _with_final(weapon.weapon_range, weapon.range_with(holder_stats), " m"))
     _append_weapon_row(rows, "Attack Speed",
@@ -265,6 +273,16 @@ static func _append_name_row(rows: Array, display_name: String) -> void:
     row.kind = ItemCardRow.Kind.NAME
     row.label = humanize_effect_name(str(display_name))
     rows.append(row)
+
+
+## "+50% Melee Damage +50% Armor": every [member BaseWeapon.scaling] entry as
+## the share of that stat the weapon adds to its damage. Empty without scaling.
+static func scaling_text(weapon: BaseWeapon) -> String:
+    var parts: PackedStringArray = []
+    for stat_name in weapon.scaling:
+        var ratio := float(weapon.scaling[stat_name])
+        parts.append("+%s %s" % [_percent_text(ratio * 100.0), humanize_effect_name(str(stat_name))])
+    return " ".join(parts)
 
 
 ## A blast radius as the card prints it: "0.21 (0.28) m radius", the authored meters first and

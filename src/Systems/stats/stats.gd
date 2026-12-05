@@ -26,11 +26,12 @@ static func px_to_meters(pixels: float) -> float:
 ## overrides a subset of these, so UI that needs to know whether a character's
 ## value is above or below the norm (the character select screen) compares
 ## against this table rather than hardcoding its own numbers.
-## The three damage stats split cleanly by what they read, never by how much:
+## The damage stats split cleanly by what they read, never by how much:
 ## - `damage` - the global **percent multiplier** on every hit, weapon or item
 ##   damage alike. 1.0 is no change, 1.7 is 170%.
-## - `flat_weapon_damage` - flat damage added to a weapon's own
-##   [member BaseWeapon.base_damage] before multipliers.
+## - `ranged_damage`, `melee_damage`, `area_damage` - flat damage a weapon adds
+##   to its own damage before multipliers, at the ratio its
+##   [member BaseWeapon.scaling] names. A weapon ignores the types it does not list.
 ## - `item_damage` - damage that belongs to no weapon at all. Only item
 ##   modifiers read it, which is what distinguishes it from `damage`.
 const DEFAULT_STATS := {
@@ -38,7 +39,9 @@ const DEFAULT_STATS := {
     "energy_shield": 0.0,
     "damage": 1.0,
     "item_damage": 5.0,
-    "flat_weapon_damage": 0.0,
+    "ranged_damage": 0.0,
+    "melee_damage": 0.0,
+    "area_damage": 0.0,
     "attack_speed": 1.0,
     # Multiplier on every weapon's own `weapon_range` (see `BaseWeapon.range_with`).
     "attack_range_multiplier": 1.0,

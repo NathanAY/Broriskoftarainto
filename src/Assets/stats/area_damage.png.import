@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://db1y7ttqaih8a"
-path="res://.godot/imported/elemental_damage.png-b3ddff4bbdd5f266944b5dd5ea110ba4.ctex"
+path="res://.godot/imported/area_damage.png-e71d11f8e6abd1747dad4576be2204e6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/stats/elemental_damage.png"
-dest_files=["res://.godot/imported/elemental_damage.png-b3ddff4bbdd5f266944b5dd5ea110ba4.ctex"]
+source_file="res://src/Assets/stats/area_damage.png"
+dest_files=["res://.godot/imported/area_damage.png-e71d11f8e6abd1747dad4576be2204e6.ctex"]
 
 [params]
 

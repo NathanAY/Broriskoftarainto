@@ -1,11 +1,11 @@
 # Plan: weapon identity — reasons to commit to one weapon or type
 
-Status: **design agreed, nothing built.** Five parts, each shippable on its own. Every number below is a *starting proposal* that goes into `game_config.json` (AGENTS.md "No hardcoded tunables") and is budgeted against `docs/systems/balance.md`. None of them belong in a script or a UI string.
+Status: **parts 1, 2, 3 and 5 are built** (described in `docs/systems/weapons.md`); part 6 is not. Five parts, each shippable on its own. Every number below is a *starting proposal* that goes into `game_config.json` (AGENTS.md "No hardcoded tunables") and is budgeted against `docs/systems/balance.md`. None of them belong in a script or a UI string.
 
 ## The problem
 
 Every weapon scales the same way today:
-- `BaseWeapon.damage_with()` is `(rarity_damage() + flat_weapon_damage) × damage` for every weapon. No item, stat or character favours one weapon over another.
+- `BaseWeapon.damage_with()` is `(rarity_damage() + flat_weapon_damage) × damage` for every weapon. No item, stat or character favours one weapon over another, except that flat damage quietly favours the fastest weapons (part 2).
 - Rarity only multiplies `base_damage` (`RARITY_DAMAGE_MULTIPLIERS`, ×1 → ×2.5). A legendary Pistol is a common Pistol with a bigger number.
 - The shop rolls weapons uniformly (`ItemFactory.get_random_weapon()` is `pick_random()`), so two copies of the same name and rarity, the thing combining needs, is luck.
 
@@ -18,7 +18,7 @@ The player should be able to answer "why am I buying this weapon?" with somethin
 | Part | The player's reason |
 |---|---|
 | 1. Classes with set bonuses | "Two more Firearms and my shots ricochet." |
-| 2. Each weapon scales from its own stat | "I stacked armor, so Thorns hits harder for me than for anyone." |
+| 2. Each weapon scales from its damage type | "I stacked melee damage, and my Fist gets all of it while my SMG would get a third." |
 | 3. Rarity unlocks behaviour | "One more Pistol and it pierces." |
 | 5. Shop favours what you hold | "Committing pays: the shop keeps offering my weapons." |
 | 6. Class items and character affinity | "This item is weak in general but perfect for my build." |
@@ -94,42 +94,64 @@ A full six-weapon commitment is a real power spike, so it is budgeted like one (
 
 ---
 
-## 2. Each weapon scales from a different stat
+## 2. Each weapon scales from its damage type, at its own ratio
+
+### The problem with `flat_weapon_damage`
+
+`flat_weapon_damage` adds the same amount to every hit of every weapon. A fast or multi-hit weapon gets far more from it than a slow one: +5 more than triples an SMG (2 damage, 5 hits/s, +25 damage per second), adds about 43% to a Pistol (11.5 damage, 0.9 hits/s), lands on every Shotgun pellet, and makes DeathAura (1 damage, every enemy in its area) six times stronger. So the one flat stat in the game already picks the best weapon for the player, and it is always the same one.
 
 ### Mechanic
 
-Each weapon adds a share of one **scaling stat** to its damage:
+`flat_weapon_damage` is **removed** and replaced by three flat **damage-type stats**, one per way a weapon delivers damage:
 
-`damage_with = (rarity_damage() + flat_weapon_damage + ratio × scaling_bonus) × damage`
+| Stat | Weapons |
+|---|---|
+| `ranged_damage` | Pistol, SMG, Shotgun |
+| `melee_damage` | Fist, Thorns |
+| `area_damage` | DeathAura |
 
-`scaling_bonus` is how far the stat sits **above its default** (`stat − Stats.default_stat(stat)`). That handles both kinds of stat the same way: armor 5 over a default of 0 gives 5, and area size ×1.3 over a default of ×1.0 gives 0.3. It also means an unbuilt character gets nothing from scaling, so the base weapon numbers in the tier tables stay valid.
+Each weapon adds a share of the stats it scales from:
 
-| Weapon | Scales from | Why |
-|---|---|---|
-| Fist | `health` | The bruiser: hits harder the tankier you are. |
-| Thorns | `armor` | The classic: armor turns into return damage. |
-| Pistol | `attack_range_multiplier` | The marksman: reach is power. |
-| SMG | `movement_speed` | Run and gun. |
-| Shotgun | `energy_shield` | The armored soldier at mid range. |
-| DeathAura | `area_size_multiplier` | Its reach and its damage grow together. |
+`damage_with = (rarity_damage() + Σ ratio × stat) × damage`
 
-Each stat is picked so that it is **not** what everything else already rewards (`damage`, `attack_speed`). That way an item a player bought for its defence turns out to pick a weapon for them too.
+- **Flat, with a per-weapon ratio.** The ratio is what gives a weapon identity: it sets how much one point of the stat is worth *to this weapon*. A percent type stat ("+10% melee damage") would only be a narrower `damage` multiplier, and the weapon with the highest base would stay best in every build.
+- **Percent stays where it is:** the global `damage` multiplier, and the per-class percent stats of parts 1 and 6 (Gun Oil's "+X% Firearm damage"). Flat says *what a weapon scales from*, percent says *how much the build multiplies it*.
+- **Type is a separate axis from class.** Classes (part 1) decide set bonuses and percent bonuses; the damage type decides which flat stat a weapon reads. There is no `firearm_damage` flat stat, so a two-tag weapon never counts one bonus twice.
+- All three stats default to 0, so an unbuilt character gets nothing from scaling and the base weapon numbers in the tier tables stay valid.
+
+### Ratios
+
+The ratio is weapon data, like `base_damage`. As a rule of thumb it goes **down as hit volume goes up** (hits per second × targets per hit), so one point of a stat is worth roughly the same damage per second to every weapon. Starting proposal:
+
+| Weapon | Scales from | Ratio | Why |
+|---|---|---|---|
+| Pistol | `ranged_damage` | 100% | Few hits, so each point counts in full. |
+| SMG | `ranged_damage` | 35% | Five hits a second. |
+| Shotgun | `ranged_damage` | 40% per pellet | Several pellets per shot. |
+| Fist | `melee_damage` | 100% | One target per swing. |
+| Thorns | `melee_damage` 50% + `armor` 50% | | The one defensive hook kept: armor turns into return damage. |
+| DeathAura | `area_damage` | 25% | Hits every enemy in its area. |
+
+A weapon may deliberately break the rule of thumb to get a different curve: high base damage and a low ratio (strong early, falls off), or low base damage and a high ratio (weak until built for). Whether the ratio should also rise with rarity is part of open question 1.
 
 ### Data
 
-- Two exported fields on `BaseWeapon`, set per `.tres`: `scaling_stat: String` and `scaling_ratio: float`. The ratio is weapon data, like `base_damage`, and is rebalanced in the `.tres` (`balance.md` treats the `.tres` as data).
-- An empty `scaling_stat` means no scaling, so the boss weapons and any new weapon are unaffected until someone sets one.
-- Starting ratios should make the scaling worth **about +25% of base damage at a typical stage-3 value of the stat**. That puts it in the same band as one good item.
+- One exported field on `BaseWeapon`, set per `.tres`: `scaling: Dictionary`, stat name → ratio, e.g. `{"ranged_damage": 0.35}`. Most weapons list one entry; Thorns lists two. The ratio is rebalanced in the `.tres` (`balance.md` treats the `.tres` as data).
+- An empty `scaling` means no flat bonus, so the boss weapons are unaffected. Every enemy has `flat_weapon_damage` at 0 today, so removing it changes no enemy.
+- `ranged_damage`, `melee_damage` and `area_damage` go into `Stats` with default 0, each with a stat icon and an `ItemTooltip` stat hint. `flat_weapon_damage` is deleted from `stats.gd`, `BaseWeapon.damage_with()`, the stat hints, the enemy `.tscn` stat dictionaries, `test/scenarios/scenario_setup.gd`, and the docs that describe it (`weapons.md`, `item_factory.md`, `balance.md`, `balance_audit.md`, `modifier-ideas.md`).
+- A non-damage stat in `scaling` (Thorns' `armor`) reads how far the stat sits above its default (`stat − Stats.default_stat(stat)`), so a character with no armor gets nothing from it.
 
 ### UI
 
-The weapon card gets a row with the ratio and the player's current share: `Scales: 50% of Armor (+2.5)`. In the shop the same row tells the player how much the offer is worth *to their build*.
+The weapon card names the scaling after the damage numbers on its `Damage` row, filled in from the resource: `Damage: 5 (5.5) (+50% Melee Damage +50% Armor)`. It is shown even before the player owns the stat, so it tells the player what to buy next.
 
 ### Tests
 
-- Damage rises by `ratio × bonus` when the scaling stat rises, and doubling the ratio doubles the gain (derived from the resource, no pinned numbers).
-- A weapon with no scaling stat ignores the same change.
+- Damage rises by `ratio × stat` when the scaling stat rises, and doubling the ratio doubles the gain (derived from the resource, no pinned numbers).
+- A weapon that does not scale from a stat ignores a change to it (a Fist ignores `ranged_damage`).
+- Two scaling entries add up (Thorns gains from both `melee_damage` and `armor`).
 - The Artificer still deals 0 (`weapons_deal_no_damage` wins over scaling).
+- `test/Systems/weapon/test_weapon_initial_damage.gd` and `test/ui/test_weapon_tooltip_final_stats.gd` move from `flat_weapon_damage` to the type stats.
 
 ---
 
@@ -229,7 +251,7 @@ The character card shows the affinity with its number. The power stays inside th
 1. **Rarity multiplier.** Once traits exist, should `RARITY_DAMAGE_MULTIPLIERS` top out lower than ×2.5 (e.g. ×1.8), so legendary power is half number and half trait?
 2. **Does Multitasker's spread-out bonus undercut the whole goal?** It is meant as the one character for whom spreading out is the build. If it outperforms committed builds, it should shrink.
 3. **Is 2 / 4 / 6 right?** With six slots and two-tag weapons a tier 6 is reachable. If it feels too easy, the top tier could need 6 of a class *and* at least one epic.
-4. **Should scaling be shown before the player owns the stat?** A card reading `Scales: 50% of Armor (+0)` still tells the player what to buy next. I propose always showing it.
+4. ~~Should scaling be shown before the player owns the stat?~~ Decided: always shown, even at +0 (part 2, UI).
 
 ## Build order
 
@@ -237,6 +259,6 @@ The character card shows the affinity with its number. The power stays inside th
 2. **Part 1 (classes and set bonuses)** with the per-class stats it needs.
 3. **Part 6 (class items, affinity).** Reuses part 1's per-class stats, mostly `.tres` data.
 4. **Part 3 (rarity traits).** Start with traits on existing effect keys only, then add the **new** ones one by one.
-5. **Part 2 (scaling stats).** It touches every weapon's damage and the tier tables in `balance.md`, so it goes last, after the roster grows.
+5. **Part 2 (damage-type scaling).** It removes `flat_weapon_damage`, touches every weapon's damage and the tier tables in `balance.md`, so it goes last, after the roster grows.
 
 Each step updates `docs/systems/weapons.md` (and `docs/systems/game_config.md` for its config) in the same change.

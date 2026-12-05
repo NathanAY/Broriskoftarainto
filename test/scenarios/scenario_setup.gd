@@ -146,11 +146,11 @@ func stacked_items() -> Array[Item]:
 	return [
 		ItemBuilder.make_stat_item(
 			"Veteran's Charm",
-			"+4 and +25% damage, +15% crit chance, +3 flat damage, pierce 2",
+			"+4 and +25% damage, +15% crit chance, +3 ranged damage, pierce 2",
 			{
 				"damage": {"flat": 4.0, "percent": 0.25},
 				"critical_chance_increase": {"flat": 0.15},
-				"flat_weapon_damage": {"flat": 3.0},
+				"ranged_damage": {"flat": 3.0},
 				"projectile_pierce": {"flat": 2.0},
 			}
 		),

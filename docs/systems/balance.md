@@ -32,11 +32,11 @@ Two independent axes. An item is legal only if it is under the cap on **both**.
 WB = damage_per_volley × attacks_per_second
 
 # from BaseWeapon.gd:45-49 and BaseWeapon.gd:152
-damage_per_hit  = (weapon.base_damage + stats.get_stat("flat_weapon_damage")) × stats.get_stat("damage")
+damage_per_hit  = (weapon.base_damage + Σ weapon.scaling[stat] × stats.get_stat(stat)) × stats.get_stat("damage")
 attacks_per_sec = stats.get_stat("attack_speed") × weapon.base_attack_speed
 ```
 
-`WB` is always evaluated **at baseline character stats** (`damage 1.0`, `flat_weapon_damage 0.0`, `attack_speed 1.0`, no items) unless stated otherwise. That is deliberate: the character's items then multiply every weapon equally, so weapons stay comparable to each other forever. A weapon's own two `.tres` numbers never change; the character around it does.
+`WB` is always evaluated **at baseline character stats** (`damage 1.0`, `ranged_damage` / `melee_damage` / `area_damage` 0.0, `attack_speed 1.0`, no items) unless stated otherwise. That is deliberate: the character's items then multiply every weapon equally, so weapons stay comparable to each other forever. A weapon's own two `.tres` numbers never change; the character around it does.
 
 Section 5 splits this into `WB_raw` (the `.tres` numbers) and `WB_solo` (after the uptime discount). `WB` here means `WB_solo` — use whichever the surrounding section names.
 
@@ -206,7 +206,7 @@ Every stat gets an explicit **Δ% per price-1 item**, plus a **cap on the total*
 |---|---|---|---|
 | `damage` | **+3%** (percent) | ×3.0 | Cleanest WB scaling; multiplies everything |
 | `attack_speed` | **+3%** (percent) | ×3.0 | Multiplies on-hit riders too (§6.1) — capped harder than it looks |
-| `flat_weapon_damage` | **+1.0** (flat) | **+3.0 total** | Flat on a 5-10 `base_damage` weapon is 10-20% WB. Cap is mandatory |
+| `ranged_damage` / `melee_damage` / `area_damage` | **+1.0** (flat) | **+3.0 total** each | A weapon gets `ratio × stat` (`weapons.md`, damage-type scaling), and the ratios are sized so one point is worth about the same DPS to each weapon. +1 at ratio 100% on a 10 `base_damage` weapon is +10% WB. Cap is mandatory |
 | `health` | **+3% of max HP** | +100% | Percentage, not absolute, so it is character-independent |
 | `armor` | **+1.0** | +15 | +1 armor = +10% EHP at 0 armor, +4% at 15 |
 | `energy_shield` | **+1.5** | +30 | Recharges at 10/s, so 1 point ≈ 0.5 HP sustained |

@@ -239,6 +239,22 @@ static func place_beside(panel: Control, anchor: Rect2) -> void:
     panel.global_position = pos
 
 
+## Places `panel` under `above`, flipping it above when it would run off the
+## bottom. Used by the second companion card (rarity bonuses) so the two never
+## cover each other.
+static func place_below(panel: Control, above: Rect2) -> void:
+    if panel == null:
+        return
+    var viewport_size := panel.get_viewport_rect().size
+    var gap := 8.0
+    var pos := Vector2(above.position.x, above.position.y + above.size.y + gap)
+    if pos.y + panel.size.y > viewport_size.y:
+        pos.y = above.position.y - panel.size.y - gap
+    pos.x = maxf(pos.x, 0.0)
+    pos.y = maxf(pos.y, 0.0)
+    panel.global_position = pos
+
+
 ## Makes a node tree click-through so the row that owns the tooltip keeps
 ## receiving the hover.
 static func set_mouse_ignore(node: Node) -> void:

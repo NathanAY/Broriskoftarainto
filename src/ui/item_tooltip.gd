@@ -150,6 +150,9 @@ static func tooltip_lines(resource: Resource) -> PackedStringArray:
             lines.append("description: " + desc)
         for line in WeaponBuiltinEffects.builtin_tooltip_lines(resource):
             lines.append(line)
+        var next_trait := WeaponBuiltinEffects.next_trait_line(resource)
+        if not next_trait.is_empty():
+            lines.append("next: " + next_trait)
         return lines
     elif resource is Item:
         var item: Item = resource
@@ -248,8 +251,8 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
     for line in WeaponBuiltinEffects.builtin_tooltip_lines(weapon):
         var split := _split_key_value(line)
         _append_weapon_row(rows, humanize_effect_name(split[0]), split[1])
-    # Class counts live in the header and the tier list in its own card beside
-    # this one, so neither is repeated in the body.
+    # Class counts live in the header, and the set and rarity tiers live in their
+    # own companion cards beside this one, so neither is repeated in the body.
     # Always the last line of the card. A shop offer is not equipped (no `stats`
     # bound yet), so it has no fight to report.
     if weapon.stats != null:

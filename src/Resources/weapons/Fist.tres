@@ -47,6 +47,16 @@ modifiers = {
 "strength": 0.83
 }
 }
+rarity_modifiers = Array[Dictionary]([{}, {}, {
+"knockback": {
+"strength": 0.4
+}
+}, {}, {
+"crit_explosion": {
+"fraction": 0.25,
+"radius": 1.0
+}
+}])
 target_selector = ExtResource("3_wkow1")
 sprite = ExtResource("2_wkow1")
 attack_sound = Array[Resource]([ExtResource("1_sjfbb"), ExtResource("2_6xf22"), ExtResource("3_su6vs"), ExtResource("4_ki4yr")])

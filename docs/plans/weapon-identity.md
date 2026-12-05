@@ -137,32 +137,31 @@ The weapon card gets a row with the ratio and the player's current share: `Scale
 
 ### Mechanic
 
-Each weapon gains **one trait per rarity step from rare up**. The damage multiplier stays, but its top end should come down once traits carry part of the power (open question below). Combining toward a trait becomes a goal: "two more Pistols and it pierces".
+Each weapon gains **one trait at rare and one at legendary**. Common, uncommon and epic are damage-only steps: the first two combines are the damage climb, the rare combine unlocks the identity hook, and the legendary combine is the payoff. The damage multiplier stays for now (open question 1).
 
-| Weapon | Rare | Epic | Legendary |
-|---|---|---|---|
-| Pistol | +1 pierce | Explosive shot, X% of hit damage | Every Nth shot always crits (**new**) |
-| SMG | −X% spread | +1 pierce | Every Nth bullet chains to X targets (the `ChainProjectile` effect) |
-| Shotgun | +1 pellet | Knockback X m/s | Pellets that crit explode (**new** condition on `explosive_shot`) |
-| Fist | Stronger knockback | +X% range | A crit sends a shockwave for X% of the hit (**new**) |
-| Thorns | Contact hits poison | +X% damage per enemy touching you (**new**) | Contact hits also reflect projectiles (the `ReflectProjectile` effect) |
-| DeathAura | +X max poison stacks | +X% range | Poisoned enemies spread their stacks on death (**new**, close to `CorpseBurst`) |
+| Weapon | Rare (tier 3) | Legendary (tier 5) |
+|---|---|---|
+| Pistol | +1 pierce | Explosive shot: 20% of hit damage, 0.21 m |
+| SMG | +1 pierce | Bullets bounce to 1 extra target (the `bounce` effect) |
+| Shotgun | +1 pellet | Crits explode for 30% of the hit, 0.4 m (the `crit_explosion` effect) |
+| Fist | +0.4 m/s knockback | Crits send a shockwave for 25% of the hit, 1 m (the `crit_explosion` effect) |
+| Thorns | Contact hits poison: 50% chance, 3 s, 2 stacks | Contact hits shred 2 armor for 2 s (the `armor_shred` effect) |
+| DeathAura | +2 max poison stacks | Poisoned enemies spread half their stacks to enemies within 1.5 m on death (`poison_spread`) |
 
-Uncommon stays a damage-only step, so the first combine is cheap and the traits come in at the second.
+`crit_explosion`, `bounce` and `armor_shred` already exist as weapon-bindable effects (they are used by the class tiers), so only the Shotgun pellet count and the DeathAura `poison_spread` need new plumbing. The pellet count is a numeric trait read by `ShotgunWeapon.pellet_count_with()`; `poison_spread` is a small `on_kill` modifier.
 
 ### Data
 
 This rides on the existing built-in effect system (`BaseWeapon.modifiers`, `WeaponBuiltinEffects`):
 - Add `rarity_modifiers: Array[Dictionary]` to `BaseWeapon`, one entry per rarity, in the same `{effect: config}` shape as `modifiers`.
-- The effective effect set is `modifiers` with every `rarity_modifiers` entry up to the current rarity merged over it. On `WeaponHolder.combine` the weapon detaches its bound effects and attaches the new set.
-- Existing keys (`pierce`, `knockback`, `poison`, `explosive_shot`) need no code. Each **new** trait in the table is its own small modifier, added to the registry when it is picked.
+- The effective effect set is `modifiers` with every `rarity_modifiers` entry up to the current rarity merged into it as a delta (numeric fields add). On `WeaponHolder.combine` the weapon detaches its bound effects and attaches the new set.
+- Existing keys (`pierce`, `pellets`, `knockback`, `poison`, `explosive_shot`, `bounce`, `crit_explosion`, `armor_shred`) need no new modifier code. `poison_spread` is the one new modifier in the shipped set.
 - Trait numbers live in the weapon `.tres`, like the current built-in `modifiers`.
 
 ### UI
 
-- The card lists the traits already unlocked, with numbers, in the same lines `WeaponBuiltinEffects.builtin_tooltip_lines` writes today.
-- It also shows the **next** trait, greyed out: `Epic: explosive shot, 15% of hit damage`.
-- The shop's **Combine** button tooltip names the trait the combine unlocks.
+- A companion `WeaponRarityBonuses` card sits beside a weapon tooltip or shop offer, under `WeaponSetBonuses` when both apply, and lists every declared trait with reached rarities green and locked ones muted: `Rare: +1 pierce`, `Legendary: explosive shot, 20% of hit damage`. It shares the `WeaponBonusPanel` shell with the set-bonus card.
+- The shop's **Combine** button tooltip names the trait the combine unlocks (`WeaponBuiltinEffects.next_trait_line`).
 
 ### Tests
 

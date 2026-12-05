@@ -94,6 +94,16 @@ modifiers = {
 "damage_multiplier": 4.0
 }
 }
+rarity_modifiers = Array[Dictionary]([{}, {}, {
+"poison": {
+"max_stacks": 2
+}
+}, {}, {
+"poison_spread": {
+"stack_fraction": 0.5,
+"radius": 1.5
+}
+}])
 target_selector = ExtResource("2_jyyv4")
 sprite = ExtResource("2_57niw")
 sprite_scale = 0.7

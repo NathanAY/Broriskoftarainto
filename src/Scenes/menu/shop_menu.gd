@@ -149,6 +149,9 @@ func _bind_combine(card: IconCard, weapon: BaseWeapon) -> void:
     button.name = "CombineButton"
     button.text = "Combine"
     button.tooltip_text = "Merge two identical weapons into one of the next rarity.\nIt deals more damage and frees a weapon slot."
+    var next_trait := WeaponBuiltinEffects.next_trait_line(weapon)
+    if not next_trait.is_empty():
+        button.tooltip_text += "\nUnlocks %s." % next_trait
     button.size_flags_vertical = Control.SIZE_SHRINK_END
     button.add_theme_font_size_override("font_size", IconCard.MIN_NAME_FONT_SIZE)
     # Coloured as the rarity the merge produces. The button sits where the name

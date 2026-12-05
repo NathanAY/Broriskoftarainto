@@ -52,6 +52,16 @@ modifiers = {
 "strength": 0.05
 }
 }
+rarity_modifiers = Array[Dictionary]([{}, {}, {
+"pierce": {
+"amount": 1
+}
+}, {}, {
+"bounce": {
+"max_bounces": 1,
+"bounce_range": 2.0
+}
+}])
 target_selector = ExtResource("3_aim")
 sprite = ExtResource("4_tex")
 attack_sound = Array[Resource]([ExtResource("5_a"), ExtResource("6_b"), ExtResource("7_c")])

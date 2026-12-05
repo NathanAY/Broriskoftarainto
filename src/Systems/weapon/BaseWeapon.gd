@@ -34,6 +34,13 @@ const RARITY_COLORS: Array[Color] = [
 ## Damage multiplier of a crit (2.0 = double). The holder's `critical_multiplier_increase` raises it.
 @export var crit_multiplier: float = 1.5
 @export var modifiers: Dictionary = {}
+## One entry per [enum Rarity] step, index 0 = common: the behaviour a weapon
+## unlocks as it climbs. Each entry has the same `{effect: config}` shape as
+## [member modifiers], and its numbers are a *delta* added on top of the base
+## modifiers and every entry below the current rarity. An empty entry is no
+## trait. Trait numbers are weapon data, like `base_damage`, so they live in the
+## `.tres` rather than in `game_config.json`.
+@export var rarity_modifiers: Array[Dictionary] = []
 @export var target_selector: TargetSelector
 @export var sprite: Texture2D    # assign in .tres
 @export var sprite_offset: Vector2 = Vector2.ZERO  # for fine positioning if needed
@@ -163,6 +170,65 @@ func _holder_disarms_weapons() -> bool:
         return false
     var weapon_holder := owner_node.get_node_or_null("WeaponHolder") as WeaponHolder
     return weapon_holder != null and weapon_holder.weapons_deal_no_damage
+
+## The effect set this weapon has at `rarity_step`: [member modifiers] with every
+## [member rarity_modifiers] entry up to it merged in as a delta. The traits of a
+## lower rarity are always kept, so they stack.
+func effective_modifiers_at(rarity_step: int) -> Dictionary:
+    var result := modifiers.duplicate(true)
+    var last := mini(rarity_step, rarity_modifiers.size() - 1)
+    for step in range(last + 1):
+        var entry = rarity_modifiers[step]
+        if entry is Dictionary:
+            _merge_effect_delta(result, entry)
+    return result
+
+## The effect set at this weapon's current rarity.
+func effective_modifiers() -> Dictionary:
+    return effective_modifiers_at(rarity)
+
+## The sum of one numeric rarity trait, authored like an effect delta
+## (`{"pellets": {"amount": 1}}`). Zero when the weapon has none. Used by a
+## weapon whose per-rarity bonus is a number rather than a bound modifier.
+func rarity_number(key: String) -> int:
+    var config = effective_modifiers().get(key, {})
+    if config is Dictionary:
+        return int(config.get("amount", 0))
+    return 0
+
+## The next trait above this weapon's rarity, as `{rarity, entry}`, or `{}` when
+## every trait is already unlocked. Rarities with an empty entry are skipped, so a
+## card can name the trait the next combine actually unlocks rather than the next
+## rarity the weapon merely passes through.
+func next_trait() -> Dictionary:
+    for step in range(rarity + 1, rarity_modifiers.size()):
+        var entry = rarity_modifiers[step]
+        if entry is Dictionary and not entry.is_empty():
+            return {"rarity": step, "entry": entry}
+    return {}
+
+## Adds `delta` to `target` in place. A key present in both is merged field by
+## field: numeric fields add, so a trait's "+1 pierce" is authored as `1` rather
+## than as the resulting `3`, and that keeps the base number free to be rebalanced.
+## Anything non-numeric is replaced; a key only in `delta` is copied.
+static func _merge_effect_delta(target: Dictionary, delta: Dictionary) -> void:
+    for key in delta:
+        var incoming = delta[key]
+        if target.has(key) and target[key] is Dictionary and incoming is Dictionary:
+            var current: Dictionary = target[key]
+            for field in incoming:
+                var value = incoming[field]
+                var existing = current.get(field)
+                if existing is int and value is int:
+                    current[field] = int(existing) + int(value)
+                elif (existing is int or existing is float) and (value is int or value is float):
+                    current[field] = float(existing) + float(value)
+                else:
+                    current[field] = value
+        elif incoming is Dictionary:
+            target[key] = (incoming as Dictionary).duplicate(true)
+        else:
+            target[key] = incoming
 
 ## Whether this weapon carries `tag` and therefore gains that class's set bonuses.
 func has_class(tag: String) -> bool:

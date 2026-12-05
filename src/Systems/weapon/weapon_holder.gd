@@ -211,6 +211,9 @@ func combine(weapon_inst: BaseWeapon) -> bool:
 
 func _raise_rarity(weapon_inst: BaseWeapon) -> void:
     weapon_inst.rarity = (weapon_inst.rarity + 1) as BaseWeapon.Rarity
+    # The new rarity may unlock a trait: rebuild the weapon's bound effects so the
+    # behaviour is live before the player can fire it again.
+    WeaponBuiltinEffects.refresh_for_rarity(weapon_inst)
     if event_manager:
         event_manager.emit_event("on_weapon_changes", {"weapon_inst": weapon_inst, "hold_owner": hold_owner})
 

@@ -14,16 +14,18 @@ const SCREEN_MARGIN := 16
 ## Icon size that fills `TooltipUi.tscn`'s IconHolder without growing the plate.
 const HINT_ICON_SIZE := Vector2(36, 36)
 
-## The separate set-bonus card a weapon tooltip shows beside itself.
+## The separate bonus cards a weapon tooltip shows beside itself.
 const SET_BONUSES_SCENE: PackedScene = preload("res://src/ui/WeaponSetBonuses.tscn")
+const RARITY_BONUSES_SCENE: PackedScene = preload("res://src/ui/WeaponRarityBonuses.tscn")
 
 var _hovered_resource: Resource = null
 var _hovered_text: String = ""
 ## The last buff shown through `show_buff()`, kept so `_process()` knows it has
 ## something to follow and so a hidden tooltip stops moving.
 var _hovered_buff: BuffEntry = null
-## The companion card, a sibling of this tooltip. Null until `_ready()`.
+## The companion cards, siblings of this tooltip. Null until first hover.
 var _set_bonuses: WeaponSetBonuses = null
+var _rarity_bonuses: WeaponRarityBonuses = null
 
 ## Kept for callers/tests that read the tooltip body through `.label`.
 @onready var label: RichTextLabel = info_label
@@ -38,9 +40,10 @@ func _ready() -> void:
     # once the class rows moved out of the body). The label reports its real
     # height one layout pass later; shrink then.
     info_label.minimum_size_changed.connect(_fit_to_content)
-    # The bonus card is a sibling, so it does not follow a freed tooltip on its
-    # own. A whole scene frees both, but a tooltip freed on its own would leak it.
-    tree_exiting.connect(_free_set_bonuses)
+    # The bonus cards are siblings, so they do not follow a freed tooltip on
+    # their own. A whole scene frees them, but a tooltip freed on its own would
+    # leak them.
+    tree_exiting.connect(_free_bonus_panels)
 
 
 func show_for(resource: Resource) -> void:
@@ -52,6 +55,7 @@ func show_for(resource: Resource) -> void:
     set_resource(resource)
     _show()
     _update_set_bonuses()
+    _update_rarity_bonuses()
 
 
 ## Plain text hint (e.g. a stat description). No resource, no header rows:
@@ -64,7 +68,7 @@ func show_text(text: String, icon: Texture2D = null) -> void:
     _hovered_resource = null
     _hovered_text = text
     _hovered_buff = null
-    _hide_set_bonuses()
+    _hide_bonus_panels()
     _clear_icon()
     separator.visible = false
     name_label.text = ""
@@ -90,7 +94,7 @@ func show_buff(entry: BuffEntry) -> void:
     _hovered_resource = null
     _hovered_text = ""
     _hovered_buff = entry
-    _hide_set_bonuses()
+    _hide_bonus_panels()
     class_label.visible = false
 
     name_label.text = entry.resolved_name()
@@ -156,7 +160,7 @@ func hide_tooltip() -> void:
     _hovered_resource = null
     _hovered_text = ""
     _hovered_buff = null
-    _hide_set_bonuses()
+    _hide_bonus_panels()
     visible = false
 
 
@@ -190,6 +194,18 @@ func _ensure_set_bonuses() -> WeaponSetBonuses:
     return _set_bonuses
 
 
+func _ensure_rarity_bonuses() -> WeaponRarityBonuses:
+    if _rarity_bonuses != null and is_instance_valid(_rarity_bonuses):
+        return _rarity_bonuses
+    var parent := get_parent()
+    if parent == null:
+        return null
+    _rarity_bonuses = RARITY_BONUSES_SCENE.instantiate()
+    _rarity_bonuses.name = "WeaponRarityBonuses"
+    parent.add_child(_rarity_bonuses)
+    return _rarity_bonuses
+
+
 ## Shows the bonus card only for a weapon with classes and configured tiers.
 ## The counts are the same ones the header prints; a weapon with no holder (a
 ## preview) shows its first tier as the next one.
@@ -207,15 +223,39 @@ func _update_set_bonuses() -> void:
         _position_set_bonuses()
 
 
+## Shows the rarity-trait card for a weapon that declares any trait.
+func _update_rarity_bonuses() -> void:
+    if not (_hovered_resource is BaseWeapon):
+        _hide_rarity_bonuses()
+        return
+    var panel := _ensure_rarity_bonuses()
+    if panel == null:
+        return
+    if panel.show_for(_hovered_resource as BaseWeapon):
+        _position_rarity_bonuses()
+
+
 func _hide_set_bonuses() -> void:
     if _set_bonuses != null and is_instance_valid(_set_bonuses):
         _set_bonuses.visible = false
 
 
-func _free_set_bonuses() -> void:
-    if _set_bonuses != null and is_instance_valid(_set_bonuses):
-        _set_bonuses.queue_free()
+func _hide_rarity_bonuses() -> void:
+    if _rarity_bonuses != null and is_instance_valid(_rarity_bonuses):
+        _rarity_bonuses.visible = false
+
+
+func _hide_bonus_panels() -> void:
+    _hide_set_bonuses()
+    _hide_rarity_bonuses()
+
+
+func _free_bonus_panels() -> void:
+    for panel in [_set_bonuses, _rarity_bonuses]:
+        if panel != null and is_instance_valid(panel):
+            panel.queue_free()
     _set_bonuses = null
+    _rarity_bonuses = null
 
 
 ## Makes `row` hoverable: shows this tooltip for `resource` on mouse_entered, hides on mouse_exited.
@@ -266,6 +306,7 @@ func _position() -> void:
     pos.y = maxf(pos.y, 0.0)
     global_position = pos
     _position_set_bonuses()
+    _position_rarity_bonuses()
 
 
 ## Keeps the bonus card beside the tooltip, flipping it to the left when the
@@ -275,3 +316,14 @@ func _position_set_bonuses() -> void:
     if _set_bonuses == null or not is_instance_valid(_set_bonuses) or not _set_bonuses.visible:
         return
     ItemDisplayPanel.place_beside(_set_bonuses, get_global_rect())
+
+
+## The rarity card sits under the set-bonus card when both are visible, so two
+## companions never cover each other.
+func _position_rarity_bonuses() -> void:
+    if _rarity_bonuses == null or not is_instance_valid(_rarity_bonuses) or not _rarity_bonuses.visible:
+        return
+    if _set_bonuses != null and is_instance_valid(_set_bonuses) and _set_bonuses.visible:
+        ItemDisplayPanel.place_below(_rarity_bonuses, _set_bonuses.get_global_rect())
+    else:
+        ItemDisplayPanel.place_beside(_rarity_bonuses, get_global_rect())

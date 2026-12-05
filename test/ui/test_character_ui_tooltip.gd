@@ -53,6 +53,10 @@ func _weapon_with(path: String, modifiers: Dictionary) -> BaseWeapon:
     weapon.weapon_range = 1.5
     weapon.base_attack_speed = 0.75
     weapon.modifiers = modifiers
+    # These suites check the base card's labels and units; traits have their own
+    # suite (`test_weapon_rarity_traits.gd`), so the `.tres` trait data must not
+    # add rows or lines here.
+    weapon.rarity_modifiers = []
     return weapon
 
 

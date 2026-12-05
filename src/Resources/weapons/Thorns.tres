@@ -14,6 +14,20 @@ description = "Hidden contact weapon. Attacks when enemy touchs you."
 base_attack_speed = 1.6
 crit_chance = 0.1
 crit_multiplier = 2.0
+rarity_modifiers = Array[Dictionary]([{}, {}, {
+"poison": {
+"chance": 0.5,
+"damage_multiplier": 0.1,
+"duration": 3.0,
+"max_stacks": 2,
+"tick_interval": 1.0
+}
+}, {}, {
+"armor_shred": {
+"amount": 2.0,
+"duration": 2.0
+}
+}])
 target_selector = ExtResource("3_lldkg")
 hit_sound = Array[Resource]([ExtResource("hit_01"), ExtResource("hit_02"), ExtResource("hit_03"), ExtResource("hit_04")])
 metadata/_custom_type_script = "uid://2vl1rp4agc1u"

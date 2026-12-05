@@ -70,6 +70,23 @@ Weapon slots, combining and rarity
 - The shop and the character menu both head the list with `WeaponHolder.slots_title()` ("Weapons 2/6") and pad it with one `IconCard.make_empty_slot()` rectangle per `free_slots()`. A holder with no limit gets the plain "Weapons" and no padding.
 - Pinned by `test/Systems/weapon/test_weapon_rarity_combine.gd`.
 
+Rarity traits (`BaseWeapon.rarity_modifiers`)
+- `BaseWeapon.rarity_modifiers` is an `Array[Dictionary]` with **one entry per rarity step** (index 0 common ... 4 legendary), in the same `{effect: config}` shape as `modifiers`. An empty entry is no trait, so uncommon and epic stay damage-only steps.
+- `BaseWeapon.effective_modifiers_at(step)` merges `modifiers` with every entry up to `step`; `effective_modifiers()` does it at the weapon's current rarity. A key present in both merges field by field and **numeric fields add**, so a trait is authored as its increment (`"pierce": {"amount": 1}`), not as the resulting total. Traits stack: a legendary weapon still has its rare trait. A trait entry only in the delta is copied in.
+- `WeaponBuiltinEffects` reads the effective set everywhere: `attach_for_weapon` (hit-event traits become `BaseModifier` nodes scoped by `bound_weapon`, exactly like the base built-ins), `get_spawn_time_modifiers` (`pierce` reaches the projectile property) and `builtin_tooltip_lines`.
+- `WeaponHolder._raise_rarity` calls `WeaponBuiltinEffects.refresh_for_rarity`, which detaches and reattaches the weapon's bound effects, so a combine unlocks its trait immediately and selling the weapon removes it (`remove_from` → `WeaponBuiltinEffects.detach`).
+- UI: the companion `WeaponRarityBonuses` card sits beside a weapon tooltip or shop offer, under `WeaponSetBonuses` when both apply, and lists every declared trait (`Rare`, `Legendary`) with reached rarities green and locked ones muted — the same rule as the class tiers. `WeaponBuiltinEffects.trait_rows()` builds those rows, and each tier states what it adds (`+1 pierce`, `+2 max poison stacks`) or the effect it introduces (`explosive shot: 20% of hit damage`). `next_trait_line()` still names the next trait for the flat hover and the shop's Combine button tooltip. Both companion cards share the `WeaponBonusPanel` shell.
+- Trait numbers are weapon data and live in the `.tres`, like `base_damage`; they are not `game_config.json` keys. They sit on top of `RARITY_DAMAGE_MULTIPLIERS` for now; whether that top end comes down once traits carry power is still open (`docs/plans/weapon-identity.md`, part 3 open question 1).
+- Shipped traits: every weapon gets one at **rare** and one at **legendary**; common, uncommon and epic stay damage-only.
+  - Pistol: rare `+1 pierce`; legendary `explosive_shot` (20% of the hit, 0.21 m).
+  - SMG: rare `+1 pierce`; legendary `bounce` (1 extra target, 2 m).
+  - Shotgun: rare `+1 pellet`; legendary `crit_explosion` (30% of the hit, 0.4 m).
+  - Fist: rare `+0.4 m/s knockback`; legendary `crit_explosion` (25% of the hit, 1 m).
+  - Thorns: rare contact `poison`; legendary `armor_shred` (2 armor for 2 s).
+  - DeathAura: rare `+2 max poison stacks`; legendary `poison_spread` (half the dead enemy's stacks, 1.5 m).
+- Two traits are not bound effects: `pellets` is a numeric trait read by `BaseWeapon.rarity_number()` through `ShotgunWeapon.pellet_count_with()`, and `poison_spread` binds `src/Systems/Items/modifiers/poison_spread_on_death_modifier.gd`. That modifier subscribes to `on_kill` directly rather than through `_subscribe`, because a poison tick's `DamageContext` carries no weapon and the bound-weapon guard would reject the aura's own kills; the node still lives and dies with the weapon.
+- Pinned by `test/Systems/weapon/test_weapon_rarity_traits.gd`.
+
 Weapon classes and set bonuses
 - `BaseWeapon.classes` is an exported `Array[String]` set per `.tres`. Every equipped weapon counts **once per tag**, so a Pistol adds 1 to both Firearm and Precision, and two Pistols count 2 in each. Rarity never changes the count.
 - The tags and their members: Firearm (Pistol, SMG, Shotgun), Precision (Pistol, Fist), Spray (SMG, Shotgun), Brawl (Fist, Thorns), Ward (Thorns, DeathAura). Every class has at least two members, so no set is one weapon held six times; a two-tag weapon lets two builds overlap.

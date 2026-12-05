@@ -55,6 +55,16 @@ modifiers = {
 "radius": 0.21
 }
 }
+rarity_modifiers = Array[Dictionary]([{}, {}, {
+"pellets": {
+"amount": 1
+}
+}, {}, {
+"crit_explosion": {
+"fraction": 0.3,
+"radius": 0.4
+}
+}])
 target_selector = ExtResource("3_6lkm0")
 sprite = ExtResource("7_6n3w5")
 sprite_scale = 1.25

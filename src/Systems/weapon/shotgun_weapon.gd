@@ -9,11 +9,16 @@ class_name ShotgunWeapon
 ## and nothing in the shared base stats carries it - so the subclass reports it.
 func tooltip_details() -> Array:
     var details := super.tooltip_details()
-    details.append(["Pellets", str(pellet_count)])
+    details.append(["Pellets", str(pellet_count_with())])
     return details
 
+## `pellet_count` plus the weapon's rarity trait, authored as
+## `{"pellets": {"amount": 1}}` in `rarity_modifiers`.
+func pellet_count_with() -> int:
+    return pellet_count + rarity_number("pellets")
+
 func projectiles_per_attack() -> int:
-    return pellet_count
+    return pellet_count_with()
 
 ## This weapon's cone as `holder_stats` sees it, after the Spray set bonus.
 func spread_with(holder_stats: Stats) -> float:
@@ -23,7 +28,7 @@ func try_shoot(targets: Array[Node]) -> void:
     SoundManager.play_random(attack_sound, [], -20, 0.2)
     var dir = (targets[0].global_position - sprite_node.global_position).normalized()
     var spread := spread_with(stats)
-    for i in range(pellet_count):
+    for i in range(pellet_count_with()):
         var p: Projectile = shoot_projectile(targets[0])
         var angle = deg_to_rad(randf_range(-spread, spread))
         var rotated = dir.rotated(angle)

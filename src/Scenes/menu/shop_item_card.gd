@@ -14,8 +14,9 @@ const UNAFFORDABLE_MODULATE := Color(0.55, 0.55, 0.6, 1)
 
 const FADE_OUT_TIME := 0.15
 
-## The set-bonus card shown beside a weapon offer while it is hovered.
+## The bonus cards shown beside a weapon offer while it is hovered.
 const SET_BONUSES_SCENE: PackedScene = preload("res://src/ui/WeaponSetBonuses.tscn")
+const RARITY_BONUSES_SCENE: PackedScene = preload("res://src/ui/WeaponRarityBonuses.tscn")
 
 @onready var price_plate: PanelContainer = $Margin/VBox/PricePlate
 @onready var price_label: Label = $Margin/VBox/PricePlate/PriceLabel
@@ -32,6 +33,7 @@ var _affordable: bool = true
 var _hovered: bool = false
 var _resolving: bool = false
 var _set_bonuses: WeaponSetBonuses = null
+var _rarity_bonuses: WeaponRarityBonuses = null
 ## The scene's name colour, restored when a rare offer is replaced by a common one.
 var _default_name_color: Color = Color.WHITE
 
@@ -42,16 +44,16 @@ func _ready() -> void:
     mouse_entered.connect(func() -> void:
         _hovered = true
         _refresh_border()
-        _show_set_bonuses())
+        _show_bonus_panels())
     mouse_exited.connect(func() -> void:
         _hovered = false
         _refresh_border()
-        _hide_set_bonuses())
+        _hide_bonus_panels())
     info_label.meta_hover_started.connect(_on_stat_line_hovered)
     info_label.meta_hover_ended.connect(_on_stat_line_left)
-    # The bonus card is a sibling in the shop's CanvasLayer, so it has to be
-    # freed with the offer it belongs to.
-    tree_exiting.connect(_free_set_bonuses)
+    # The bonus cards are siblings in the shop's CanvasLayer, so they have to be
+    # freed with the offer they belong to.
+    tree_exiting.connect(_free_bonus_panels)
 
 
 ## A stat line is a `[url]` link named after its stat. Hover shows the same hint
@@ -82,9 +84,9 @@ func _on_resource_changed() -> void:
     else:
         name_label.add_theme_color_override("font_color", _default_name_color)
     if _hovered:
-        _show_set_bonuses()
+        _show_bonus_panels()
     else:
-        _hide_set_bonuses()
+        _hide_bonus_panels()
 
 
 func _is_rare() -> bool:
@@ -122,7 +124,7 @@ func set_affordable(affordable: bool) -> void:
 ## sold so the row does not snap shut.
 func fade_out_and_free() -> void:
     _resolving = true
-    _hide_set_bonuses()
+    _hide_bonus_panels()
     mouse_filter = Control.MOUSE_FILTER_IGNORE
     var tween := create_tween()
     tween.tween_property(self, "modulate:a", 0.0, FADE_OUT_TIME)
@@ -134,6 +136,17 @@ func fade_out_and_free() -> void:
 ## count a card that is already being resolved.
 func is_resolving() -> bool:
     return _resolving
+
+
+## Shows both companion cards for a hovered weapon offer.
+func _show_bonus_panels() -> void:
+    _show_set_bonuses()
+    _show_rarity_bonuses()
+
+
+func _hide_bonus_panels() -> void:
+    _hide_set_bonuses()
+    _hide_rarity_bonuses()
 
 
 ## Shows the full set-bonus card beside a weapon offer while it is hovered.
@@ -150,9 +163,24 @@ func _show_set_bonuses() -> void:
         ItemDisplayPanel.place_beside(panel, get_global_rect())
 
 
+## Shows the rarity-trait card, under the set-bonus card when both are visible.
+func _show_rarity_bonuses() -> void:
+    if not (item is BaseWeapon):
+        _hide_rarity_bonuses()
+        return
+    var panel := _ensure_rarity_bonuses()
+    if panel != null and panel.show_for(item as BaseWeapon):
+        _position_rarity_bonuses()
+
+
 func _hide_set_bonuses() -> void:
     if _set_bonuses != null and is_instance_valid(_set_bonuses):
         _set_bonuses.visible = false
+
+
+func _hide_rarity_bonuses() -> void:
+    if _rarity_bonuses != null and is_instance_valid(_rarity_bonuses):
+        _rarity_bonuses.visible = false
 
 
 ## Built lazily on the first weapon hover: a shop card is instantiated while its
@@ -166,7 +194,34 @@ func _ensure_set_bonuses() -> WeaponSetBonuses:
     _set_bonuses = SET_BONUSES_SCENE.instantiate()
     _set_bonuses.name = "WeaponSetBonuses"
     overlay.add_child(_set_bonuses)
+    # The set card grows after its text is measured, so the rarity card below it
+    # has to follow that change rather than stay where it was first placed.
+    _set_bonuses.minimum_size_changed.connect(_position_rarity_bonuses)
     return _set_bonuses
+
+
+func _ensure_rarity_bonuses() -> WeaponRarityBonuses:
+    if _rarity_bonuses != null and is_instance_valid(_rarity_bonuses):
+        return _rarity_bonuses
+    var overlay := _overlay_parent()
+    if overlay == null:
+        return null
+    _rarity_bonuses = RARITY_BONUSES_SCENE.instantiate()
+    _rarity_bonuses.name = "WeaponRarityBonuses"
+    overlay.add_child(_rarity_bonuses)
+    _rarity_bonuses.minimum_size_changed.connect(_position_rarity_bonuses)
+    return _rarity_bonuses
+
+
+## The rarity card sits under the set-bonus card, or beside the offer when the
+## weapon has no set tiers. `place_below` flips it above rather than off screen.
+func _position_rarity_bonuses() -> void:
+    if _rarity_bonuses == null or not is_instance_valid(_rarity_bonuses) or not _rarity_bonuses.visible:
+        return
+    if _set_bonuses != null and is_instance_valid(_set_bonuses) and _set_bonuses.visible:
+        ItemDisplayPanel.place_below(_rarity_bonuses, _set_bonuses.get_global_rect())
+    else:
+        ItemDisplayPanel.place_beside(_rarity_bonuses, get_global_rect())
 
 
 ## The first CanvasLayer above this card (the ShopMenu), so the card floats over
@@ -180,10 +235,21 @@ func _overlay_parent() -> Node:
     return get_tree().current_scene if get_tree() != null else null
 
 
+func _free_bonus_panels() -> void:
+    _free_set_bonuses()
+    _free_rarity_bonuses()
+
+
 func _free_set_bonuses() -> void:
     if _set_bonuses != null and is_instance_valid(_set_bonuses):
         _set_bonuses.queue_free()
     _set_bonuses = null
+
+
+func _free_rarity_bonuses() -> void:
+    if _rarity_bonuses != null and is_instance_valid(_rarity_bonuses):
+        _rarity_bonuses.queue_free()
+    _rarity_bonuses = null
 
 
 func _refresh_price_hint() -> void:

@@ -83,6 +83,10 @@ func _spawn_boss(stage: int, is_final: bool = false):
         _spawning = false
         if not is_instance_valid(enemiesNode) or not enemiesNode.is_inside_tree():
             return
+        # The phase was skipped while the boss was still teleporting in. It must
+        # not land in the shop (or over the win screen) that replaced the fight.
+        if not spawn_active:
+            return
 
     boss_instance = (final_boss_scene if is_final else boss_scene).instantiate()
     boss_instance.global_position = spawn_position

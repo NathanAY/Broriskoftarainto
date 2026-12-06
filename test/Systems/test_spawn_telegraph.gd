@@ -55,6 +55,7 @@ func test_boss_appears_after_the_effect_and_the_phase_waits_for_it() -> void:
     var spawner: BossSpawner = auto_free(load("res://src/Systems/BossSpawner.tscn").instantiate())
     spawner.character = ctx["spawner"].character
     spawner.spawn_telegraph_time = 0.2
+    spawner.spawn_active = true # the real caller (StageManager) arms the spawner first
     ctx["spawner"].get_parent().add_child(spawner)
 
     spawner.spawn_boss()

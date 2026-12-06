@@ -21,6 +21,13 @@ var configure_enemy_panel_inst = null
 
 func _ready():
     resume_button.pressed.connect(_on_resume_pressed)
+    # Debug: clear the fight the run is in. Added here rather than in the scene
+    # file, like the Configure buttons below.
+    var skip_button := UiMenuButton.new()
+    skip_button.text = "Skip stage"
+    skip_button.pressed.connect(_on_skip_stage_pressed)
+    $Control/VBoxContainer.add_child(skip_button)
+    $Control/VBoxContainer.move_child(skip_button, 1)
     restart_button.pressed.connect(_on_restart_pressed)
     new_run_button.pressed.connect(_on_new_run_pressed)
     character_button.pressed.connect(_on_character_pressed)
@@ -63,6 +70,18 @@ func _resume_game():
     visible = false
 
 func _on_resume_pressed():
+    _resume_game()
+
+## Clears the current fight and closes the pause menu so the run can continue:
+## a wave becomes the boss fight, a boss becomes the shop. `StageManager` owns
+## what each phase does, so this only routes the press to it.
+func _on_skip_stage_pressed():
+    var scene := get_tree().current_scene
+    var stage_manager: StageManager = null
+    if scene:
+        stage_manager = scene.get_node_or_null("StageManager") as StageManager
+    if stage_manager == null or not stage_manager.skip_current_stage():
+        return
     _resume_game()
 
 func _on_restart_pressed():

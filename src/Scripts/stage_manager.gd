@@ -118,6 +118,49 @@ func _end_phase() -> void:
             push_warning("StageManager: _end_phase called in unexpected state: %d" % current_phase)
 
 
+## Debug shortcut the pause menu exposes as **Skip stage**. During a wave it
+## stops spawning, kills the arena and moves straight to the boss; during a boss
+## (or final boss) phase it kills that boss and continues to the shop (or the win
+## screen). It does nothing in the shop, while the end-of-run choice is open, or
+## after the run has ended.
+##
+## Kills go through `Health.die()` with an empty `DamageContext`, so the normal
+## death side effects still happen - coins, drops, splits and the boss bounty -
+## without crediting the player's on-hit or on-kill effects. Returns true when it
+## advanced the run.
+func skip_current_stage() -> bool:
+    if not phase_active:
+        return false
+    match current_phase:
+        PHASE_WAVE:
+            phase_time_elapsed = phase_duration
+            enemy_spawner.spawn_active = false
+            if tree_spawner():
+                tree_spawner().stop_spawning()
+            _kill_all_enemies()
+            _end_phase()
+            return true
+        PHASE_BOSS, PHASE_FINAL_BOSS:
+            _kill_all_enemies()
+            _end_phase()
+            return true
+    return false
+
+
+## Kills everything currently in the enemy container through its `Health` node.
+## A child with no health is left alone: it is not something the run needs dead.
+func _kill_all_enemies() -> void:
+    for child in enemiesNode.get_children():
+        var health := child.get_node_or_null("Health") as Health
+        if health == null:
+            continue
+        var ctx := DamageContext.new()
+        ctx.target = child
+        ctx.final_amount = health.current_health + health.max_health
+        ctx.fraction_of_max_health = 1.0
+        health.die(ctx)
+
+
 func spawn_shop_portal() -> void:
     set_phase_shop()
 
@@ -294,6 +337,8 @@ func _show_win_screen():
     var run_end: RunEndScreen = run_end_screen.instantiate()
     get_tree().current_scene.get_node("UI").add_child(run_end)
     run_end.label.text = "YOU WIN!"
+    enemy_spawner.spawn_active = false
+    boss_spawner.spawn_active = false
     phase_active = false
 
 func _on_character_died(report: DeathReport = null):

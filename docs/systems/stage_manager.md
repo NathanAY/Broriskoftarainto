@@ -64,6 +64,12 @@ The final-boss phase runs on no phase clock, so the HUD shows `FINAL BOSS` in pl
 
 The HUD objective line (`PlayerUI.objective_text()`) reads `Stage N. Survive X seconds` during the wave, `Stage N. Kill remaining enemies` once the wave timer has run out, `Stage N. Kill the boss` during a stage's boss phase, and `Stage N. Explore area` from the boss kill until the next stage or the final boss starts.
 
+## Debug skip
+
+The pause menu's **Skip stage** button is a dev shortcut, not a rule: `StageManager.skip_current_stage()` stops the current wave (trees included), kills everything in `Nodes/Enemies`, and moves straight to the boss phase; in a boss or final-boss phase it kills the boss and continues to the shop or the win screen. It does nothing in the shop or while the stage-choice portals are open. Kills go through `Health.die()`, so kill coins, drops, split children and the boss bounty still happen, but they are not credited as the player's on-hit or on-kill effects.
+
+A spawn whose teleport effect had already started when a phase ended is dropped rather than landing in the next phase: `EnemySpawner` and `BossSpawner` both re-check `spawn_active` after their telegraph, so a skipped wave cannot leak enemies into the boss fight and a skipped boss fight cannot spawn its boss over the shop.
+
 Dependencies
 - `EnemySpawner`, `BossSpawner`, `ShopPortal.tscn`, `StageChoicePortal.tscn`, `RunEndScreen` UI, and the `Character` signal `character_died`.
 

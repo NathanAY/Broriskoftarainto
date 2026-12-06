@@ -379,7 +379,7 @@ func _entry_weight(entry: EnemySpawnEntry) -> float:
 
 
 func spawn_enemy_group():
-    if not character:
+    if not character or not spawn_active:
         return
 
     var budget := spawn_budget()
@@ -407,6 +407,10 @@ func spawn_enemy_group():
         var reserved: Array = [group_center]
         var in_this_group := mini(wanted, budget - spawned)
         for j in range(in_this_group):
+            # The wave can end (the debug skip, a phase change) while a group is
+            # still being staggered in; the rest of the group belongs to it too.
+            if not spawn_active:
+                return
             var spawn_position = _pick_spawn_position(func() -> Vector2:
                 var angle = randf_range(0, TAU)
                 var radius = randf_range(0, group_spawn_radius)
@@ -423,7 +427,7 @@ func spawn_enemy_group():
                 await get_tree().create_timer(group_spawn_interval / effective_spawn_multiplier()).timeout
 
 func spawn_enemy():
-    if not character:
+    if not character or not spawn_active:
         return
 
     var entry := pick_spawn_entry()
@@ -481,6 +485,10 @@ func _spawn_from_entry(entry: EnemySpawnEntry, spawn_position: Vector2) -> Enemy
         await get_tree().create_timer(spawn_telegraph_time).timeout
         _pending_spawns.erase(spawn_position)
         if not is_instance_valid(enemiesNode) or not enemiesNode.is_inside_tree():
+            return null
+        # The wave ended while this enemy was still teleporting in. The boss
+        # phase (or shop) it would land in does not own it.
+        if not spawn_active:
             return null
     # The character can die during the telegraph (or between a group's staggered
     # spawns). Modifiers take it as a typed argument, so a freed one is a hard error.

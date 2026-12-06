@@ -370,6 +370,110 @@ func test_shop_go_next_button_spawns_the_choice_portals() -> void:
     assert_int(manager.current_stage).is_equal(StageManager.choice_every_stages())
 
 
+# ------------------------------- debug skip ---------------------------------
+
+func _spawn_wave_enemy() -> Enemy:
+    var enemy: Enemy = load("res://src/Systems/enemies/Enemy.tscn").instantiate()
+    _enemies().add_child(enemy)
+    return enemy
+
+
+func _shop_portals() -> Array[ShopPortal]:
+    var portals: Array[ShopPortal] = []
+    for child in _root.get_node("Nodes").get_children():
+        if child is ShopPortal and not child.is_queued_for_deletion():
+            portals.append(child)
+    return portals
+
+
+## The pause menu's skip button clears the wave in one press: every enemy dies,
+## the timer no longer matters, and the boss phase starts.
+func test_skipping_a_wave_kills_every_enemy_and_starts_the_boss() -> void:
+    var manager := _manager()
+    manager.go_to_phase(StageManager.PHASE_WAVE)
+    var enemies: Array[Enemy] = [_spawn_wave_enemy(), _spawn_wave_enemy()]
+
+    assert_bool(manager.skip_current_stage()).is_true()
+
+    assert_int(manager.current_phase).is_equal(StageManager.PHASE_BOSS)
+    for enemy in enemies:
+        assert_bool(enemy.health_node.is_dead).is_true()
+    assert_object(manager.boss_spawner.boss_instance).override_failure_message(
+        "skipping a wave must start the boss fight").is_not_null()
+
+
+## A spawn whose teleport effect began before the skip must not land in the boss
+## phase; the wave it belonged to is over.
+func test_skipping_a_wave_drops_enemies_still_teleporting_in() -> void:
+    var manager := _manager()
+    manager.go_to_phase(StageManager.PHASE_WAVE)
+    var spawner := manager.enemy_spawner
+    spawner.spawn_telegraph_time = 0.2
+    spawner.use_group_spawning = false
+    spawner.spawn_enemy()
+    assert_int(_enemies().get_child_count()).is_equal(0)
+
+    manager.skip_current_stage()
+    await await_millis(400)
+
+    assert_int(_enemies().get_child_count()).is_equal(1)
+    assert_object(_enemies().get_child(0)).is_same(manager.boss_spawner.boss_instance)
+
+
+## A second press during the boss phase kills it and opens the shop portal.
+func test_skipping_a_boss_fight_kills_the_boss_and_opens_the_shop() -> void:
+    var manager := _manager()
+    manager.go_to_phase(StageManager.PHASE_BOSS)
+    var boss: Enemy = manager.boss_spawner.boss_instance
+
+    assert_bool(manager.skip_current_stage()).is_true()
+
+    assert_bool(boss.health_node.is_dead).is_true()
+    assert_int(manager.current_phase).is_equal(StageManager.PHASE_SHOP)
+    assert_int(_shop_portals().size()).is_equal(1)
+
+
+## Pressing skip again before the boss has finished teleporting in must not leave
+## a boss standing in the shop phase.
+func test_skipping_a_boss_while_it_is_teleporting_in_cancels_the_spawn() -> void:
+    var manager := _manager()
+    manager.go_to_phase(StageManager.PHASE_WAVE)
+    manager.boss_spawner.spawn_telegraph_time = 0.2
+    manager.skip_current_stage()
+    assert_bool(manager.boss_spawner.is_spawning()).is_true()
+
+    manager.skip_current_stage()
+    await await_millis(400)
+
+    assert_int(manager.current_phase).is_equal(StageManager.PHASE_SHOP)
+    assert_object(manager.boss_spawner.boss_instance).is_null()
+    assert_int(_enemies().get_child_count()).is_equal(0)
+
+
+## The final boss is the only way into the win screen, and skipping that fight
+## still has to take it.
+func test_skipping_the_final_boss_wins_the_run() -> void:
+    var manager := _manager()
+    manager.current_stage = StageManager.choice_every_stages()
+    manager.go_to_phase(StageManager.PHASE_FINAL_BOSS)
+
+    assert_bool(manager.skip_current_stage()).is_true()
+
+    assert_object(_run_end_screen()).is_not_null()
+    assert_str(_run_end_screen().label.text).is_equal("YOU WIN!")
+
+
+## The shop is already the end of a stage: there is no fight to skip, and the
+## button must not advance the run behind the shop UI.
+func test_skipping_in_the_shop_does_nothing() -> void:
+    var manager := _manager()
+    manager.go_to_phase(StageManager.PHASE_SHOP)
+
+    assert_bool(manager.skip_current_stage()).is_false()
+    assert_int(manager.current_stage).is_equal(1)
+    assert_int(manager.current_phase).is_equal(StageManager.PHASE_SHOP)
+
+
 # ------------------------------- boss scaling ---------------------------------
 
 ## The final boss has to be harder than the stage that led to it, or choosing it

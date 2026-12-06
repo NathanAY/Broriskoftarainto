@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ettx46xalqw0"
-path="res://.godot/imported/glass_cannon_icon.png-62ef85a9f63c95ac666c9e7010685d17.ctex"
+uid="uid://3h0rnjxiea1u"
+path="res://.godot/imported/RangedWeaponryEvasionBowsTargetingThrownBootsGauntlets.png-0653e3e084cf14f7b5bc46577016ecbf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/glass_cannon_icon.png"
-dest_files=["res://.godot/imported/glass_cannon_icon.png-62ef85a9f63c95ac666c9e7010685d17.ctex"]
+source_file="res://docs/plans/images/icons/RangedWeaponryEvasionBowsTargetingThrownBootsGauntlets.png"
+dest_files=["res://.godot/imported/RangedWeaponryEvasionBowsTargetingThrownBootsGauntlets.png-0653e3e084cf14f7b5bc46577016ecbf.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

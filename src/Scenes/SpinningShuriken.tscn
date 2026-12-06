@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://id6rlins530r"]
 
-[ext_resource type="Script" path="res://src/Scenes/spinning_shuriken.gd" id="1_6gwte"]
-[ext_resource type="Texture2D" uid="uid://boxbhnc0hf4sy" path="res://src/Assets/modifiers/spreadmodifier.png" id="2_6gwte"]
+[ext_resource type="Script" uid="uid://5sbn8hnn8moa" path="res://src/Scenes/spinning_shuriken.gd" id="1_6gwte"]
+[ext_resource type="Texture2D" uid="uid://b73mxssvvec1h" path="res://src/Assets/modifiers/spinningshurikensmodifier.png" id="2_f3lr0"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_6gwte"]
 radius = 12.0
@@ -12,7 +12,7 @@ script = ExtResource("1_6gwte")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1034602335]
 scale = Vector2(0.38, 0.38)
-texture = ExtResource("2_6gwte")
+texture = ExtResource("2_f3lr0")
 
 [node name="Area2D" type="Area2D" parent="." unique_id=1379252440]
 collision_layer = 5

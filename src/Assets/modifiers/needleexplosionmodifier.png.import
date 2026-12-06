@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bas7uw687sose"
-path="res://.godot/imported/energyshieldmodifier.png-38a545da9038e638672422a70b17c20b.ctex"
+uid="uid://gbns81biumh0"
+path="res://.godot/imported/needleexplosionmodifier.png-33b3f3f1c564735e9ea0073867b4ec7a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/energyshieldmodifier.png"
-dest_files=["res://.godot/imported/energyshieldmodifier.png-38a545da9038e638672422a70b17c20b.ctex"]
+source_file="res://src/Assets/modifiers/needleexplosionmodifier.png"
+dest_files=["res://.godot/imported/needleexplosionmodifier.png-33b3f3f1c564735e9ea0073867b4ec7a.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

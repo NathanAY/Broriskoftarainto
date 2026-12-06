@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pbxmkbhd443a"
-path="res://.godot/imported/trees_2_source.png-96d9887a42b83bdb26e698679bc51307.ctex"
+uid="uid://deubjcwlmmqn2"
+path="res://.godot/imported/CombatAndProjectilesWeaponsAmmunitionImpact.png-cb8e0a8c9319cf75f4a8feb2e5066c92.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/plans/images/trees/trees_2_source.png"
-dest_files=["res://.godot/imported/trees_2_source.png-96d9887a42b83bdb26e698679bc51307.ctex"]
+source_file="res://docs/plans/images/icons/CombatAndProjectilesWeaponsAmmunitionImpact.png"
+dest_files=["res://.godot/imported/CombatAndProjectilesWeaponsAmmunitionImpact.png-cb8e0a8c9319cf75f4a8feb2e5066c92.ctex"]
 
 [params]
 

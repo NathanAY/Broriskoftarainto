@@ -10,8 +10,8 @@ extends SceneTree
 ##
 ## The icons are written at the sheet's own resolution, never scaled: the game
 ## scales them down at draw time with mipmaps (see `ItemIconGenerator.make_icon_rect`),
-## which is how the enemy sprites are handled. Every icon gets the same square
-## canvas, so one icon's artwork is not drawn bigger than another's on screen.
+## which is how the enemy sprites are handled. Each icon is cropped tight to its
+## artwork on a square canvas, so no icon carries a wide empty margin.
 ##
 ## The sheets have a transparent background and no grid to speak of: the icons sit
 ## on rows that are not equal bands. So the artwork is segmented instead. The
@@ -23,11 +23,10 @@ extends SceneTree
 ## Not part of the game: nothing loads this script.
 
 const SHEET_DIR := "res://docs/plans/images/icons/"
-## Side of the square canvas every icon is written on, in sheet pixels. Artwork
-## larger than this gets a bigger canvas instead of being scaled.
-const CANVAS := 192
-## Transparent margin around the artwork, so mipmaps do not bleed the edge.
-const PAD := 8
+## Transparent margin around the artwork, so mipmaps do not bleed the edge. The
+## canvas is the artwork plus this margin and nothing more, the same crop
+## `test/tools/crop_icons.gd` applies to the files already on disk.
+const PAD := 4
 ## Sheet pixels per block when segmenting. Coarse on purpose: it joins the thin
 ## parts of one icon (a key's teeth, a sword's guard) into one blob.
 const BLOCK := 4
@@ -40,7 +39,7 @@ const ALPHA_LEVEL := 0.5
 const MIN_BLOCKS := 40
 
 ## Rows on each sheet that the tool reads, by sheet number. Counted from the sheet by eye.
-const ROW_COUNTS := {1: 6, 2: 6, 3: 5, 5: 6, 6: 7, 9: 6}
+const ROW_COUNTS := {1: 6, 2: 6, 3: 5, 5: 6, 6: 7, 9: 6, 10: 6, 11: 5, 12: 6, 13: 5}
 
 ## [sheet, row, column, output paths]. Row and column are 1-based, in reading
 ## order. Stat icons go to `stats/<stat_key>.png`; a modifier icon goes to
@@ -52,8 +51,11 @@ const CELLS := [
 	[1, 4, 5, ["res://src/Assets/modifiers/gildededgemodifier.png"]],
 	[1, 5, 4, ["res://src/Assets/modifiers/homingmodifier.png"]],
 	[1, 6, 2, ["res://src/Assets/modifiers/firesalemodifier.png"]],
-	[1, 6, 7, ["res://src/Assets/modifiers/minerminemodifier.png"]],
-	[2, 2, 4, ["res://src/Assets/stats/free_rerolls.png"]],
+	[12, 4, 5, ["res://src/Assets/modifiers/minerminemodifier.png"]],
+	[12, 3, 3, ["res://src/Assets/modifiers/knockbackmodifier.png"]],
+	[13, 4, 5, ["res://src/Assets/modifiers/projectileexplosionmodifier.png"]],
+	[13, 4, 6, ["res://src/Assets/modifiers/spreadmodifier.png"]],
+	[3, 3, 1, ["res://src/Assets/stats/free_rerolls.png"]],
 	[2, 4, 1, ["res://src/Assets/modifiers/emergencyhealmodifier.png"]],
 	[3, 2, 3, ["res://src/Assets/stats/credit_limit.png", "res://src/Assets/modifiers/creditlinemodifier.png"]],
 	[3, 3, 1, ["res://src/Assets/modifiers/regularcustomermodifier.png"]],
@@ -66,8 +68,32 @@ const CELLS := [
 	[5, 3, 1, ["res://src/Assets/modifiers/bountymarkmodifier.png"]],
 	[5, 5, 2, ["res://src/Assets/modifiers/insurancepolicymodifier.png"]],
 	[5, 6, 1, ["res://src/Assets/stats/shop_discount.png"]],
-	[6, 1, 3, ["res://src/Assets/stats/projectile_chain.png", "res://src/Assets/modifiers/chainmodifier.png"]],
+	[9, 6, 6, ["res://src/Assets/stats/projectile_chain.png", "res://src/Assets/modifiers/chainmodifier.png"]],
 	[9, 2, 1, ["res://src/Assets/modifiers/statonkillmodifier.png"]],
+	[1, 1, 1, ["res://src/Assets/stats/damage.png"]],
+	[1, 1, 3, ["res://src/Assets/stats/_default.png"]],
+	[11, 4, 8, ["res://src/Assets/stats/attack_range.png"]],
+	[1, 2, 5, ["res://src/Assets/stats/harvesting.png"]],
+	[1, 2, 7, ["res://src/Assets/stats/energy_shield.png"]],
+	[11, 1, 6, ["res://src/Assets/stats/critical_multiplier_increase.png"]],
+	[12, 6, 5, ["res://src/Assets/stats/area_damage.png"]],
+	[1, 3, 3, ["res://src/Assets/stats/health.png"]],
+	[1, 3, 5, ["res://src/Assets/stats/hp_regeneration.png"]],
+	[1, 3, 8, ["res://src/Assets/stats/engineering.png"]],
+	[11, 4, 3, ["res://src/Assets/stats/movement_speed.png"]],
+	[2, 3, 2, ["res://src/Assets/stats/life_leach.png"]],
+	[1, 4, 7, ["res://src/Assets/stats/dodge.png"]],
+	[1, 5, 8, ["res://src/Assets/stats/area_size_multiplier.png"]],
+	[1, 6, 3, ["res://src/Assets/stats/flat_weapon_damage.png"]],
+	[2, 2, 3, ["res://src/Assets/stats/item_damage.png"]],
+	[2, 5, 1, ["res://src/Assets/stats/armor.png"]],
+	[11, 1, 7, ["res://src/Assets/stats/critical_chance_increase.png"]],
+	[10, 1, 1, ["res://src/Assets/stats/attack_speed.png"]],
+	[10, 1, 3, ["res://src/Assets/stats/melee_damage.png"]],
+	[12, 1, 6, ["res://src/Assets/stats/ranged_damage.png"]],
+	[10, 2, 2, ["res://src/Assets/stats/projectile_pierce.png"]],
+	[10, 2, 3, ["res://src/Assets/stats/projectile_bounce.png", "res://src/Assets/modifiers/projectilebouncemodifier.png"]],
+	[10, 2, 4, ["res://src/Assets/stats/projectile_speed_multiplier.png"]],
 ]
 
 
@@ -185,7 +211,7 @@ func _cut(img: Image, blob: Rect2i) -> Image:
 	var region := blob.grow(BLOCK).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 	var art := img.get_region(region)
 	art = art.get_region(art.get_used_rect())
-	var side := maxi(CANVAS, maxi(art.get_width(), art.get_height()) + 2 * PAD)
+	var side := maxi(art.get_width(), art.get_height()) + 2 * PAD
 	var canvas := Image.create_empty(side, side, false, Image.FORMAT_RGBA8)
 	canvas.blit_rect(art, Rect2i(Vector2i.ZERO, art.get_size()), (Vector2i(side, side) - art.get_size()) / 2)
 	return canvas

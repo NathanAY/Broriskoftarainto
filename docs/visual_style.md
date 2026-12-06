@@ -46,7 +46,6 @@ The older shipped art is what it is, in both directions:
 | --- | --- | --- |
 | `src/Assets/enemies/bulwark.png`, `src/Assets/enemies/gunner.png` | 3.0-3.1% | thin next to `src/Assets/enemies/spitter.png`'s 6.0% on the same canvas |
 | `src/Assets/character/brawler/brawler_icon.png` | 8.3% | close to the rule |
-| `src/Assets/modifiers/armormode.png` | 11.1% | on the rule's bold edge |
 | the previous portal art | ~1% | the line vanished at the size it is drawn |
 | `src/Assets/stats/*.png` | 0% | flat single-hue glyphs with no ink at all — see "Known gaps" |
 
@@ -81,15 +80,24 @@ Every generated PNG must satisfy all of these or it will not load, or will rende
 | --- | --- |
 | Background | Fully transparent, except menu background layers. Bing usually returns solid white or a fake checkerboard, so cut it out afterwards. |
 | Canvas | The class's canvas (table below) defines the composition and how much of it the object fills. A **source-size** asset is authored larger at the same proportions and scaled in-scene; everything else is exported at the canvas size. Square for icons and sprites; wide for menu background layers. Export lossless PNG. |
-| Subject | One object, centered, filling roughly 75-85% of the canvas, with even padding on all four sides. |
+| Subject | One object, centered, with even padding on all four sides. **Standalone art is cropped tight** (see "No empty margin" below); only art that shares a canvas with other layers keeps the 75-85% fill. |
 | Mipmaps | Off for a texture drawn at its file size. **On for every source-size texture** — `src/Assets/portal.png`, `src/Assets/modifiers/poisonmodifier.png` and any enemy sprite wider than the roster canvas (`src/Assets/enemies/lancer.png`, `bulwark.png`, `gunner.png`, `swarmer.png`) — because each is minified at draw time. Set `mipmaps/generate=true` on the import *and* `texture_filter` to `Linear with Mipmaps` on the node or rect: the default linear filter does not sample mipmaps even when the texture carries them. Fix alpha border on. |
 | Naming | `snake_case.png`, must match the path in the table below exactly. |
+
+### No empty margin
+
+**A standalone PNG is cropped to its artwork plus a 4px transparent pad, and stays square.** No file carries a wide empty border: it makes icons look different sizes on the same plate and makes every later edit (scaling, aligning, swapping art) guess where the drawing really is. Cropping only deletes transparent pixels; it never resamples, so it does not conflict with the no-downscale rule below. The 4px pad is the margin mipmaps need so an outline does not bleed at the edge, so do not crop it to zero.
+
+- **Applies to:** stat icons, modifier icons, weapon icons and any other single-object sprite whose drawn size is set by the plate or the scene it sits in.
+- **Does not apply to art that shares a canvas with other layers**, because the canvas is the coordinate frame: the character body, eyes, mouth and legs (150x150, overlaid on each other), the enemy and boss sprites (their canvas sets the collider fit), the portal (its hole is the vortex shader's mask), the menu background and the tile sheet. Cropping one of those moves it against its neighbours.
+- **Tool:** `test/tools/crop_icons.gd` crops every file in `src/Assets/stats/` and `src/Assets/modifiers/`. `test/tools/extract_item_icons.gd` already writes cropped output, so a new icon cut from a sheet needs no second step. Add a folder to `FOLDERS` in the crop tool when another class follows the rule, then run `godot --headless --path . --import`.
+- **Not measured against the canvas table below:** a cropped icon's file size is whatever its artwork is (about 90-180px for the sheet icons), so the 192 in the table is the old canvas and not a size to restore.
 
 ## Asset classes
 
 | Class | Path and filename | Canvas | Rendered at |
 | --- | --- | --- | --- |
-| Stat icon | `src/Assets/stats/<stat_key>.png` | 192x192 **source-size** (cut from the icon sheet at its own resolution; the object sits in the middle with a transparent margin) | 24x24 in stat lists, 36-64x36 in item cards |
+| Stat icon | `src/Assets/stats/<stat_key>.png` | **source-size**, cropped tight to the artwork on a square canvas (cut from the icon sheet at its own resolution, never scaled) | 24x24 in stat lists, 36-64x36 in item cards |
 | Modifier / effect icon | `src/Assets/modifiers/<modifier_scene_basename>.to_lower()>.png` | 192x192 **source-size** (`src/Assets/modifiers/poisonmodifier.png` is 512) | 36x36 tooltip, 48x48 tile, 64x64 card |
 | Modifier-published stat icon | `src/Assets/modifiers/<stat_key>.png` | 192x192 **source-size** | 24x24 in stat lists, 36-64x36 in item cards |
 | Weapon icon | `src/Assets/weapons/<snake_case>.png` | 80x80 | 64x64 card, and in-world as a Sprite2D |
@@ -157,6 +165,8 @@ scale = drawn_size / source_size
 ```
 
 Never re-export the PNG smaller to reach the drawn size.
+
+**Hard rule: never reduce an image's resolution to shrink it, anywhere in the pipeline.** Keep the generator's pixels exactly as delivered, let the game scale the texture to its drawn size, and keep mipmaps on (`mipmaps/generate=true` on the import, `Linear with Mipmaps` on the node). That covers extraction tools too: `test/tools/extract_item_icons.gd` only trims an icon and centres it on a transparent canvas, and its `CANVAS` is a *minimum* — larger art gets a larger canvas, never a scaled-down one. The detail an icon has is the detail the sheet had: an icon cut from a 36-icon sheet is ~110-130px, so for sharper icons generate sheets with fewer icons (a 3x3 sheet gives ~340px each) rather than touching the cut.
 
 Worked example — the portal:
 
@@ -548,7 +558,8 @@ The icon templates no longer ask for a **cel-shaded highlight**. That phrase ask
 ## Known gaps
 
 - Every stat and modifier scene the game uses has its own icon. `_default.png` (the coiled spring) only backs a key that has no file at all.
-- **2 icons in `src/Assets/modifiers/` are orphaned**, because their names do not match any scene basename: `armormode` (a typo for `armormodifier`) and `glass_cannon_icon`. Either rename them to the lowercase scene basename or delete them. "Orphaned" means only that `ItemIconGenerator` will not find them; note that a stat-key icon in this folder is deliberately *not* scene-named, so `flat_regen_per_second.png` belongs to the rule above and is not one of these.
+- **A modifier that only grants a stat has no icon of its own; its item shows the stat icon.** `ItemIconGenerator` adds one icon per stat the item lists and one per effect scene that has a file, so a second file for the same stat would draw the stat twice (`EnergyShieldModifier` has none: the Energy shield item lists `energy_shield`). Only an effect whose item lists no stat keeps a scene-named file, and that file is then the stat's own art, cut from the same sheet cell (`projectilebouncemodifier.png`). Modifier scenes with no icon at all fall back to `_default.png` in the gamepedia and the modifier summary.
+- **Every other file in `src/Assets/modifiers/` should match a scene basename or a stat key.** A stat-key icon in this folder is deliberately *not* scene-named, so `flat_regen_per_second.png` belongs to the rule above.
 - `Thorns.tres` has no `sprite` at all.
 - `DeathAura.tres` borrows `circular_saw.png`, which suits the aura behaviour but is not a Death Aura icon of its own.
 - **There is no per-character body yet.** Every character names `src/Assets/character/potato.png` in its own `.tres` (`CharacterData.body`), so a generated body only needs to be assigned there — the rig and the UI portrait pick it up with no code change. The generated body sheets are not cut yet.
@@ -557,8 +568,8 @@ The icon templates no longer ask for a **cel-shaded highlight**. That phrase ask
 - **One shader exists: the portal vortex.** `src/Systems/portal_vortex.gdshader` draws the swirling gate surface inside the portal ring. It is a `canvas_item` shader on a `MeshInstance2D` quad, masked to the hole in the ring art and tinted by the portal's `modulate`. Nothing else in the project uses a shader. See `docs/systems/effects.md`.
 - **The main menu title will lose legibility** against the far layer's pale sky, now that the dark full-rect scrim has been deleted. The fix is a scrim behind the `VBoxContainer` only, not a full-rect one.
 - **Mined Brotato art and generated Borderlands art will not match.** The decompile is flat with almost no texture; the direction above is painterly. The project's own style is currently three files — `src/Assets/portal.png`, `src/Assets/enemies/lancer.png` and `src/Assets/modifiers/poisonmodifier.png` — and everything else under `src/Assets/` is mined.
-- **No shipped file meets the 10% ink border rule.** The three generated files measure 3.3-4.9% and the older art runs 0-11%, with `src/Assets/modifiers/armormode.png`'s 11.1% the only one near it. The rule describes what to aim for, not what is on disk; bringing a file up is a re-export, not a stroke added afterwards.
-- **Stat icons carry no ink border at all.** Their darkest pixel is a mid-tone of their own hue — `src/Assets/stats/damage.png` tops out at a max channel of 194 — so they are flat single-hue glyphs, the one class that does not follow "Ink border width". Whether they are redrawn with ink or kept as a deliberately separate language is still open.
+- **No shipped file meets the 10% ink border rule.** The three generated files measure 3.3-4.9% and the older art runs 0-8%. The rule describes what to aim for, not what is on disk; bringing a file up is a re-export, not a stroke added afterwards.
+- **Stat icons now come from the icon sheets.** Every file in `src/Assets/stats/` except `luck.png` and `money.png` is cut from `docs/plans/images/icons/` by `test/tools/extract_item_icons.gd` and carries the sheet's ink outline; the combat, ranged and evasion stats come from `icon_sheet_10.png`, `icon_sheet_11.png` and `icon_sheet_12.png`. `luck.png` and `money.png` are the kept ones. Several matches are stretches (`attack_range` is a staff, `damage` a red crystal, `_default` a scroll) and are worth replacing if a better icon turns up.
 
 ## Reference art
 

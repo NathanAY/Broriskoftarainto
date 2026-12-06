@@ -168,7 +168,7 @@ Most of these listen on `on_attack` / `on_hit` / `before_deal_damage`, so the da
 | 14.3 | **Barbed Wire** | Contact (Thorns) damage also applies one poison stack. | Links contact and poison; with Contagion (8.1) a single touch can spread. | `on_hit` | S |
 | 14.4 | **Aftershock** | Every explosion leaves a burning patch for `X` s that deals `Y%` per second. | Area denial; turns burst into damage over time. Needs the generated fire sprites, not the inked particles (`docs/systems/effects.md`). | explosion spawn, new VFX | M |
 | 14.5 | **Laser Sweep** | Laser beams sweep sideways by `X`° while firing. | More targets per beam, less time on the one it locked onto. | `LaserWeapon` | M |
-| 14.6 | **Lightning Rod** | Chain lightning jumps prefer enemies that are already poisoned or marked, and deal `+X%` to them. | Makes Chain care about status effects instead of distance. | extends `src/Systems/Items/modifiers/chain_modifier.gd` | M |
+| 14.6 | **Lightning Rod** | Chain lightning jumps prefer enemies that are already poisoned or marked, and deal `+X%` to them. | Makes Lightning Chain Projectile care about status effects instead of distance. | extends `src/Systems/Items/modifiers/lightning_chain_projectile_modifier.gd` | M |
 
 ---
 
@@ -263,7 +263,7 @@ The character whose guns do no damage. Weapons are still fired, and each hit sti
 
 What has to be true before the Artificer ships:
 1. **At least 4 item-damage effects in the pool.** Today there are 2 (Spinning Shurikens, Reflect). Needle Explosion (19), Riveted Rounds (17.1) and Corpse Burst (15.1) make it a build instead of a single item.
-2. **Dead offers are handled.** For the Artificer these do nothing: `ranged_damage`, `melee_damage` and `area_damage` rolls, weapon rarity upgrades (rarity only scales damage), and on-hit riders that copy the hit's damage (Chain reads `final_amount`). Either the shop leaves them out for this character, or it labels them the way the Miner's offers show "Ranged only".
+2. **Dead offers are handled.** For the Artificer these do nothing: `ranged_damage`, `melee_damage` and `area_damage` rolls, weapon rarity upgrades (rarity only scales damage), and on-hit riders that copy the hit's damage (Lightning Chain Projectile reads `final_amount`). Either the shop leaves them out for this character, or it labels them the way the Miner's offers show "Ranged only".
 3. **Its budget is measured on item damage alone.** For this character the §6.3 hazard (item damage is worth more on a weak weapon) goes away: weapons deal 0, so item damage is the only axis and can be compared straight against the other characters in `balance.md` §5.
 
 Still useful for the Artificer: `attack_speed` and more weapons (more triggers), `damage` (multiplies every item effect), crit increases (§18), `armor` (Needle Explosion).

@@ -1,7 +1,7 @@
-class_name ChainLighningModifierTest
+class_name LightningChainProjectileModifierTest
 extends GdUnitTestSuite
 
-func test_chain_lightnin_modifier() -> void:
+func test_lightning_chain_projectile_modifier_chains_to_a_second_enemy() -> void:
     var runner := scene_runner("res://test/TestScene.tscn")
     var test_scene := runner.scene()
     runner.set_time_factor(5)
@@ -21,7 +21,7 @@ func test_chain_lightnin_modifier() -> void:
 
     var character: Character = test_scene.get_node("Character")
     
-    var item: Item = _create_item("ChainModifier.tscn", 1)
+    var item: Item = _create_item("LightningChainProjectileModifier.tscn", 1)
     character.item_holder.add_item(item)
     
     @warning_ignore("redundant_await")
@@ -30,7 +30,7 @@ func test_chain_lightnin_modifier() -> void:
     # Read through `health_left`, which reports -1.0 for a freed node so a dead
     # target fails as an ordinary assertion instead of a script error. The exact
     # total is not pinned: how many swings fit in the frame budget, and the
-    # chain's own reach, both decide it.
+    # lightning chain's own reach, both decide it.
     # enemy1 is hit by the fist; enemy2 only by the chained projectile.
     assert_float(WeaponTestSupport.health_left(e1_health)).override_failure_message(
         "the enemy died and freed its Health node").is_less(WeaponTestSupport.ENEMY_HEALTH)

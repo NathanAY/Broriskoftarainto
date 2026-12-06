@@ -10,7 +10,7 @@ The run's last fight: a scripted three-phase boss, faced when the player picks t
 **To play it:** main menu → **Debug scenarios** → **Final boss** starts the fight at stage 3 with a stage-3 build. Pause for **Boss: phase 2** / **Boss: phase 3** to skip ahead (`BossBrain.skip_to_phase()`). See `docs/systems/debug_scenarios.md`.
 
 ## Key files
-- `src/Systems/enemies/EnemyFinalBoss.tscn` — the boss. An ordinary `Enemy` (health, stats, death, hit flash all work as for any enemy) with the art, a `FrontShield` and a `BossBrain` as its `MovementBehaviour`.
+- `src/Systems/enemies/EnemyFinalBoss.tscn` — the boss. An ordinary `Enemy` (health, stats, death, hit flash all work as for any enemy) with the art and a `BossBrain` as its `MovementBehaviour`.
 - `src/Systems/boss/boss_brain.gd` (`BossBrain`) — phases, attack choice, movement between attacks.
 - `src/Systems/boss/boss_attack.gd` (`BossAttack`) — the base every attack extends.
 - `src/Systems/boss/boss_bullets.gd` (`BossBullets`) — coin projectiles, the `fan()` / `ring()` patterns, `blast()` (explosion damage + visual) and the arena clamp.
@@ -22,7 +22,7 @@ The run's last fight: a scripted three-phase boss, faced when the player picks t
 - `test/Systems/boss/test_final_boss.gd` — the suite.
 
 ## How it is wired
-- `BossSpawner.spawn_final_boss()` instantiates `final_boss_scene` instead of `boss_scene`. It gets the same health and damage scaling as before, but **no weapon loadout**: the attacks replace it. Coin damage is `coin_damage × attack damage_mult × the boss's damage stat`, so the spawner's damage scaling reaches the attacks without either knowing about the other.
+- `BossSpawner.spawn_final_boss()` instantiates `final_boss_scene` instead of `boss_scene`. It gets its own health curve from the `final_boss` config (`base_health` + `health_growth_per_stage` × the stage, where the stage is `current_stage + final_boss_extra_stages`) and the same damage scaling, but **no weapon loadout**: the attacks replace it. Coin damage is `coin_damage × attack damage_mult × the boss's damage stat`, so the spawner's damage scaling reaches the attacks without either knowing about the other.
 - `BossBrain` **is** the boss's `MovementBehaviour`, so `Enemy._physics_process` calls `process_movement()` every frame and the brain decides everything: transition, run the current attack, or walk to `keep_distance` and count down to the next attack. Nothing swaps behaviour nodes.
 - Attacks are the `BossAttack` children of the brain. Adding one is a script under `src/Systems/boss/attacks/`, a child node with `config_key` set, and a block under `final_boss.attacks` in `game_config.json`.
 
@@ -49,7 +49,7 @@ It is tick-driven rather than built on `await`ed timers so a test can step it fr
 - A phase ends when health drops to its `phase_thresholds` fraction. The running attack is stopped and the boss stands still, taking no damage, for `transition_time`.
 - **A hit cannot skip a phase**: before the last phase, damage is cut so health stops at the next threshold.
 - Each phase sets the boss's speed (`speed_mult`, a `Stats` modifier replacing the last one) and its `keep_distance`.
-- Entering phase 3 frees the `FrontShield` (unsubscribing it first), swaps the sprite to `broken_texture` (both PNGs share one crop so nothing jumps) and multiplies incoming damage by `phase3_damage_taken_mult`.
+- Entering phase 3 swaps the sprite to `broken_texture` (both PNGs share one crop so nothing jumps) and multiplies incoming damage by `phase3_damage_taken_mult`.
 - **Every phase change opens with a shockwave**: a gold ring expands to `shockwave_radius`, and a target inside it gets a `KnockbackController` push away from the boss (`shockwave_force` m/s). No damage — it is a reset, so the new phase never starts with the player on top of the boss.
 - Phase 3 also pops the ram plate: a damage-free blast visual at the boss's front (`plate_burst_radius`). A `TextureBurst` was not used: it shatters the whole body texture and reads as the boss dying.
 

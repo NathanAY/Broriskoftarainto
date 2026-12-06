@@ -125,9 +125,15 @@ func _apply_scaling(stage: int, is_final: bool = false) -> void:
     var stats = boss_instance.get_node_or_null("Stats")
     if not stats:
         return
-    # Scale only by phase
-    var extra_health = health_growth_per_stage * stage
-    stats.set_base_stat("health", stats.stats["health"] + extra_health)
+    # Scale only by phase. The final boss authors its own base and growth in the
+    # `final_boss` config; stage bosses keep the scene's base and the export.
+    var base_health: float = float(stats.stats["health"])
+    var health_growth: float = health_growth_per_stage
+    if is_final:
+        var cfg := GameConfig.section("final_boss")
+        base_health = float(cfg.get("base_health", base_health))
+        health_growth = float(cfg.get("health_growth_per_stage", health_growth))
+    stats.set_base_stat("health", base_health + health_growth * stage)
     stats.set_base_stat("damage",
         stats.stats["damage"] * EnemySpawner.damage_multiplier(stage) * EnemySpawner.damage_dealt_multiplier())
     

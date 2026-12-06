@@ -231,10 +231,13 @@ static func weapon_card_rows(weapon: BaseWeapon, holder_stats: Stats = null) -> 
     # The stats the damage grows from follow the numbers, shown even before the
     # player owns any of them: "5 (5.5) (+50% Melee Damage +50% Armor)".
     var damage_text := _with_final(weapon.rarity_damage(), weapon.damage_with(holder_stats))
+    var damage_bbcode := damage_text
     var scaling := scaling_text(weapon)
     if not scaling.is_empty():
         damage_text += " (%s)" % scaling
-    _append_weapon_row(rows, "Damage", damage_text)
+        damage_bbcode += " (%s)" % scaling_text(weapon, true)
+    # Plain `value` for text-only consumers (the gamepedia), BBCode for the card.
+    _append_weapon_row(rows, "Damage", damage_text, "" if damage_bbcode == damage_text else damage_bbcode)
     if weapon.has_tooltip_range():
         _append_weapon_row(rows, "Range", _with_final(weapon.weapon_range, weapon.range_with(holder_stats), " m"))
     _append_weapon_row(rows, "Attack Speed",
@@ -277,11 +280,16 @@ static func _append_name_row(rows: Array, display_name: String) -> void:
 
 ## "+50% Melee Damage +50% Armor": every [member BaseWeapon.scaling] entry as
 ## the share of that stat the weapon adds to its damage. Empty without scaling.
-static func scaling_text(weapon: BaseWeapon) -> String:
+## `with_icons` puts the stat's icon between each percentage and its name, for
+## the card body; the plain form stays readable by text-only consumers.
+static func scaling_text(weapon: BaseWeapon, with_icons: bool = false) -> String:
     var parts: PackedStringArray = []
     for stat_name in weapon.scaling:
         var ratio := float(weapon.scaling[stat_name])
-        parts.append("+%s %s" % [_percent_text(ratio * 100.0), humanize_effect_name(str(stat_name))])
+        var icon := ""
+        if with_icons:
+            icon = ItemDisplayPanel.inline_icon(Stats.get_stat_icon(str(stat_name)))
+        parts.append("+%s%s %s" % [_percent_text(ratio * 100.0), icon, humanize_effect_name(str(stat_name))])
     return " ".join(parts)
 
 
@@ -302,12 +310,13 @@ static func _with_final(base: float, final: float, unit: String = "") -> String:
 
 ## Weapon rows are the weapon's own numbers, so they are left unsigned: a "+"
 ## would read as a bonus to the holder's stats, which it never is.
-static func _append_weapon_row(rows: Array, label: String, value: String) -> void:
+static func _append_weapon_row(rows: Array, label: String, value: String, value_bbcode: String = "") -> void:
     var row := ItemCardRow.new()
     row.kind = ItemCardRow.Kind.WEAPON
     row.tone = _tone_for_value(value)
     row.label = label
     row.value = value
+    row.value_bbcode = value_bbcode
     rows.append(row)
 
 

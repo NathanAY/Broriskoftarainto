@@ -53,12 +53,12 @@ func _threshold(index: int) -> float:
     return float(_config().get("phase_thresholds", [0.65, 0.30])[index])
 
 
-## Hits the boss from behind (the shield only guards the front) and returns the
-## health it lost.
-func _hit(boss: Enemy, amount: float) -> float:
+## Hits the boss and returns the health it lost. `source_offset` is where the
+## hit comes from relative to the boss, so a test can hit a specific side.
+func _hit(boss: Enemy, amount: float, source_offset: Vector2 = Vector2(-200, 0)) -> float:
     var source := Node2D.new()
     _root.add_child(source)
-    source.global_position = boss.global_position + Vector2(-200, 0)
+    source.global_position = boss.global_position + source_offset
     boss.sprite.flip_h = false
     var health := boss.health_node
     var before_hit := health.current_health
@@ -144,17 +144,23 @@ func test_the_boss_takes_no_damage_while_it_transitions() -> void:
     assert_float(_hit(boss, 1.0)).is_equal(0.0)
 
 
-func test_phase_three_breaks_the_shield_and_swaps_the_art() -> void:
+func test_a_hit_lands_from_the_front() -> void:
+    var ctx := _make_boss()
+    var boss: Enemy = ctx["boss"]
+
+    var lost := _hit(boss, boss.health_node.max_health * 0.01, Vector2(200, 0))
+
+    assert_float(lost).override_failure_message(
+        "nothing may turn away a hit on the boss's front").is_greater(0.0)
+
+
+func test_phase_three_swaps_the_art() -> void:
     var ctx := _make_boss()
     var boss: Enemy = ctx["boss"]
     var brain: BossBrain = ctx["brain"]
-    var shield := boss.get_node("FrontShield")
 
-    _reach_phase(ctx, 2)
-    assert_bool(shield.is_queued_for_deletion()).is_false()
     _reach_phase(ctx, 3)
 
-    assert_bool(shield.is_queued_for_deletion()).is_true()
     assert_object(boss.sprite.texture).is_same(brain.broken_texture)
 
 

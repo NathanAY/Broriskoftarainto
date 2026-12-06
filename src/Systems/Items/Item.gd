@@ -19,6 +19,7 @@ const RARITY_DEFAULTS: Dictionary = {
     "negative_multipliers": [1.0, 1.05, 1.1, 1.15, 1.25],
     "extra_positive_chance": [0.0, 0.35, 0.45, 0.55, 0.65],
     "extra_negative_chance": [0.2, 0.15, 0.1, 0.05, 0.02],
+    "max_extra_lines": [0.0, 1.0, 2.0, 2.0, 3.0],
 }
 
 ## The `key` list's entry for `item_rarity`, e.g. the legendary positive multiplier.

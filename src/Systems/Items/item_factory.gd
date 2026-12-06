@@ -391,6 +391,10 @@ func roll_rarity_with_luck(stage: int, luck: float) -> BaseWeapon.Rarity:
 ## positive multiplier, losses by its (smaller) negative one, then up to
 ## `rarity` extra gain lines and one extra loss line are rolled on stats the
 ## item does not touch yet.
+##
+## Every extra line shares one `max_extra_lines` budget, so a high rarity cannot
+## grow an unreadable card. Gains are rolled first and the loss line last, so the
+## budget caps the total row count rather than each kind separately.
 func apply_rarity(item: Item, rarity: BaseWeapon.Rarity) -> void:
     if item == null:
         return
@@ -405,10 +409,15 @@ func apply_rarity(item: Item, rarity: BaseWeapon.Rarity) -> void:
         _scale_flats(payload.modifiers, gain, gain)
         item.effect_scene[0] = ItemBuilder.pack_instance(payload)
         payload.free()
+    var budget := int(Item.rarity_value("max_extra_lines", rarity))
+    var added := 0
     for i in range(int(rarity)):
+        if added >= budget:
+            break
         if rng.randf() < Item.rarity_value("extra_positive_chance", rarity):
-            _add_stat_line(item, gain)
-    if rng.randf() < Item.rarity_value("extra_negative_chance", rarity):
+            if _add_stat_line(item, gain):
+                added += 1
+    if added < budget and rng.randf() < Item.rarity_value("extra_negative_chance", rarity):
         _add_stat_line(item, -loss)
 
 
@@ -422,8 +431,10 @@ func _scale_flats(modifiers: Dictionary, gain: float, loss: float) -> void:
 
 
 ## One more stat line on a stat the item does not modify yet, rolled like any
-## other stat value and multiplied by `scale` (negative for a loss).
-func _add_stat_line(item: Item, scale: float) -> void:
+## other stat value and multiplied by `scale` (negative for a loss). Returns
+## whether a line was actually added, so the caller does not spend a row from
+## `max_extra_lines` on a pool that ran dry.
+func _add_stat_line(item: Item, scale: float) -> bool:
     var candidates := []
     var pool: Array = DEBUFF_STATS if ItemTooltip.is_debuff_item(item) else _gratable_stat_names()
     for stat_name in pool:
@@ -433,11 +444,12 @@ func _add_stat_line(item: Item, scale: float) -> void:
         if not item.modifiers.has(stat_name):
             candidates.append(stat_name)
     if candidates.is_empty():
-        return
+        return false
     var chosen := _pick_stat_name(candidates)
     var value := _generate_stat_modifiers(chosen, stats.stats.get(chosen, 0.0))
     value["flat"] = snappedf(float(value["flat"]) * scale, 0.01)
     item.modifiers[chosen] = value
+    return true
 
 
 func _current_stage() -> int:

@@ -30,8 +30,12 @@ var kind: Kind = Kind.STAT
 var tone: Tone = Tone.NEUTRAL
 ## Display label, e.g. "Base Damage". Empty for rows that are pure prose.
 var label: String = ""
-## Numeric payload, e.g. "+5" or "-0.14". Empty for prose rows.
+## Numeric payload, e.g. "+5" or "-0.14". Empty for prose rows. Plain text, so
+## consumers that cannot render BBCode (the gamepedia) can show it as-is.
 var value: String = ""
+## `value` with inline BBCode (stat icons) for a card body. Empty when the value
+## needs no formatting.
+var value_bbcode: String = ""
 ## Full sentence for prose rows (FLAVOR / EFFECT).
 var text: String = ""
 ## Stat icon for STAT rows, `null` when the stat has no dedicated icon.
@@ -51,8 +55,10 @@ func to_line() -> String:
             return "%s: %s" % [label, value]
 
 
-## The complete sentence shown inside a card body.
-func to_display() -> String:
+## The complete sentence shown inside a card body. `value_text` overrides
+## `value`, letting a card pass its BBCode form while `to_line()` stays plain.
+func to_display(value_text: String = "") -> String:
+    var shown := value_text if not value_text.is_empty() else value
     match kind:
         Kind.FLAVOR, Kind.EFFECT:
             return text
@@ -61,8 +67,8 @@ func to_display() -> String:
         Kind.GEAR, Kind.WEAPON:
             # Label-first reads right for both: "Passive Regen Starting Item",
             # and a weapon's own "Damage: 5" / "Attack Speed: 0.8 attack/sec".
-            return "%s: %s" % [label, value]
+            return "%s: %s" % [label, shown]
         _:
-            if value.is_empty():
+            if shown.is_empty():
                 return label
-            return "%s %s" % [value, label]
+            return "%s %s" % [shown, label]

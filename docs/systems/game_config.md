@@ -66,7 +66,8 @@ Read through `Item.rarity_value()` by `ItemFactory` (rolling and applying rarity
 | `positive_multipliers` | Gains on the item (and its buff/debuff payload) are multiplied by this. Also multiplies the shop price. |
 | `negative_multipliers` | Losses on the item are multiplied by this. Keep it below the positive one. |
 | `extra_positive_chance` | Chance per attempt of an extra gain line; a rarity gets as many attempts as its index (common 0, legendary 4). |
-| `extra_negative_chance` | Chance of one extra loss line. |
+| `extra_negative_chance` | Chance of one extra loss line, rolled only if the row budget below is not already full. |
+| `max_extra_lines` | Most extra stat rows (gain + loss together) a rarity may add, so a high tier cannot grow an unreadable card. Shipped 0/1/2/2/3; a stat or effect item then holds `2 base + max_extra_lines` rows. |
 
 ## `economy`
 
@@ -338,10 +339,12 @@ Read by `StageManager.choice_every_stages()` in `src/Scripts/stage_manager.gd`. 
 
 ## `final_boss`
 
-Read by `src/Systems/boss/boss_brain.gd`, `src/Systems/boss/boss_attack.gd` and `src/Systems/boss/boss_bullets.gd`. See `docs/systems/final_boss.md`. Lists marked *per phase* have one entry per phase (1, 2, 3).
+Read by `src/Systems/boss_spawner.gd`, `src/Systems/boss/boss_brain.gd`, `src/Systems/boss/boss_attack.gd` and `src/Systems/boss/boss_bullets.gd`. See `docs/systems/final_boss.md`. Lists marked *per phase* have one entry per phase (1, 2, 3).
 
 | Key | Meaning |
 |---|---|
+| `base_health` | The final boss's health on stage 0. Read by `BossSpawner._apply_scaling()`; ordinary stage bosses keep the scene's base (10). |
+| `health_growth_per_stage` | Health added per stage of scaling for the final boss, on top of `base_health`. The final boss is scaled `current_stage + final_boss_extra_stages` stages, so the shipped `300 + 400 × n` gives 2300 at the usual stage-5 scaling. Ordinary bosses use the `BossSpawner.health_growth_per_stage` export (250) instead. |
 | `phase_thresholds` | Health fractions that end phase 1 and phase 2. A hit is cut short at the next one, so no phase is skipped. |
 | `intro_time` | Seconds after spawning before the first attack. Kept equal to `name_card_time`, so the first attack comes as the card fades. |
 | `name_card_time` | Seconds the boss's name card is on screen (fade in, hold, fade out). |

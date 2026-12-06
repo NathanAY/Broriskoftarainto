@@ -212,27 +212,47 @@ func test_buff_payload_scales_with_rarity() -> void:
 		snappedf(0.5 * Item.rarity_value("positive_multipliers", LEGENDARY), 0.01), 0.001)
 
 
-func test_higher_rarity_gets_more_gain_lines_and_fewer_loss_lines() -> void:
+func test_higher_rarity_adds_more_gain_lines_within_its_budget() -> void:
 	var factory := _factory()
-	var common_gains := 0
-	var common_losses := 0
-	var legendary_gains := 0
-	var legendary_losses := 0
+	var common_extras := 0
+	var legendary_extras := 0
 	for i in range(300):
 		var common := _base_item()
 		factory.apply_rarity(common, BaseWeapon.Rarity.COMMON)
-		common_gains += _count_lines(common, true)
-		common_losses += _count_lines(common, false)
+		# `_base_item` ships one gain and one loss, so anything past those is an
+		# extra row. Gains and the loss share one cap, read from the config so a
+		# rebalance of the ladder does not make this stale.
+		var common_extra := _count_lines(common, true) + _count_lines(common, false) - 2
+		common_extras += common_extra
 		var legendary := _base_item()
 		factory.apply_rarity(legendary, LEGENDARY)
-		legendary_gains += _count_lines(legendary, true)
-		legendary_losses += _count_lines(legendary, false)
-		# A common item never gets an extra gain line; a legendary at most one per tier step.
-		assert_int(_count_lines(common, true)).is_equal(1)
-		assert_int(_count_lines(legendary, true)).is_less_equal(1 + LEGENDARY)
-		assert_int(_count_lines(legendary, false)).is_less_equal(2)
-	assert_int(legendary_gains).is_greater(common_gains)
-	assert_int(legendary_losses).is_less(common_losses)
+		var legendary_extra := _count_lines(legendary, true) + _count_lines(legendary, false) - 2
+		legendary_extras += legendary_extra
+		assert_int(common_extra).is_less_equal(int(Item.rarity_value("max_extra_lines", BaseWeapon.Rarity.COMMON)))
+		assert_int(legendary_extra).is_less_equal(int(Item.rarity_value("max_extra_lines", LEGENDARY)))
+	# Common's budget is 0, so it never gains a row; the legendary must add more.
+	assert_int(common_extras).is_equal(0)
+	assert_int(legendary_extras).is_greater(common_extras)
+
+
+## The cap is the whole point of `max_extra_lines`: over many draws no tier may
+## ever exceed it, and the top tier must actually reach it, or the budget would
+## be a ceiling nothing uses.
+func test_extra_rows_never_exceed_the_budget_and_the_top_tier_reaches_it() -> void:
+	var factory := _factory()
+	var legendary_reached := false
+	for i in range(300):
+		for tier in range(LEGENDARY + 1):
+			var item := _base_item()
+			factory.apply_rarity(item, tier as BaseWeapon.Rarity)
+			var extra := _count_lines(item, true) + _count_lines(item, false) - 2
+			assert_int(extra).override_failure_message(
+				"tier %d exceeded its extra-row budget" % tier).is_less_equal(
+					int(Item.rarity_value("max_extra_lines", tier)))
+			if tier == LEGENDARY and extra == int(Item.rarity_value("max_extra_lines", tier)):
+				legendary_reached = true
+	assert_bool(legendary_reached).override_failure_message(
+		"a legendary never filled its extra-row budget").is_true()
 
 
 func test_generated_items_carry_a_rolled_rarity() -> void:

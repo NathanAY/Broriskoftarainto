@@ -96,8 +96,8 @@ Scaling models (how per-stack growth is implemented)
 - All rely on `_active_stacks()` and express the strategy in the same style; tooltip text mirrors the math ("per stack", "(+1 per stack)", "+50% per stack").
 
 Anti-recursion
-- Spawned projectiles/shurikens are tagged with metadata (e.g. `spawned_by_ChainModifier`, `spawned_by_HomingRocketModifier`, `spawned_by_HomingRocketFromTargetModifier`, `spawned_by_ReflectProjectileModifier`, `spawned_by_SpinningShurikensModifier`, bomb `_tag = "bomb_modifier"`).
-- Handlers early-return when the event carries an object already carrying that meta, so a chain fired by a chain never chains again. `SpinningShurikensModifier` spawns a shuriken on any direct hit, a weapon's or an item's (`on_hit`). An item never reacts to its own hits or to hits it caused (`BaseModifier._guard_event`), so shurikens cannot make more shurikens.
+- Spawned projectiles/shurikens are tagged with metadata (e.g. `spawned_by_LightningChainProjectileModifier`, `spawned_by_HomingRocketModifier`, `spawned_by_HomingRocketFromTargetModifier`, `spawned_by_ReflectProjectileModifier`, `spawned_by_SpinningShurikensModifier`, bomb `_tag = "bomb_modifier"`).
+- Handlers early-return when the event carries an object already carrying that meta, so a lightning chain fired by a chain never chains again. `SpinningShurikensModifier` spawns a shuriken on any direct hit, a weapon's or an item's (`on_hit`). An item never reacts to its own hits or to hits it caused (`BaseModifier._guard_event`), so shurikens cannot make more shurikens.
 
 Events used
 - Consumed: `on_attack`, `on_hit`, `before_take_damage`, `after_take_damage`, `before_deal_damage`, `on_kill`, `on_item_added`, `on_condition_change`, `on_stat_changes`, and the economy events `on_shop_enter`, `on_sell`, `on_payday`. `_subscribe(event, listener, phase)` takes an optional listener phase.
@@ -108,7 +108,7 @@ Catalog
 | Modifier (class) | Script | Trigger event | Effect |
 |---|---|---|---|
 | BombOnHitModifier | `bomb_on_hit_modifier.gd` | `on_hit` | Attaches a bomb to the target, explodes for 30% of hit damage after 3s; +20% explosion damage per stack. |
-| ChainModifier | `chain_modifier.gd` | `on_hit` | Spawns a chain projectile that chains to 3 extra targets per stack. |
+| LightningChainProjectileModifier | `lightning_chain_projectile_modifier.gd` | `on_hit` | Spawns a lightning chain projectile that chains to 3 extra targets per stack. |
 | EmergencyHealModifier | `emergency_heal_modifier.gd` | `after_take_damage` | Heals 75% max HP when below 25% HP; cooldown 60s shortens per stack. |
 | EnergyShieldModifier | `energy_shield_modifier.gd` | `before_take_damage` | Shield absorbs damage, recharges 10/s after 1.5s; +5 max shield per stack. |
 | ProjectileExplosionModifier | `projectile_explosion_modifier.gd` | `on_hit` | Each connecting projectile hit explodes (melee, aura, contact and shuriken hits carry no `projectile`, so they never trigger it) for a fraction of that hit's damage (`damage_fraction_of_hit`, default 20%); +50% per stack. Works as an item effect or a weapon built-in (the Shotgun declares it). |

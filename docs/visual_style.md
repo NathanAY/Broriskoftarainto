@@ -97,7 +97,7 @@ Every generated PNG must satisfy all of these or it will not load, or will rende
 
 | Class | Path and filename | Canvas | Rendered at |
 | --- | --- | --- | --- |
-| Stat icon | `src/Assets/stats/<stat_key>.png` | **source-size**, cropped tight to the artwork on a square canvas (cut from the icon sheet at its own resolution, never scaled) | 24x24 in stat lists, 36-64x36 in item cards |
+| Stat icon | `src/Assets/stats/<stat_key>.png` | **source-size**, cropped tight to the artwork on a square canvas (cut from the icon sheet at its own resolution, never scaled) | 24x24 in stat lists, 36-64x36 in item cards, 24x24 inline on a card body's stat line (`ItemDisplayPanel.STAT_ICON_PX`) |
 | Modifier / effect icon | `src/Assets/modifiers/<modifier_scene_basename>.to_lower()>.png` | 192x192 **source-size** (`src/Assets/modifiers/poisonmodifier.png` is 512) | 36x36 tooltip, 48x48 tile, 64x64 card |
 | Modifier-published stat icon | `src/Assets/modifiers/<stat_key>.png` | 192x192 **source-size** | 24x24 in stat lists, 36-64x36 in item cards |
 | Weapon icon | `src/Assets/weapons/<snake_case>.png` | 80x80 | 64x64 card, and in-world as a Sprite2D |

@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://o3ibvw856te2"
-path="res://.godot/imported/chainmodifier.png-69597d4ac71a66b1840e85ed19dc6913.ctex"
+path="res://.godot/imported/lightningchainprojectilemodifier.png-229a688f666354de4965f0e20bcced83.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Assets/modifiers/chainmodifier.png"
-dest_files=["res://.godot/imported/chainmodifier.png-69597d4ac71a66b1840e85ed19dc6913.ctex"]
+source_file="res://src/Assets/modifiers/lightningchainprojectilemodifier.png"
+dest_files=["res://.godot/imported/lightningchainprojectilemodifier.png-229a688f666354de4965f0e20bcced83.ctex"]
 
 [params]
 

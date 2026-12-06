@@ -93,8 +93,32 @@ func test_a_weapon_without_scaling_shows_only_its_damage_numbers() -> void:
 	assert_array(_rows(weapon, _make_stats(), "Damage")).contains_exactly([base])
 
 
+func test_the_damage_row_puts_the_scaling_stat_icon_between_percentage_and_name() -> void:
+	# The card renders "+40%[icon] Ranged Damage". `value` stays plain because the
+	# gamepedia draws it in a Label, which would print the BBCode tags as text.
+	var stats := _make_stats()
+	var weapon := _weapon_scaling({"ranged_damage": 0.4, "armor": 0.35})
+	var row := _row(weapon, stats, "Damage")
+	var bbcode := ItemDisplayPanel.build_bbcode([row])
+	for stat_name in weapon.scaling:
+		var icon: Texture2D = Stats.get_stat_icon(str(stat_name))
+		var percentage := "+" + _percent(float(weapon.scaling[stat_name]) * 100.0)
+		assert_str(bbcode).contains("%s[img=%dx%d]%s[/img] %s" % [
+			percentage, ItemDisplayPanel.STAT_ICON_PX, ItemDisplayPanel.STAT_ICON_PX,
+			icon.resource_path, ItemTooltip.humanize_effect_name(str(stat_name))])
+	assert_str(row.value).not_contains("[img=")
+
+
 func _percent(points: float) -> String:
 	return ItemTooltip.format_value(snappedf(points, 0.1)) + "%"
+
+
+func _row(weapon: BaseWeapon, stats: Stats, label: String) -> ItemCardRow:
+	for row in ItemTooltip.weapon_card_rows(weapon, stats):
+		var typed: ItemCardRow = row
+		if typed.kind == ItemCardRow.Kind.WEAPON and typed.label == label:
+			return typed
+	return null
 
 
 func _rows(weapon: BaseWeapon, stats: Stats, label: String) -> Array:

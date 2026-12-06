@@ -484,7 +484,6 @@ func test_final_boss_is_scaled_past_the_stage_that_reached_it() -> void:
     manager.current_stage = StageManager.choice_every_stages()
     manager.boss_spawner.current_stage = StageManager.choice_every_stages()
     var spawner := manager.boss_spawner
-    var growth: float = spawner.health_growth_per_stage
     var plain_stage_hp: float = _boss_health_at(spawner, StageManager.choice_every_stages())
 
     manager.go_to_phase(StageManager.PHASE_FINAL_BOSS)
@@ -493,10 +492,13 @@ func test_final_boss_is_scaled_past_the_stage_that_reached_it() -> void:
     assert_float(final_hp).override_failure_message(
         "the final boss must out-scale the stage-%d boss" % StageManager.choice_every_stages()
     ).is_greater(plain_stage_hp)
-    # Explicitly proportional: the extra is `final_boss_extra_stages` stages of the
-    # same growth, so a hardcoded figure would fail here.
+    # Derived, not pinned: the final boss authors its own base and growth in the
+    # `final_boss` config, evaluated at `current_stage + final_boss_extra_stages`.
+    var cfg := BossBrain.config()
+    var scaled_stage: float = StageManager.choice_every_stages() + spawner.final_boss_extra_stages
     assert_float(final_hp).is_equal_approx(
-        plain_stage_hp + growth * spawner.final_boss_extra_stages, 0.001)
+        float(cfg.get("base_health", 0.0)) + float(cfg.get("health_growth_per_stage", 0.0)) * scaled_stage,
+        0.001)
 
 
 ## The final boss is its own scripted fight: the final scene with a `BossBrain`,

@@ -27,6 +27,10 @@ const PANEL_BORDER := Color(0.278431, 0.301961, 0.352941, 1)
 const PANEL_SHADOW := Color(0, 0, 0, 0.298039)
 const PANEL_RADIUS := 8
 
+## Inline stat icon size in a body line. The source art is ~100-180px square,
+## so the scale is set here rather than left at its natural size.
+const STAT_ICON_PX := 20
+
 @onready var icon_holder: CenterContainer = $Margin/VBox/Header/IconPlate/IconHolder
 @onready var icon_plate: PanelContainer = $Margin/VBox/Header/IconPlate
 @onready var name_label: Label = $Margin/VBox/Header/NameBox/NameLabel
@@ -49,6 +53,9 @@ func _ready() -> void:
     _apply_panel_style(PANEL_BORDER)
     # Stat lines are links only so hover can find them; they must not look like links.
     info_label.meta_underlined = false
+    # Inline stat icons are source-resolution art minified to `STAT_ICON_PX`.
+    # Without mipmapped sampling the ink outline aliases into noise at that size.
+    info_label.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 ## Turns the body into a content-hugging block instead of a scroll area.
@@ -194,11 +201,32 @@ static func _row_bbcode(row: ItemCardRow) -> String:
         ItemCardRow.Kind.EFFECT:
             return "[color=#%s]%s[/color]" % [effect_tone_color(row.tone).to_html(false), row.text]
         _:
-            var body := "[color=#%s]%s[/color]" % [tone_color(row.tone).to_html(false), row.to_display()]
+            var body := "[color=#%s]%s[/color]" % [tone_color(row.tone).to_html(false), _display_with_icon(row)]
             # A stat line links to its stat so hovering it can show that stat's hint.
             if row.kind == ItemCardRow.Kind.STAT and not row.stat_name.is_empty():
                 return "[url=%s]%s[/url]" % [row.stat_name, body]
             return body
+
+
+## A value row with its stat icon between the number and the name:
+## "+1.5 [Melee Damage icon] Melee Damage". Rows without an icon fall back to
+## their plain display text.
+static func _display_with_icon(row: ItemCardRow) -> String:
+    var shown := row.value_bbcode if not row.value_bbcode.is_empty() else row.value
+    var icon := inline_icon(row.icon)
+    if icon.is_empty():
+        return row.to_display(shown)
+    if shown.is_empty():
+        return icon + row.to_display(shown)
+    return "%s%s %s" % [shown, icon, row.label]
+
+
+## A stat icon as inline BBCode, or "" for no icon. Shared with the weapon
+## scaling text so its percentages carry the same icons stat rows do.
+static func inline_icon(icon: Texture2D) -> String:
+    if icon == null or icon.resource_path.is_empty():
+        return ""
+    return "[img=%dx%d]%s[/img]" % [STAT_ICON_PX, STAT_ICON_PX, icon.resource_path]
 
 
 ## Gold is the *neutral* effect colour, so a plain effect line keeps the

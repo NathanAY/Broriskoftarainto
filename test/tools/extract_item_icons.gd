@@ -68,7 +68,7 @@ const CELLS := [
 	[5, 3, 1, ["res://src/Assets/modifiers/bountymarkmodifier.png"]],
 	[5, 5, 2, ["res://src/Assets/modifiers/insurancepolicymodifier.png"]],
 	[5, 6, 1, ["res://src/Assets/stats/shop_discount.png"]],
-	[9, 6, 6, ["res://src/Assets/stats/projectile_chain.png", "res://src/Assets/modifiers/chainmodifier.png"]],
+	[9, 6, 6, ["res://src/Assets/stats/projectile_chain.png", "res://src/Assets/modifiers/lightningchainprojectilemodifier.png"]],
 	[9, 2, 1, ["res://src/Assets/modifiers/statonkillmodifier.png"]],
 	[1, 1, 1, ["res://src/Assets/stats/damage.png"]],
 	[1, 1, 3, ["res://src/Assets/stats/_default.png"]],

@@ -4,18 +4,18 @@ extends BaseModifier
 @export var target_selector: TargetSelector
 @export var max_bounces: int = 3
 
-## How far (in meters) a chain bounce may search for its next target. Converted
-## only where it is handed to a target selector.
+## How far (in meters) a lightning chain bounce may search for its next target.
+## Converted only where it is handed to a target selector.
 @export var bounce_range: float = 3.33
 @export var projectile_speed: float = 2000
-@export var display_name: String = "Chain"
+@export var display_name: String = "Lightning Chain Projectile"
 @export var trigger_event: String = "on_hit" #"on_attack", "on_hit", "before_take_damage"
 
 func get_tooltip_stats() -> String:
-    return "Chains to %d extra targets per stack" % max_bounces
+    return "Lightning chains to %d extra targets per stack" % max_bounces
 
 var ignore_groups: Array = []
-var modifier_meta = "spawned_by_ChainModifier"
+var modifier_meta = "spawned_by_LightningChainProjectileModifier"
 
 var _current_projectile_speed_multiplier: float = 1
 
@@ -45,7 +45,7 @@ func _on_trigger(event: Dictionary) -> void:
         spawn_position = holder.global_position
 
     var next_target = _find_next_target(ignore_enemy)
-    call_deferred("_spawn_chain_projectile", damage, spawn_position, next_target, ignore_enemy)
+    call_deferred("_spawn_lightning_chain_projectile", damage, spawn_position, next_target, ignore_enemy)
 
 
 func _find_next_target(exclude: Node) -> Node:
@@ -62,7 +62,7 @@ func _find_next_target(exclude: Node) -> Node:
     candidates = candidates.filter(func(t): return t != exclude)
     return candidates[0] if candidates.size() > 0 else null
 
-func _spawn_chain_projectile(damage: int, spawn_position: Vector2, next_target: Node2D, ignore_enemy: Node) -> void:
+func _spawn_lightning_chain_projectile(damage: int, spawn_position: Vector2, next_target: Node2D, ignore_enemy: Node) -> void:
     var new_projectile: Projectile = projectile_scene.instantiate()
     new_projectile.damage = damage
     new_projectile.base_speed = projectile_speed * _current_projectile_speed_multiplier

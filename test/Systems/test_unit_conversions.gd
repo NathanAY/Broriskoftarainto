@@ -17,7 +17,7 @@ const HOMING_MODIFIER := preload("res://src/Systems/Items/modifiers/homing_modif
 const HOMING_BEHAVIOR := preload("res://src/Systems/weapon/homing_behavior.gd")
 const HOMING_ROCKET := preload("res://src/Systems/Items/modifiers/homing_rocket_modifier.gd")
 const BOUNCE_MODIFIER := preload("res://src/Systems/Items/modifiers/projectile_bounce_modifier.gd")
-const CHAIN_MODIFIER := preload("res://src/Systems/Items/modifiers/chain_modifier.gd")
+const LIGHTNING_CHAIN_MODIFIER := preload("res://src/Systems/Items/modifiers/lightning_chain_projectile_modifier.gd")
 
 ## No authored distance comes near this many meters, while a value left in
 ## pixels is in the tens or hundreds. Not a balance number: it only separates
@@ -69,18 +69,18 @@ func test_modifier_and_orbit_distances_are_meters() -> void:
 	var homing_behavior = HOMING_BEHAVIOR.new()
 	var homing_rocket = HOMING_ROCKET.new()
 	var bounce = BOUNCE_MODIFIER.new()
-	var chain = CHAIN_MODIFIER.new()
+	var lightning_chain = LIGHTNING_CHAIN_MODIFIER.new()
 	var holder := WeaponHolder.new()
 	var shuriken: SpinningShuriken = load(SHURIKEN_SCENE).instantiate()
 	_assert_meters(homing.homing_range, "homing range")
 	_assert_meters(homing_behavior.homing_range, "homing behavior range")
 	_assert_meters(homing_rocket.homing_range, "homing rocket range")
 	_assert_meters(bounce.bounce_range, "bounce range")
-	_assert_meters(chain.bounce_range, "chain range")
+	_assert_meters(lightning_chain.bounce_range, "lightning chain range")
 	_assert_meters(holder.weapon_orbit_radius, "weapon orbit radius")
 	_assert_meters(shuriken.orbit_radius, "shuriken orbit radius")
 	_assert_meters(float(GameConfig.section("modifiers.spinning_shurikens")["orbit_radius"]), "spinning shurikens orbit_radius")
-	for node in [homing, homing_behavior, homing_rocket, bounce, chain, holder, shuriken]:
+	for node in [homing, homing_behavior, homing_rocket, bounce, lightning_chain, holder, shuriken]:
 		node.free()
 
 

@@ -13,14 +13,14 @@
 				"energy_shield": {"min_roll": 5.0},
 				"life_leach": {"roll": 0.05},
 				"stock_investment": {"roll": 16.0},
-				"coin_gain": {"roll": 0.22},
-				"interest_rate": {"roll": 0.25},
+				"coin_gain": {"roll": 0.09},
+				"interest_rate": {"roll": 0.5},
 				"shop_discount": {"min_roll": 0.08, "max_roll": 0.4},
 				"resale_value": {"roll": 0.05},
 				"enemy_spawn_rate": {"min_roll": 0.05, "max_roll": 0.15}
 			},
 			"modifier_weights": {
-				"ChainModifier": 1.0,
+				"LightningChainProjectileModifier": 1.0,
 				"EmergencyHealModifier": 1.0,
 				"EnergyShieldModifier": 1.0,
 				"ProjectileExplosionModifier": 1.0,
@@ -59,7 +59,8 @@
 			"positive_multipliers": [1.0, 1.25, 1.5, 1.8, 2.2],
 			"negative_multipliers": [1.0, 1.05, 1.1, 1.15, 1.25],
 			"extra_positive_chance": [0.0, 0.35, 0.45, 0.55, 0.65],
-			"extra_negative_chance": [0.2, 0.15, 0.1, 0.05, 0.02]
+			"extra_negative_chance": [0.2, 0.15, 0.1, 0.05, 0.02],
+			"max_extra_lines": [0, 1, 2, 2, 3]
 		}
 	},
 	"shop": {
@@ -200,6 +201,8 @@
 	},
 	"stage_choice": {"every_stages": 3},
 	"final_boss": {
+		"base_health": 300,
+		"health_growth_per_stage": 400,
 		"phase_thresholds": [0.65, 0.30],
 		"intro_time": 2.5,
 		"name_card_time": 2.5,

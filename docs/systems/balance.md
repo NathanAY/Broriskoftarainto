@@ -190,7 +190,7 @@ The rule is not enforced by a test yet; the tiers ship as starting proposals in 
 
 **Enemy HP is a sawtooth, not a ramp** (`enemies.scaling` in `game_config.json`, `docs/systems/game_config.md`): a grunt has `10 → 12 → 14 → 12` HP over stages 1-4, then the same shape one step higher each cycle. It used to grow ×5 across stages 1-3 (`10 → 30 → 50`), the curve this section's power targets were written against. With HP now ×1.4 at the stage-3 peak, a build at 4.5-6× power kills a stage-3 grunt several times faster than it did at stage 1, so **the power targets above are stale until a balance pass picks new ones** (either lower player power or a steeper pattern).
 
-**Stage 3 is no longer the end of the run.** From it on, every third stage (`stage_choice.every_stages` in `game_config.json`) the player chooses between the final boss and another stage (`docs/systems/stage_manager.md`), so the band above describes the point where the *decision* is first offered, not a hard ceiling. Every extra stage continues the same curve: enemy HP `10 × (1 + bonus)` from the sawtooth and the boss `10 + 250 × stage`, with no cap. The final boss is scaled `BossSpawner.final_boss_extra_stages` (2) stages past the stage that reached it, so a player who took no extra stages faces roughly the stage-5 boss — above the curve's top row but a smaller jump than clearing a whole extra stage. The weapon ramp stops at `BossSpawner.LOADOUT_STAGE_CAP` (4), so boss *threat* flattens there even though its health and damage keep climbing.
+**Stage 3 is no longer the end of the run.** From it on, every third stage (`stage_choice.every_stages` in `game_config.json`) the player chooses between the final boss and another stage (`docs/systems/stage_manager.md`), so the band above describes the point where the *decision* is first offered, not a hard ceiling. Every extra stage continues the same curve: enemy HP `10 × (1 + bonus)` from the sawtooth and the boss `10 + 250 × stage`, with no cap. The final boss uses its own curve from the `final_boss` config, `base_health` + `health_growth_per_stage` × stage (`300 + 400 × stage` shipped), evaluated at `current_stage + final_boss_extra_stages` (2). A player who took no extra stages faces stage-5 scaling, 2300 HP — above the curve's top row but a smaller jump than clearing a whole extra stage's health. The weapon ramp stops at `BossSpawner.LOADOUT_STAGE_CAP` (4), so boss *threat* flattens there even though its health and damage keep climbing.
 
 ---
 
@@ -517,7 +517,7 @@ Price 3, hard cap **+15% WB / +15% EHP**. Measured against the §1.1 reference f
 Two notes from the current catalog:
 
 - **`Spread` is the clearest violation**: `spread_modifier.gd:24-33` stages `range(active_count)` and spawns **two** extra projectiles per iteration, so one stack makes the weapon fire **3× as many projectiles — +200% WB** for a price-3 item. One stack should be one extra projectile (+50% at most, and that is already the whole budget).
-- **`Chain` is the same problem in target space**: `chain_modifier.gd:94` sets `max_bounces * active`, and each chain projectile deals `max(base_amount, final_amount)` — full damage. Three bounces = **+300% WB** against a pack.
+- **`Lightning Chain Projectile` is the same problem in target space**: `lightning_chain_projectile_modifier.gd:94` sets `max_bounces * active`, and each lightning chain projectile deals `max(base_amount, final_amount)` — full damage. Three bounces = **+300% WB** against a pack.
 
 ### 6.3 Modifiers that read the wrong stat
 
@@ -526,7 +526,7 @@ Two notes from the current catalog:
 - `spinning_shurikens_modifier.gd:68` — 2 shurikens × 50% of 5.0 = 5.0 damage, independent of your weapon
 - `reflect_projectiles_modifier.gd:31` — `item_damage` stat × multiplier, per incoming hit
 
-On a Pistol (`WB_raw 4.0`), Spinning Shurikens is **+125% WB_raw**. On a rifle with `base_damage 28.0` it is +18%. **Any modifier that derives damage from a stat instead of the weapon's damage context is a balance hazard**, because its value is inversely proportional to your build — it gets *stronger* as your weapon gets worse. Either read the weapon's `current_damage` (as `Chain` does at `chain_modifier.gd:41`, which carries the already-multiplied hit through in `damage_ctx`) or flag the modifier as build-dependent and budget it against the T0 baseline only.
+On a Pistol (`WB_raw 4.0`), Spinning Shurikens is **+125% WB_raw**. On a rifle with `base_damage 28.0` it is +18%. **Any modifier that derives damage from a stat instead of the weapon's damage context is a balance hazard**, because its value is inversely proportional to your build — it gets *stronger* as your weapon gets worse. Either read the weapon's `current_damage` (as `Lightning Chain Projectile` does at `lightning_chain_projectile_modifier.gd:41`, which carries the already-multiplied hit through in `damage_ctx`) or flag the modifier as build-dependent and budget it against the T0 baseline only.
 
 ### 6.4 New-modifier checklist **[PROPOSED]**
 

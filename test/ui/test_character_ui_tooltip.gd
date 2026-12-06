@@ -19,11 +19,20 @@ const SOLDIER := "res://src/Assets/character/soldier/Soldier.tres"
 const SOLDIER_EYES := "res://src/Assets/character/soldier/soldier_eyes.png"
 
 
+## The body line a STAT row renders as: its value, then its stat icon, then the
+## stat name.
+func _stat_line_bbcode(row: ItemCardRow) -> String:
+    return "%s[img=%dx%d]%s[/img] %s" % [
+        row.value, ItemDisplayPanel.STAT_ICON_PX, ItemDisplayPanel.STAT_ICON_PX,
+        row.icon.resource_path, row.label]
+
+
 ## The stat row `PLUS_DAMAGE_ITEM` shows, read from the item so a rebalance of
 ## the `.tres` does not touch this suite.
 func _plus_damage_text() -> String:
-    var flat := float(load(PLUS_DAMAGE_ITEM).modifiers["damage"]["flat"])
-    return "+%d%% Damage" % roundi(flat * 100.0)
+    var item: Item = load(PLUS_DAMAGE_ITEM)
+    var row: ItemCardRow = ItemTooltip.card_rows(item)[1]
+    return _stat_line_bbcode(row)
 
 
 func _build_character() -> Character:
@@ -294,9 +303,11 @@ func test_character_tooltip_renders_the_header_and_rows() -> void:
     assert_str(tooltip_ui.name_label.text).is_equal("Soldier")
     assert_bool(tooltip_ui.type_badge.visible).is_false()
     assert_int(tooltip_ui.icon_holder.get_child_count()).is_equal(1)
-    # Colored rows, not the raw "base health: 120.0" flat text.
+    # Colored rows, not the raw "base health: 120.0" flat text. Icon paths are
+    # the one `res://` a body may carry; a `.tres` path would still mean the
+    # panel fell back to the resource's string form.
     assert_bool(tooltip_ui.label.text.contains("Health")).is_true()
-    assert_bool(tooltip_ui.label.text.contains("res://")).is_false()
+    assert_bool(tooltip_ui.label.text.contains(".tres")).is_false()
     assert_bool(tooltip_ui.label.text.contains("base health:")).is_false()
 
     tooltip_ui.free()
@@ -883,10 +894,12 @@ func test_tooltip_renders_item_with_header_and_toned_body() -> void:
     var item: Item = load("res://src/Resources/items/ProjSlow.tres")
     tooltip_ui.show_for(item)
 
-    # Name in the header, raw id humanized; stat rows in the body.
+    # Name in the header, raw id humanized; stat rows in the body, each with its
+    # own icon after the number.
     assert_str(tooltip_ui.name_label.text).is_equal("Proj Slow")
     assert_bool(tooltip_ui.is_weapon).is_false()
-    assert_str(tooltip_ui.label.text).contains("-50% Projectile Speed Multiplier")
+    var stat_row: ItemCardRow = ItemTooltip.card_rows(item)[1]
+    assert_str(tooltip_ui.label.text).contains(_stat_line_bbcode(stat_row))
     assert_str(tooltip_ui.label.text).contains(ItemDisplayPanel.COLOR_NEGATIVE.to_html(false))
     # Negative stat, so no name line repeated in the body.
     assert_bool(tooltip_ui.label.text.contains("Proj Slow")).is_false()
@@ -974,6 +987,30 @@ func test_item_display_panel_build_bbcode_skips_name_and_colors_tones() -> void:
     assert_bool(bbcode.contains("Damage Amulet")).is_false()
     assert_str(bbcode).contains(_plus_damage_text())
     assert_str(bbcode).contains(ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
+
+
+func test_stat_line_puts_its_stat_icon_between_the_value_and_the_name() -> void:
+    var item: Item = load(PLUS_DAMAGE_ITEM)
+    var rows: Array = ItemTooltip.card_rows(item)
+    var stat_row: ItemCardRow = rows[1]
+    var bbcode := ItemDisplayPanel.build_bbcode(rows, item)
+
+    assert_str(bbcode).contains(_stat_line_bbcode(stat_row))
+    # Value first, then the icon, then the stat name.
+    var value_at := bbcode.find(stat_row.value)
+    var icon_at := bbcode.find("[img=")
+    var name_at := bbcode.find(stat_row.label, icon_at)
+    assert_int(icon_at).is_greater(value_at)
+    assert_int(name_at).is_greater(icon_at)
+    # The stat's own art, not the fallback icon.
+    assert_str(bbcode).contains(stat_row.icon.resource_path)
+
+    # A row with no icon still renders its plain label/value text. No scaling,
+    # so the Damage row has no BBCode value either.
+    var weapon := _weapon_with(PISTOL_WEAPON, {})
+    var weapon_rows: Array = ItemTooltip.weapon_card_rows(weapon)
+    var weapon_row: ItemCardRow = weapon_rows[1]
+    assert_str(ItemDisplayPanel.build_bbcode(weapon_rows, weapon)).contains(weapon_row.to_display())
 
 
 func test_item_display_panel_falls_back_to_plain_lines() -> void:

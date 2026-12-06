@@ -157,7 +157,7 @@ func stacked_items() -> Array[Item]:
 		ItemBuilder.make_effect_item(
 			"Chain Reactor",
 			"Chains on hit, and +20% damage with +30% area",
-			load("%s/ChainModifier.tscn" % MODIFIERS_DIR),
+			load("%s/LightningChainProjectileModifier.tscn" % MODIFIERS_DIR),
 			{
 				"damage": {"percent": 0.2},
 				"area_size_multiplier": {"percent": 0.3},

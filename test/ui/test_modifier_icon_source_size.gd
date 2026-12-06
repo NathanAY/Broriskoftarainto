@@ -35,6 +35,16 @@ func test_stat_icon_keeps_source_resolution_and_is_mipmapped_on_the_plate() -> v
 	plate.free()
 
 
+## A card body draws its inline stat icons through a `RichTextLabel`, which uses
+## the canvas item's own filter. It needs the same mipmapped sampling as a plate,
+## or a source-resolution icon aliases down to `STAT_ICON_PX`.
+func test_card_body_samples_inline_icons_with_mipmaps() -> void:
+	var tooltip = load("res://src/ui/TooltipUi.tscn").instantiate()
+	add_child(tooltip)
+	assert_int(tooltip.info_label.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+	tooltip.free()
+
+
 func test_source_resolution_icon_is_minified_onto_the_plate() -> void:
 	var icon := ItemIconGenerator.generate_icon(load(POISON_ITEM), PLATE)
 	# One effect scene, so one icon - and no stat icons on this item.

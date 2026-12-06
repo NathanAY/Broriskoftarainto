@@ -12,7 +12,7 @@ extends RefCounted
 ## `final_amount` picks the phase that says *how*, so the result never depends
 ## on which item was bought first.
 const PHASE_MODIFY := 0        # grow or shrink the hit (bonus damage); the default
-const PHASE_MITIGATE := 100    # block or reduce it (front shield)
+const PHASE_MITIGATE := 100    # block or reduce it (boss phase guard)
 const PHASE_ABSORB := 200      # soak what is left (energy shield)
 const PHASE_OBSERVE := 1000    # read the settled number (visuals, triggered effects)
 
@@ -103,6 +103,12 @@ static func _apply_life_leach(ctx: DamageContext) -> void:
 ## Crit belongs to the source of a hit: the weapon behind it, or the item effect
 ## whose own damage it is. Each has its own chance and multiplier, both raised by the
 ## attacker's crit increase stats. Damage with neither never crits.
+##
+## Above 100% chance the whole part is guaranteed crits and the remainder is the
+## chance of one more, the rule `_apply_life_leach` follows: 150% crits once always
+## and twice half the time, 250% twice always and three times half the time. A stack
+## is another whole multiplier added linearly, not another exponent: a 3x weapon
+## double-critting hits for 6x (3 + 3), not 9x (3²).
 static func _roll_crit(ctx: DamageContext, bus: EventManager) -> void:
 	if not ctx.can_crit or not is_instance_valid(ctx.attacker):
 		return
@@ -119,10 +125,16 @@ static func _roll_crit(ctx: DamageContext, bus: EventManager) -> void:
 		multiplier = ctx.item_effect.item_crit_multiplier_with(stats)
 	else:
 		return
-	if randf() >= chance:
+	# Clamped so a curse that drives the chance below zero never lands a crit.
+	chance = maxf(chance, 0.0)
+	var stacks := int(chance)
+	if randf() < chance - float(stacks):
+		stacks += 1
+	if stacks <= 0:
 		return
-	ctx.final_amount *= multiplier
+	ctx.final_amount *= multiplier * float(stacks)
 	ctx.is_crit = true
+	ctx.crit_stacks = stacks
 	bus.emit_event("on_crit", {"damage_context": ctx})
 
 

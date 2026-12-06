@@ -194,6 +194,41 @@ func test_crit_multiplier_is_the_weapon_multiplier_raised_by_the_holder_increase
 	assert_float(ctx.final_amount).is_equal_approx(30.0, 0.001)
 
 
+## Above 100% chance the whole part is a guaranteed crit and the remainder is the
+## chance of one more, so a 150% weapon crits once always and twice half the time.
+## The second stack is another whole multiplier (6x for a 3x weapon), not the
+## multiplier squared (9x), so a rebalance of `crit_multiplier` stays linear.
+func test_crit_above_100_percent_stacks_the_multiplier_linearly() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 0.5}})
+	var weapon := _certain_crit_weapon(3.0)   # 1.0 * 1.5 = 1.5 final chance
+	var seen := {}
+	for i in 50:
+		var ctx := _hit(target, 1.0, weapon)
+		Damage.deal(ctx, _bus(attacker))
+		assert_bool(ctx.is_crit).is_true()
+		seen[ctx.crit_stacks] = true
+		assert_float(ctx.final_amount).is_equal_approx(weapon.crit_multiplier * ctx.crit_stacks, 0.001)
+	assert_array(seen.keys()).contains_exactly_in_any_order([1, 2])
+
+
+## 250% is two guaranteed stacks plus a 50% chance of a third, so no hit ever lands
+## as a single crit.
+func test_crit_at_250_percent_stacks_at_least_twice() -> void:
+	var attacker := _entity("Attacker")
+	var target := _entity("Target")
+	_stats(attacker).add_modifier({"critical_chance_increase": {"flat": 1.5}})
+	var weapon := _certain_crit_weapon(3.0)   # 1.0 * 2.5 = 2.5 final chance
+	var seen := {}
+	for i in 50:
+		var ctx := _hit(target, 1.0, weapon)
+		Damage.deal(ctx, _bus(attacker))
+		seen[ctx.crit_stacks] = true
+		assert_float(ctx.final_amount).is_equal_approx(weapon.crit_multiplier * ctx.crit_stacks, 0.001)
+	assert_array(seen.keys()).contains_exactly_in_any_order([2, 3])
+
+
 func test_damage_that_cannot_crit_never_crits() -> void:
 	var attacker := _entity("Attacker")
 	var target := _entity("Target")

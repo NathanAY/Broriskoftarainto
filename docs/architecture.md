@@ -42,7 +42,6 @@ There is no separate `MainScene`; `Game.tscn` is the gameplay entry, and the men
 - `src/Scripts/Enemy.gd`: enemy behaviour wrapper — health, weapons, movement.
 - `src/Systems/movement/bahaviour/`: the movement behaviours. `MovementBehaviour` is the base; `ChaseMovementBehaviour`, `ChaseDistanceMovementBehaviour`, `WanderAroundMovementBehaviour`, `ChargeMovementBehaviour` and `BlinkMovementBehaviour` are the concrete ones. A behaviour is duck-typed against a `CharacterBody2D` and reaches the creature's `target`, `stats`, `anim_player` and `sprite`, so a new AI is a script plus a `.tscn` rather than a new enemy class.
 - `src/Systems/damage/area_burst_on_enter.gd`: an optional enemy child that damages everything in the `damageable` group inside its radius when its owner dies.
-- `src/Systems/damage/front_shield.gd` (`FrontShield`): an optional enemy child that zeroes a hit landing inside the owner's frontal arc, so the row is answered by getting behind it.
 - `src/Systems/enemies/split_on_death.gd` (`SplitOnDeath`): an optional enemy child that spawns smaller copies of its owner when it dies.
 - `src/Systems/stats/stats.gd` (`Stats`): base stats, modifiers, conditions, and modifier-owned (provided) stats.
 - `src/Systems/weapon/*`: weapon resources (`BaseWeapon`) plus the runtime firing/aiming scripts.
@@ -80,6 +79,6 @@ The three subsystems that generate behaviour all work the same way — attach a 
 
 Two rules that the code enforces and that are easy to break by accident:
 
-- **Spawned things get tagged.** A projectile spawned by a chain projectile carries metadata so the chain handler can early-return; otherwise effects recurse into each other. See "Anti-recursion" in `docs/systems/modifiers.md`.
+- **Spawned things get tagged.** A projectile spawned by a lightning chain projectile carries metadata so the chain handler can early-return; otherwise effects recurse into each other. See "Anti-recursion" in `docs/systems/modifiers.md`.
 - **Detach unsubscribes before freeing.** `EventManager` calls listeners without checking whether they are still valid, so a modifier that frees itself without unsubscribing crashes the next event.
 

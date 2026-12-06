@@ -10,8 +10,8 @@
 ## set piece: the running attack is cut, the boss stands still and takes no
 ## damage for `transition_time`. A hit that would carry the boss past the next
 ## threshold is cut short at it, so a burst build cannot skip a phase.
-## Entering phase 3 removes the front shield, swaps in the broken art and makes
-## the boss take `phase3_damage_taken_mult` more damage. Every phase change
+## Entering phase 3 swaps in the broken art and makes the boss take
+## `phase3_damage_taken_mult` more damage. Every phase change
 ## starts with a shockwave that knocks the player back (a reset, no damage).
 ##
 ## In the `adds_phases` the brain also spawns Debt Collectors (`add_scene`, a
@@ -325,10 +325,6 @@ func _apply_speed(boss: Enemy) -> void:
 
 
 func _break_open(boss: Enemy) -> void:
-    var shield := boss.get_node_or_null("FrontShield") as FrontShield
-    if shield != null:
-        _bus().unsubscribe("before_take_damage", Callable(shield, "_on_before_take_damage"))
-        shield.queue_free()
     if broken_texture != null:
         boss.sprite.texture = broken_texture
     # The ram plate pops off: a blast visual at the front, no damage.

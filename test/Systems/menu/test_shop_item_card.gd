@@ -7,6 +7,21 @@ const CARD_SCENE := "res://src/Scenes/menu/ShopItemCard.tscn"
 const PLUS_DAMAGE_ITEM := "res://src/Resources/items/PlusDamageItem.tres"
 
 
+## The body line a STAT row renders as: its value, then the stat icon, then the
+## stat name. Used so an assertion checks placement instead of a balance number.
+func _stat_line_bbcode(row: ItemCardRow) -> String:
+    return "%s[img=%dx%d]%s[/img] %s" % [
+        row.value, ItemDisplayPanel.STAT_ICON_PX, ItemDisplayPanel.STAT_ICON_PX,
+        row.icon.resource_path, row.label]
+
+
+func _first_stat_row(rows: Array) -> ItemCardRow:
+    for row in rows:
+        if (row as ItemCardRow).kind == ItemCardRow.Kind.STAT:
+            return row
+    return null
+
+
 func _build_character() -> Character:
     var character := Character.new()
     character.name = "Character"
@@ -290,13 +305,16 @@ func test_card_rows_map_positive_and_negative_tones() -> void:
 
 
 func test_card_body_colors_by_tone() -> void:
+    var item: Item = load(PLUS_DAMAGE_ITEM)
     var card: ShopItemCard = load(CARD_SCENE).instantiate()
     add_child(card)
-    card.set_item_display(load(PLUS_DAMAGE_ITEM))
+    card.set_item_display(item)
 
-    # The positive stat renders with the green tone color, not the neutral one.
+    # The positive stat renders with the green tone color, not the neutral one,
+    # with its own icon between the number and the stat name.
     assert_str(card.info_label.text).contains(ShopItemCard.COLOR_POSITIVE.to_html(false))
-    assert_str(card.info_label.text).contains("+500% Damage")
+    var stat_row := _first_stat_row(ItemTooltip.card_rows(item))
+    assert_str(card.info_label.text).contains(_stat_line_bbcode(stat_row))
 
     card.free()
 
@@ -316,7 +334,9 @@ func test_debuff_card_shows_its_payload_as_a_gain() -> void:
     card.set_item_display(item)
 
     var body: String = card.info_label.text
-    assert_str(body).contains("[color=#%s]-12%% Critical Multiplier Increase[/color]" % ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
+    var stat_row := _first_stat_row(ItemTooltip.card_rows(item))
+    assert_str(body).contains("[color=#%s]%s[/color]" % [
+        ItemDisplayPanel.COLOR_POSITIVE.to_html(false), _stat_line_bbcode(stat_row)])
     assert_str(body).contains(ItemDisplayPanel.COLOR_POSITIVE.to_html(false))
 
     card.free()

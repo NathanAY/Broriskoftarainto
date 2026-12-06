@@ -13,7 +13,6 @@
 [ext_resource type="PackedScene" uid="uid://cmvgx8sqctngm" path="res://src/Scenes/effects/TextureBurstManager.tscn" id="10_ywwjk"]
 [ext_resource type="AnimationLibrary" uid="uid://cwclbp73qaped" path="res://src/animations/enemy_animations.res" id="11_awrnt"]
 [ext_resource type="PackedScene" uid="uid://brgr2yeaajlxi" path="res://src/Scenes/effects/HitFlashManager.tscn" id="13_flash"]
-[ext_resource type="PackedScene" path="res://src/Systems/damage/FrontShield.tscn" id="14_shield"]
 [ext_resource type="Script" uid="uid://cxkbupcu0nwiw" path="res://src/Systems/boss/boss_brain.gd" id="15_brain"]
 [ext_resource type="Script" uid="uid://cjrtpf20b4cg6" path="res://src/Systems/boss/attacks/coin_spray_attack.gd" id="16_spray"]
 [ext_resource type="Script" uid="uid://dlosdro4u4i4a" path="res://src/Systems/boss/attacks/dividend_ring_attack.gd" id="17_ring"]
@@ -47,113 +46,112 @@ radius = 58.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_hitbox"]
 radius = 66.0
 
-[node name="Enemy" type="CharacterBody2D"]
+[node name="Enemy" type="CharacterBody2D" unique_id=665433465]
 script = ExtResource("1_h6yb1")
-description = "The Vault Baron, the wasteland's richest creature. Pays out in coin sprays, rings and rams; its armoured front turns hits away until its vault bursts open."
-art_width = 195
+description = "The Vault Baron, the wasteland's richest creature. Pays out in coin sprays, rings and rams; in its last phase its vault bursts open."
+art_width = 195.0
 
-[node name="Node2D" type="Node2D" parent="."]
+[node name="Node2D" type="Node2D" parent="." unique_id=1058865941]
 
-[node name="Sprite2D" type="Sprite2D" parent="Node2D"]
+[node name="Sprite2D" type="Sprite2D" parent="Node2D" unique_id=1402582091]
+texture_filter = 4
 texture = ExtResource("2_body")
 
-[node name="Shadow" type="Sprite2D" parent="Node2D/Sprite2D"]
-show_behind_parent = true
+[node name="Shadow" type="Sprite2D" parent="Node2D/Sprite2D" unique_id=1467997843]
 modulate = Color(0, 0, 0, 0.35)
+show_behind_parent = true
 position = Vector2(0, 293.75)
 scale = Vector2(15.453, 4.945)
 texture = SubResource("GradientTexture2D_shadow")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=188873415]
 shape = SubResource("CircleShape2D_body")
 one_way_collision_margin = 1.2
 
-[node name="Hitbox" type="Area2D" parent="."]
+[node name="Hitbox" type="Area2D" parent="." unique_id=237492780]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=1070950772]
 shape = SubResource("CircleShape2D_hitbox")
 
-[node name="EventManager" parent="." instance=ExtResource("3_44j8u")]
+[node name="EventManager" parent="." unique_id=250237955 instance=ExtResource("3_44j8u")]
 
-[node name="Stats" parent="." node_paths=PackedStringArray("event_manager") instance=ExtResource("5_ule8x")]
+[node name="Stats" parent="." unique_id=1024612018 node_paths=PackedStringArray("event_manager") instance=ExtResource("5_ule8x")]
 event_manager = NodePath("../EventManager")
 
-[node name="ItemHolder" parent="." instance=ExtResource("6_dyeb4")]
+[node name="ItemHolder" parent="." unique_id=105547835 instance=ExtResource("6_dyeb4")]
 
-[node name="WeaponHolder" parent="." instance=ExtResource("7_lkba8")]
+[node name="WeaponHolder" parent="." unique_id=119370725 instance=ExtResource("7_lkba8")]
 
-[node name="Health" parent="." node_paths=PackedStringArray("event_manager") instance=ExtResource("8_pl1s5")]
+[node name="Health" parent="." unique_id=1688618911 node_paths=PackedStringArray("event_manager") instance=ExtResource("8_pl1s5")]
 event_manager = NodePath("../EventManager")
 
-[node name="ParticleEffectManager" parent="." instance=ExtResource("9_h3m6n")]
+[node name="ParticleEffectManager" parent="." unique_id=2113174741 instance=ExtResource("9_h3m6n")]
 
-[node name="TextureBurstManager" parent="." instance=ExtResource("10_ywwjk")]
+[node name="TextureBurstManager" parent="." unique_id=2070199673 instance=ExtResource("10_ywwjk")]
 
-[node name="HitFlashManager" parent="." instance=ExtResource("13_flash")]
+[node name="HitFlashManager" parent="." unique_id=1216510857 instance=ExtResource("13_flash")]
 
-[node name="AnimationPlayer" parent="." instance=ExtResource("10_5sddf")]
+[node name="AnimationPlayer" parent="." unique_id=314880718 instance=ExtResource("10_5sddf")]
 libraries/ = ExtResource("11_awrnt")
 autoplay = &""
 
-[node name="FrontShield" parent="." instance=ExtResource("14_shield")]
-
-[node name="MovementBehaviour" type="Node" parent="."]
+[node name="MovementBehaviour" type="Node" parent="." unique_id=628298752]
 script = ExtResource("15_brain")
 broken_texture = ExtResource("2_broken")
 phase_sound = ExtResource("34_shot1")
 death_sound = ExtResource("36_shot3")
 
-[node name="CoinSpray" type="Node" parent="MovementBehaviour"]
+[node name="CoinSpray" type="Node" parent="MovementBehaviour" unique_id=780153832]
 script = ExtResource("16_spray")
 config_key = "coin_spray"
 active_sound = ExtResource("33_pistol")
 
-[node name="DividendRing" type="Node" parent="MovementBehaviour"]
+[node name="DividendRing" type="Node" parent="MovementBehaviour" unique_id=2100790764]
 script = ExtResource("17_ring")
 config_key = "dividend_ring"
 active_sound = ExtResource("34_shot1")
 
-[node name="Ram" type="Node" parent="MovementBehaviour"]
+[node name="Ram" type="Node" parent="MovementBehaviour" unique_id=474487224]
 script = ExtResource("18_ram")
 config_key = "ram"
 active_sound = ExtResource("30_whoosh1")
 impact_sound = ExtResource("35_shot2")
 
-[node name="DoubleRam" type="Node" parent="MovementBehaviour"]
+[node name="DoubleRam" type="Node" parent="MovementBehaviour" unique_id=1080468719]
 script = ExtResource("18_ram")
 config_key = "double_ram"
 active_sound = ExtResource("30_whoosh1")
 impact_sound = ExtResource("35_shot2")
 
-[node name="SafeDrop" type="Node" parent="MovementBehaviour"]
+[node name="SafeDrop" type="Node" parent="MovementBehaviour" unique_id=397335272]
 script = ExtResource("20_safe")
 config_key = "safe_drop"
 telegraph_sound = ExtResource("31_whoosh2")
 impact_sound = ExtResource("36_shot3")
 
-[node name="Burrow" type="Node" parent="MovementBehaviour"]
+[node name="Burrow" type="Node" parent="MovementBehaviour" unique_id=1325312779]
 script = ExtResource("21_burrow")
 config_key = "burrow"
 telegraph_sound = ExtResource("31_whoosh2")
 impact_sound = ExtResource("36_shot3")
 
-[node name="CoinSpiral" type="Node" parent="MovementBehaviour"]
+[node name="CoinSpiral" type="Node" parent="MovementBehaviour" unique_id=1485646819]
 script = ExtResource("19_spiral")
 config_key = "coin_spiral"
 active_sound = ExtResource("33_pistol")
 
-[node name="GoldRush" type="Node" parent="MovementBehaviour"]
+[node name="GoldRush" type="Node" parent="MovementBehaviour" unique_id=1322777387]
 script = ExtResource("18_ram")
 config_key = "gold_rush"
 active_sound = ExtResource("30_whoosh1")
 impact_sound = ExtResource("35_shot2")
 
-[node name="GoldenBeam" type="Node" parent="MovementBehaviour"]
+[node name="GoldenBeam" type="Node" parent="MovementBehaviour" unique_id=715384748]
 script = ExtResource("22_beam")
 config_key = "golden_beam"
 active_sound = ExtResource("32_whoosh4")
 
-[node name="MarginCall" type="Node" parent="MovementBehaviour"]
+[node name="MarginCall" type="Node" parent="MovementBehaviour" unique_id=661732161]
 script = ExtResource("23_margin")
 config_key = "margin_call"
 telegraph_sound = ExtResource("32_whoosh4")

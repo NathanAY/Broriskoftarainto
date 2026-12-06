@@ -10,7 +10,6 @@
 - `src/Systems/movement/bahaviour/charge_movement_behaviour.gd` (`ChargeMovementBehaviour`) — the charger: walk in, telegraph, then charge along a locked direction. See "Charging" below.
 - `src/Systems/movement/bahaviour/blink_movement_behaviour.gd` (`BlinkMovementBehaviour`) — chases, then teleports to a ring around its target. See "Blinking" below.
 - `src/Systems/damage/area_burst_on_enter.gd` (`AreaBurstOnEnter`) — an optional enemy child that damages everything standing in its radius when the enemy dies.
-- `src/Systems/damage/front_shield.gd` (`FrontShield`) — an optional enemy child that ignores hits landing on its front arc. See "Front shield" below.
 - `src/Systems/enemies/split_on_death.gd` (`SplitOnDeath`) — an optional enemy child that spawns smaller copies of the enemy when it dies. See "Splitting" below.
 - Visual managers live as children: `HitFlashManager`, `TextureBurstManager` and `ParticleEffectManager`. All three are shared with the Player and documented together in `docs/systems/effects.md`.
 
@@ -141,13 +140,6 @@ Two things about it are the mechanic rather than the tuning:
 The blink clears the velocity, so the creature does not carry its old heading into the new spot. The fade runs on the `Node2D` container rather than the sprite, because `HitFlashManager` tweens the sprite's own modulate and would wipe a fade placed there.
 
 The shipped Blink uses the shared default sprite while its own art is pending; the behaviour is what the row adds.
-
-## Front shield
-`FrontShield` is an optional child on an enemy scene (only the final boss uses it now; the Shieldbearer has armor instead). It subscribes to the owner's `before_take_damage` and zeroes `final_amount` when `DamageContext.source` sits inside a frontal arc of the sprite's facing.
-
-- **`half_arc_degrees`** — half the width of the protected arc, measured from the facing direction. The final boss uses it.
-- The facing is the sprite's `flip_h`, which every movement behaviour already writes. A source with no position, or the owner itself, is not blocked.
-- It is a targeting puzzle rather than a damage wall: every other roster type asks you to move, and this one asks you to move *around*.
 
 ## Packs and elites
 Both are spawner rows rather than enemy scripts, so they apply to any scene:

@@ -321,7 +321,13 @@ func _reposition_weapons() -> void:
         var node: Sprite2D = weapon_inst.sprite_node if weapon_inst else null
         if not is_instance_valid(node):
             continue
+        # Adding or removing a weapon re-lays every slot. Cancel any recoil
+        # first, or its tween would drag the sprite back to the previous slot.
+        if weapon_inst and weapon_inst.has_method("stop_recoil"):
+            weapon_inst.stop_recoil()
         node.position = _get_weapon_position(i, count)
+        if node is WeaponVisual:
+            (node as WeaponVisual).base_position = node.position
         _update_weapon_orientation(node, i, count)
 
 

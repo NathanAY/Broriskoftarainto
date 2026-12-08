@@ -67,6 +67,8 @@ rarity_modifiers = Array[Dictionary]([{}, {}, {
 }])
 target_selector = ExtResource("3_aim")
 sprite = ExtResource("4_tex")
+recoil_strength = 2.5
+recoil_duration = 0.06
 attack_sound = Array[Resource]([ExtResource("5_a"), ExtResource("6_b"), ExtResource("7_c")])
 hit_sound = Array[Resource]([ExtResource("hit_01"), ExtResource("hit_02"), ExtResource("hit_03"), ExtResource("hit_04"), ExtResource("hit_05"), ExtResource("hit_06"), ExtResource("hit_07"), ExtResource("hit_08"), ExtResource("hit_09"), ExtResource("hit_10"), ExtResource("hit_11"), ExtResource("hit_12"), ExtResource("hit_13"), ExtResource("hit_14"), ExtResource("hit_15"), ExtResource("hit_16"), ExtResource("hit_17"), ExtResource("hit_18"), ExtResource("hit_19"), ExtResource("hit_20"), ExtResource("hit_21"), ExtResource("hit_22"), ExtResource("hit_23")])
 hit_sound_crit = Array[Resource]([ExtResource("crit_01"), ExtResource("crit_02"), ExtResource("crit_03"), ExtResource("crit_04")])

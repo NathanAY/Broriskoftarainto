@@ -10,3 +10,8 @@ class_name WeaponVisual
 
 ## The equipped weapon instance this node draws. Assigned by WeaponHolder.
 @export var weapon: BaseWeapon
+
+## The orbit slot this node was last placed on, in the holder's local space.
+## A recoil kick offsets `position` from here and eases back to it; the holder
+## writes this every time it lays the orbit out, so the kick has a fixed home.
+var base_position: Vector2 = Vector2.ZERO

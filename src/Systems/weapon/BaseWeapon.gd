@@ -53,6 +53,15 @@ const RARITY_COLORS: Array[Color] = [
 ## Per-weapon size multiplier for the drawn sprite, on top of the automatic
 ## fit to `AssetSizes.WEAPON_SPRITE`. 1.0 = default, 0.7 = 30% smaller.
 @export_range(0.1, 3.0, 0.05) var sprite_scale: float = 1.0
+## How far this weapon's sprite kicks backward along its aim line when it fires,
+## in holder-local pixels. Purely visual: the sprite leaves its orbit slot for
+## [member recoil_duration] seconds and eases home. It never moves the holder and
+## never changes the shot's origin, because the kick starts after the shot is
+## built. `0` on either field disables the effect.
+@export var recoil_strength: float = 0.0
+## Seconds a recoil kick takes to ease back to the orbit slot. A short value
+## snaps (the SMG), a long one lumbers (the shotgun).
+@export var recoil_duration: float = 0.0
 @export var attack_sound: Array[Resource] = []
 @export var hit_sound: Array[Resource] = []
 @export var hit_sound_crit: Array[Resource] = []
@@ -325,6 +334,11 @@ var _first_shot_delay: float = 0.0
 ## carry a half-finished cycle.
 var _attack_count: int = 0
 
+## Handle to the tween easing a recoil kick home. A Resource cannot create a
+## tween, so the node owns it; this is only here so the next shot can kill it
+## before restarting the kick from the orbit slot.
+var _recoil_tween: Tween
+
 var holder_ref: WeakRef
 var stats: Stats
 var event_manager: Node
@@ -412,6 +426,42 @@ func _first_shot_stagger() -> float:
     var stagger: float = GameConfig.section("weapons").get("first_shot_stagger", 0.1)
     return stagger
 
+## Kicks this weapon's sprite backward along its aim line and eases it home over
+## [member recoil_duration]. Called once per attack by `_on_timeout`, after the
+## shot (or aura pulse) is built, so the kick is feel only: the projectile and the
+## aura burst still start from the orbit slot.
+##
+## The backward direction is `-Vector2.RIGHT.rotated(rotation)` because `aim()`
+## turns the node to face the target, so its local forward is the aim line. A
+## plain `Sprite2D` (Thorns builds one with no texture) has nothing to kick.
+func play_recoil() -> void:
+    if recoil_strength <= 0.0 or recoil_duration <= 0.0:
+        return
+    var visual := sprite_node as WeaponVisual
+    if visual == null or not is_instance_valid(visual) or visual.texture == null:
+        return
+    # A Tween only runs when bound to a node inside the tree, and a firing
+    # weapon's visual always is. Off-tree (a shop preview) has nothing to animate.
+    if not visual.is_inside_tree():
+        return
+    stop_recoil()
+    var aim_dir := Vector2.RIGHT.rotated(visual.rotation)
+    visual.position = visual.base_position - aim_dir * recoil_strength
+    _recoil_tween = visual.create_tween()
+    _recoil_tween.tween_property(visual, "position", visual.base_position, recoil_duration) \
+            .set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+## Cancels a running recoil and puts the sprite back on its orbit slot. The holder
+## calls this before re-laying the orbit, so a weapon added or removed mid-kick
+## cannot leave the tween dragging the sprite to the old slot.
+func stop_recoil() -> void:
+    if _recoil_tween != null and _recoil_tween.is_valid():
+        _recoil_tween.kill()
+    _recoil_tween = null
+    var visual := sprite_node as WeaponVisual
+    if visual != null and is_instance_valid(visual):
+        visual.position = visual.base_position
+
 func remove_from(_holder: Node) -> void:
     WeaponBuiltinEffects.detach(self)
 
@@ -425,6 +475,10 @@ func remove_from(_holder: Node) -> void:
         timer.stop()
         timer.queue_free()
     timer = null
+
+    if _recoil_tween != null and _recoil_tween.is_valid():
+        _recoil_tween.kill()
+    _recoil_tween = null
 
     if sprite_node and is_instance_valid(sprite_node):
         sprite_node.queue_free()
@@ -458,6 +512,9 @@ func _on_timeout() -> void:
         var every := double_shot_every_with(stats)
         if every > 0 and _attack_count % every == 0:
             try_shoot(targets)
+        # After the shot is built, so the kick is feel only and never shifts the
+        # projectile or aura burst away from the orbit slot.
+        play_recoil()
 
 func _update_timer_wait() -> void:
     if not timer: return

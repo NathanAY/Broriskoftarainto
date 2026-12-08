@@ -6,7 +6,7 @@ class_name TreeSpawner
 ## purpose: the tree count is a flat roll every `trees.roll_interval` seconds and
 ## never scales with the stage or the wave size. Only the tree's health follows
 ## the enemy stage curve. `StageManager` starts it with each wave and clears the
-## trees when the wave ends. See `docs/systems/trees.md`.
+## leftover trees when the stage's boss is killed. See `docs/systems/trees.md`.
 
 @export var character: Character
 @export var item_factory: ItemFactory
@@ -62,14 +62,18 @@ func stop_spawning() -> void:
 		_timer.stop()
 
 
-## Frees every tree (and every sprout still growing one) without a death, so a
-## wave's leftovers pay nothing.
+## Sinks every grown tree back into the ground with the spawn effect reversed,
+## and frees every sprout still growing one, so leftovers pay nothing. Called by
+## `StageManager` when the stage's boss is killed.
 func clear_trees() -> void:
 	var trees := _trees_node()
 	if trees == null:
 		return
-	for tree in trees.get_children():
-		tree.queue_free()
+	for child in trees.get_children():
+		if child is Enemy:
+			TreeSprout.despawn(child)
+		else:
+			child.queue_free()
 
 
 ## One roll of the timer: at most one tree, and only while the wave spawns.

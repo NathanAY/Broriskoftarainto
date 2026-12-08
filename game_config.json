@@ -124,6 +124,7 @@
 		"spinning_shurikens": {"shurikens_per_stack": 2, "duration": 3.0, "damage_fraction": 0.5, "orbit_radius": 0.3, "orbit_speed": 180, "hit_sound_db": -20.0, "crit_chance": 0.1, "crit_multiplier": 2.0},
 		"reflect_projectiles": {"crit_chance": 0.1, "crit_multiplier": 2.0},
 		"stat_on_kill": {"proc_chance": 0.02},
+		"projectile_bounce": {"max_bounces": 1},
 		"needle_explosion": {"cooldown": 0.1, "needles_base": 3, "needles_per_stack": 3, "damage_fraction": 2.0, "armor_ratio": 0.5, "needle_speed": 1100, "needle_life_time": 1.0, "needle_radius": 6.0, "needle_length": 64.0, "needle_texture": "res://src/Assets/projectiles/needle.png", "crit_chance": 0.15, "crit_multiplier": 2.0},
 		"corpse_burst": {"radius": 0.3, "damage_fraction": 1.0, "bonus_per_stack": 0.5, "crit_chance": 0.1, "crit_multiplier": 2.0},
 		"miner_mine": {"lay_interval": 2.0, "damage_multiplier": 1.5, "trigger_radius": 0.06, "max_mines": 12, "lay_sound_db": 0.0}

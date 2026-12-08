@@ -102,16 +102,19 @@ func _end_phase() -> void:
 
     match current_phase:
         PHASE_WAVE:
-            # finish enemy wave → go to boss phase. Trees belong to the wave.
-            if tree_spawner():
-                tree_spawner().clear_trees()
+            # finish enemy wave → go to boss phase. The trees stay up for the
+            # boss fight and leave only when it is killed.
             go_to_phase(PHASE_BOSS)
         PHASE_BOSS:
-            # finish boss → spawn shop portal and wait for player
+            # finish boss → the leftover trees leave, then spawn shop portal
+            if tree_spawner():
+                tree_spawner().clear_trees()
             spawn_shop_portal()
         PHASE_FINAL_BOSS:
             # Killing the final boss is the win condition. Reaching this line is
             # the only way out of that phase other than dying.
+            if tree_spawner():
+                tree_spawner().clear_trees()
             _show_win_screen()
         _:
             # shouldn't happen normally because shop flow is handled by the portal/ShopMenu

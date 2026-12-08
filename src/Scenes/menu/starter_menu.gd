@@ -52,9 +52,6 @@ func _clear_all():
     selected_items_list.clear()
 
 func _on_play_pressed():
-    if selected_weapons.is_empty() and selected_items.is_empty():
-        return # prevent starting without anything
-
     GlobalGameState.starting_weapons = selected_weapons.duplicate()
     GlobalGameState.starting_items = selected_items.duplicate()
     get_tree().change_scene_to_file("res://src/Scenes/Game.tscn")

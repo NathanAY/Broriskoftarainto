@@ -1,6 +1,8 @@
 class_name BounceModifierTest
 extends GdUnitTestSuite
 
+const BOUNCE_SCENE := "res://src/Systems/Items/modifiers/ProjectileBounceModifier.tscn"
+
 func test_bouncing_modifier() -> void:
     var runner := scene_runner("res://test/TestScene.tscn")
     var test_scene := runner.scene()
@@ -43,6 +45,152 @@ func test_bouncing_modifier() -> void:
     # the bounced projectile. Any amount below 40 proves the bounce reached it.
     assert_float(WeaponTestSupport.health_left(e2_health)).is_less(40.0)
     test_scene.free()
+
+
+## The card states the bounce count the way the stat panels state a rate: a STAT
+## row with the bounce icon and the count, not the effect prose that would repeat
+## the same number.
+func test_card_shows_bounce_as_a_stat_row() -> void:
+    var scene: PackedScene = load(BOUNCE_SCENE)
+    var modifier: Node = scene.instantiate()
+    var item := ItemBuilder.make_effect_item("Projectile Bounce", "flavor", scene)
+
+    for row in ItemTooltip.card_rows(item):
+        var typed: ItemCardRow = row
+        assert_int(typed.kind).override_failure_message(
+            "a bounce card still carries an effect prose row: %s" % typed.to_display()).is_not_equal(ItemCardRow.Kind.EFFECT)
+
+    var stat_row := _bounce_stat_row(item)
+    assert_that(stat_row).override_failure_message("a bounce card has no stat row").is_not_null()
+    if stat_row != null:
+        assert_str(stat_row.label).is_equal("Projectile Bounce")
+        assert_str(stat_row.value).is_equal("+%d" % modifier.max_bounces)
+        assert_that(stat_row.icon).override_failure_message("the bounce stat has no icon").is_not_null()
+    modifier.free()
+
+
+## Generated items read their display from the build-time cache, not the scene,
+## so the stat row has to survive that path too.
+func test_generated_bounce_item_keeps_the_stat_row() -> void:
+    var scene: PackedScene = load(BOUNCE_SCENE)
+    var item := Item.new()
+    item.name = "Generated Bounce"
+    item.effect_scene = [scene]
+    var factory := ItemFactory.new()
+    factory._store_effect_display(item, [scene])
+    factory.free()
+
+    assert_that(_bounce_stat_row(item)).override_failure_message(
+        "a generated bounce card has no stat row").is_not_null()
+
+
+## Holding a bounce item has to list the bounce count in the stat panel, the same
+## way the regen modifiers publish their rate. Each copy adds `max_bounces` to the
+## same number, so the panel reads the total the behaviors actually attach.
+func test_bounce_count_is_published_in_the_stat_panel() -> void:
+    var character := _build_character()
+    var stats: Stats = character.get_node("Stats")
+    var holder: ItemHolder = character.get_node("ItemHolder")
+    var scene: PackedScene = load(BOUNCE_SCENE)
+    var live: Node = scene.instantiate()
+
+    var first := ItemBuilder.make_effect_item("Projectile Bounce", "flavor", scene)
+    holder.add_item(first)
+    assert_that(stats.display_stat_names()).contains("projectile_bounce")
+    assert_float(stats.get_stat("projectile_bounce")).is_equal(float(live.max_bounces))
+
+    # The card states the same number the panel now shows for that one copy.
+    var card_row := _bounce_stat_row(first)
+    assert_that(card_row).is_not_null()
+    if card_row != null:
+        assert_float(card_row.value.to_float()).is_equal(stats.get_stat("projectile_bounce"))
+
+    var second := ItemBuilder.make_effect_item("Projectile Bounce", "flavor", scene)
+    holder.add_item(second)
+    assert_float(stats.get_stat("projectile_bounce")).is_equal(float(live.max_bounces * 2))
+
+    holder.remove_item(first)
+    assert_float(stats.get_stat("projectile_bounce")).is_equal(float(live.max_bounces))
+    holder.remove_item(second)
+    assert_float(stats.get_stat("projectile_bounce")).is_zero()
+    assert_that(stats.display_stat_names()).not_contains("projectile_bounce")
+
+    live.free()
+    character.free()
+
+
+## Bounce is also a weapon built-in (a `.tres` effect or a class set bonus). Its
+## detach path has to take the published stat back off, or selling or re-rolling
+## the weapon leaves the row behind.
+func test_weapon_builtin_detach_removes_the_published_stat() -> void:
+    var character := _build_character()
+    var stats: Stats = character.get_node("Stats")
+    var em: EventManager = character.get_node("EventManager")
+    var weapon := BaseWeapon.new()
+    var node := WeaponBuiltinEffects.attach_effect("bounce", {}, character, em, weapon)
+    assert_that(node).is_not_null()
+    if node != null:
+        weapon.bound_effect_nodes.append(node)
+        assert_float(stats.get_stat("projectile_bounce")).is_greater(0.0)
+
+    WeaponBuiltinEffects.detach(weapon)
+    assert_float(stats.get_stat("projectile_bounce")).is_zero()
+    assert_that(stats.display_stat_names()).not_contains("projectile_bounce")
+
+    character.free()
+
+
+## The bounce count is a tuned number in game_config.json, so a balance pass edits
+## the file instead of the script. A weapon `.tres` or a class tier can still
+## override it per instance (Smg.tres sets 1).
+func test_bounce_count_comes_from_game_config() -> void:
+    var section := GameConfig.section("modifiers.projectile_bounce")
+    var original = section.get("max_bounces")
+    section["max_bounces"] = 7
+    var modifier: Node = load(BOUNCE_SCENE).instantiate()
+
+    # A weapon's own `bounce` config still wins over the global default.
+    var character := _build_character()
+    var em: EventManager = character.get_node("EventManager")
+    var bound := WeaponBuiltinEffects.attach_effect(
+            "bounce", {"max_bounces": 1}, character, em, BaseWeapon.new())
+
+    if original == null:
+        section.erase("max_bounces")
+    else:
+        section["max_bounces"] = original
+
+    assert_int(modifier.max_bounces).is_equal(7)
+    assert_that(bound).is_not_null()
+    if bound != null:
+        assert_int(int(bound.get("max_bounces"))).is_equal(1)
+
+    modifier.free()
+    character.free()
+
+
+func _build_character() -> Character:
+    var character := Character.new()
+    character.name = "Character"
+    var event_manager := EventManager.new()
+    event_manager.name = "EventManager"
+    character.add_child(event_manager)
+    var stats := Stats.new()
+    stats.name = "Stats"
+    stats.event_manager = event_manager
+    character.add_child(stats)
+    var item_holder := ItemHolder.new()
+    item_holder.name = "ItemHolder"
+    character.add_child(item_holder)
+    return character
+
+
+func _bounce_stat_row(item: Item) -> ItemCardRow:
+    for row in ItemTooltip.card_rows(item):
+        var typed: ItemCardRow = row
+        if typed.kind == ItemCardRow.Kind.STAT and typed.stat_name == "projectile_bounce":
+            return typed
+    return null
 
 
 func _create_item(modifier_name: String, amount: float) -> Item:

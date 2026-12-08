@@ -83,6 +83,7 @@ const STAT_HINTS: Dictionary = {
     "critical_multiplier_increase": "Raises the damage of every crit by this share of that weapon's own crit multiplier.\nThe weapon card shows its crit damage, then yours in brackets.",
     "area_size_multiplier": "Multiplier for the size of explosions and area effects.",
     "projectile_pierce": "Number of enemies a projectile can pass through before disappearing.",
+    "projectile_bounce": "How many times a projectile can bounce to another enemy after it hits one.\nEach bounce picks the next enemy in range.",
     "projectile_speed_multiplier": "Multiplier for projectile travel speed.",
     "life_leach": "Every hit has this chance to heal you {life_leach_heal} HP, whatever the damage.\nAbove 100% each full 100% always heals, and the rest is the chance of one more.\nExample: 5% heals {life_leach_heal} HP on about 1 hit in 20.\nExample: 120% always heals {life_leach_heal} HP, plus {life_leach_heal} more 20% of the time.",
     "money": "Currency used to buy and reroll items in the shop.",

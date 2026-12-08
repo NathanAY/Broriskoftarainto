@@ -38,6 +38,12 @@ const ROOT_COUNT := 7
 
 var _age := 0.0
 var _sprouted := false
+## A despawn: the bursts play at once and `_withering_tree` sinks into the ground.
+var _withering := false
+var _withering_tree: Enemy = null
+## The tree's full-size scale and half height, captured the moment it starts to sink.
+var _sink_base := Vector2.ONE
+var _sink_half := 0.0
 var _roots: Array[PackedVector2Array] = []
 var _motes: GPUParticles2D
 var _swirl: GPUParticles2D
@@ -70,8 +76,61 @@ static func grow_in(tree: Enemy) -> void:
 		# Grow from the roots, not the middle: keep the art's bottom edge planted.
 		visual.position.y = half_height * (1.0 - k)
 	step.call(0.05)
-	tree.create_tween().tween_method(step, 0.05, 1.0, GROW_TIME) \
+	var tween := tree.create_tween()
+	tween.tween_method(step, 0.05, 1.0, GROW_TIME) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# Remembered so a despawn can stop a grow that is still running. The tween
+	# frees itself on finish, so drop the meta first.
+	tween.finished.connect(func() -> void:
+		if is_instance_valid(tree):
+			tree.remove_meta("tree_grow_tween"))
+	tree.set_meta("tree_grow_tween", tween)
+
+
+## The spawn run backwards: `tree` sinks back into the ground while leaves and
+## gold burst out of it, then the tree is freed. A tree that appeared but is
+## still growing is stopped first, so it can leave cleanly at any age.
+static func despawn(tree: Enemy) -> void:
+	if not is_instance_valid(tree) or tree.is_queued_for_deletion() or tree.has_meta("tree_despawn"):
+		return
+	tree.set_meta("tree_despawn", true)
+	if tree.has_meta("tree_grow_tween"):
+		var grow: Variant = tree.get_meta("tree_grow_tween")
+		if is_instance_valid(grow):
+			(grow as Tween).kill()
+		tree.remove_meta("tree_grow_tween")
+	var parent := tree.get_parent()
+	if parent == null:
+		tree.queue_free()
+		return
+	# Harmless from this frame: out of the target group, hitboxes off, and the
+	# dead latch set like a corpse, so a shot that lands during the sink cannot
+	# fell it for loot or fire `on_death`.
+	tree.remove_from_group("damageable")
+	tree.health_node.is_dead = true
+	tree.collisition_shape.set_deferred("disabled", true)
+	var hitbox_shape := tree.get_node_or_null("Hitbox/CollisionShape2D") as CollisionShape2D
+	if hitbox_shape != null:
+		hitbox_shape.set_deferred("disabled", true)
+	var sprout := TreeSprout.new()
+	sprout._withering = true
+	sprout._withering_tree = tree
+	sprout.duration = GROW_TIME
+	sprout.radius = tree.drawn_width() * 0.5
+	sprout._sink_base = tree.visual.scale
+	sprout._sink_half = float(tree.sprite.texture.get_height()) * sprout._sink_base.y * 0.5
+	parent.add_child(sprout)
+	sprout.global_position = tree.global_position
+	# Before the tree, as in the spawn: the trunk draws over the ground glow.
+	parent.move_child(sprout, tree.get_index())
+
+
+## A wither owns its tree's lifetime: if the effect is cut short (a second
+## `clear_trees()` frees every sprout), the tree must not be left behind.
+func _exit_tree() -> void:
+	if _withering and is_instance_valid(_withering_tree):
+		_withering_tree.queue_free()
+		_withering_tree = null
 
 
 func _ready() -> void:
@@ -149,11 +208,26 @@ func _ready() -> void:
 	_one_shot(_gold_burst)
 
 	_motes.emitting = true
-	_swirl.emitting = true
+	if _withering:
+		# A despawn bursts on its first frame, while the tree sinks.
+		_leaf_burst.emitting = true
+		_gold_burst.emitting = true
+	else:
+		_swirl.emitting = true
 
 
 func _process(delta: float) -> void:
 	_age += delta
+	if _withering:
+		_sink(clampf(_age / maxf(duration, 0.001), 0.0, 1.0))
+		if _age >= duration and is_instance_valid(_withering_tree):
+			_withering_tree.queue_free()
+			_withering_tree = null
+		if _age >= duration + BURST_TIME:
+			queue_free()
+			return
+		queue_redraw()
+		return
 	# Stop feeding the telegraph so its last particles finish by the sprout.
 	if _age >= duration - _swirl.lifetime:
 		_swirl.emitting = false
@@ -170,7 +244,21 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Reverse of `grow_in`: as `progress` runs 0 -> 1 the art shrinks and drops until
+## its bottom edge is at the roots, then the tree is freed.
+func _sink(progress: float) -> void:
+	if not is_instance_valid(_withering_tree):
+		return
+	var above_ground := 1.0 - progress
+	var visual := _withering_tree.visual
+	visual.scale = _sink_base * Vector2(lerpf(0.55, 1.0, above_ground), above_ground)
+	visual.position.y = _sink_half * (1.0 - above_ground)
+
+
 func _draw() -> void:
+	if _withering:
+		_draw_wither()
+		return
 	var grow := ease(clampf(_age / maxf(duration, 0.001), 0.0, 1.0), 0.4)
 	var burst := clampf((_age - duration) / (BURST_TIME * 0.6), 0.0, 1.0)
 	var fade := 1.0 - burst
@@ -190,6 +278,27 @@ func _draw() -> void:
 		# Shockwave ring racing out from the trunk, plus a short bright flash.
 		draw_arc(Vector2.ZERO, radius * (0.6 + 1.4 * burst), 0.0, TAU, 64, Color(gold, fade), 3.0 + 7.0 * fade, true)
 		draw_circle(Vector2.ZERO, radius * (0.6 + 0.8 * burst), Color(gold.lightened(0.5), 0.8 * fade * fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+## The spawn telegraph collapsing: the roots pull back and the ground glow
+## closes and fades over `duration`, while the tree sinks through it.
+func _draw_wither() -> void:
+	var close := clampf(_age / maxf(duration, 0.001), 0.0, 1.0)
+	var fade := 1.0 - close
+	for root in _roots:
+		var shown := maxi(0, ceili((1.0 - close) * root.size()))
+		if shown < 2:
+			continue
+		var part := root.slice(0, shown)
+		draw_polyline(part, Color(leaf_dark, 0.9 * fade), 4.0, true)
+		draw_polyline(part, Color(gold, 0.85 * fade), 1.5, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, GROUND_SQUASH))
+	var r := radius * (1.0 - 0.35 * close)
+	draw_circle(Vector2.ZERO, r, Color(ground_color, 0.16 * fade))
+	draw_circle(Vector2.ZERO, r * 0.72, Color(ground_color, 0.22 * fade))
+	draw_circle(Vector2.ZERO, r * 0.42, Color(ground_color.lightened(0.4), 0.3 * fade))
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(gold, 0.7 * fade), 2.5, true)
 	draw_set_transform(Vector2.ZERO)
 
 

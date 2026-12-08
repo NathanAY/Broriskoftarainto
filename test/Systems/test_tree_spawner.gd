@@ -195,7 +195,7 @@ func test_a_rolled_tree_grows_out_of_its_sprout_and_settles_at_full_size() -> vo
 	assert_array(_sprouts()).is_empty() # the effect frees itself
 
 
-func test_a_wave_ending_mid_sprout_grows_no_tree() -> void:
+func test_clearing_mid_sprout_grows_no_tree() -> void:
 	_spawner.spawn_chance = 1.0
 	_spawner.spawn_active = true
 	_spawner.on_roll()
@@ -224,18 +224,35 @@ func test_tree_count_does_not_grow_with_the_stage() -> void:
 	assert_int(counts[1]).is_equal(counts[0])
 
 
-func test_the_wave_ending_clears_every_tree_without_loot() -> void:
+## The trees stay up for the boss fight. When the boss dies they leave the way
+## they arrived: a wither sprout sinks each one and pays nothing, and a shot
+## landing during the sink cannot fell it.
+func test_the_boss_death_sinks_the_leftover_trees_without_loot() -> void:
 	_spawner.spawn_tree(Vector2(400.0, 0.0))
 	_spawner.spawn_tree(Vector2(-400.0, 0.0))
 	var money_before := Wallet.balance(_character)
+
+	# The wave runs out; the trees stay on screen for the whole boss fight.
 	_manager.phase_time_elapsed = _manager.phase_duration
 	_manager._process(0.0)
-	await get_tree().process_frame
 	assert_int(_manager.current_phase).is_equal(StageManager.PHASE_BOSS)
-	assert_int(_trees().size()).is_equal(0)
+	assert_int(_trees().size()).is_equal(2)
+	assert_array(_sprouts()).is_empty()
 	assert_bool(_spawner.spawn_active).is_false()
+
+	# The boss dies: now the trees leave.
+	_manager._end_phase()
+	assert_int(_manager.current_phase).is_equal(StageManager.PHASE_SHOP)
+	# Not gone on the spot: both trees are sinking under a wither effect.
+	assert_int(_trees().size()).is_equal(2)
+	assert_int(_sprouts().size()).is_equal(2)
+	_kill(_trees()[0])
+	await get_tree().process_frame
 	assert_float(Wallet.balance(_character)).is_equal(money_before)
 	assert_int(_pickups_of(HEAL_PICKUP)).is_equal(0)
+	await _frames_until(func() -> bool: return _trees().is_empty() and _sprouts().is_empty(), 300)
+	assert_array(_trees()).is_empty()
+	assert_array(_sprouts()).is_empty()
 
 
 func test_a_new_wave_starts_rolling_again() -> void:

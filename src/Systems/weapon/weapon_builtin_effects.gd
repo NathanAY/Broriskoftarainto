@@ -107,7 +107,11 @@ static func detach(weapon: BaseWeapon) -> void:
 	for node in weapon.bound_effect_nodes:
 		if not is_instance_valid(node):
 			continue
-		if node.has_method("_unsubscribe_all"):
+		# Full detach, not just `_unsubscribe_all`: a built-in may also have
+		# published a stat value (bounce), which has to leave the Stats with it.
+		if node.has_method("detach"):
+			node.detach()
+		elif node.has_method("_unsubscribe_all"):
 			node._unsubscribe_all()
 		node.queue_free()
 	weapon.bound_effect_nodes.clear()

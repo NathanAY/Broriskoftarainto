@@ -12,7 +12,7 @@ JSON has no comments, so the meaning of each key lives here.
 | `economy` | the wallet and shop numbers (one flat block) |
 | `shop` | `weapon_offers` (weapon offer chance and weighting), kept top level |
 | `enemies` | `scaling`, `spawn_rate`, `groups`, `roles`, `rarity`, `split_on_death`, `chase_distance`, `egg_layer`, `territorial_giant` |
-| `modifiers` | one block per tuned modifier: `economy` (keyed by scene name), `spinning_shurikens`, `reflect_projectiles`, `stat_on_kill`, `needle_explosion`, `corpse_burst`, `miner_mine` |
+| `modifiers` | one block per tuned modifier: `economy` (keyed by scene name), `spinning_shurikens`, `reflect_projectiles`, `stat_on_kill`, `projectile_bounce`, `needle_explosion`, `corpse_burst`, `miner_mine` |
 | `sounds` | `explosion`, `toadstinker_burst`, `run_event` |
 | `world` | `arena`, `trees` |
 | `weapons` | weapon firing timing, kept top level |
@@ -267,6 +267,14 @@ Read by `src/Systems/Items/modifiers/stat_on_kill_modifier.gd`. Catalog row in `
 | Key | Meaning |
 |---|---|
 | `proc_chance` | Chance a kill pays out the stat gain (0.05 = 5%). Rolled once per kill; stacks scale the gain, not the chance. |
+
+## `modifiers.projectile_bounce`
+
+Read by `src/Systems/Items/modifiers/projectile_bounce_modifier.gd`. Catalog row in `docs/systems/modifiers.md`.
+
+| Key | Meaning |
+|---|---|
+| `max_bounces` | Extra enemies a projectile bounces to after its first hit, per stack. A weapon `.tres` or a `weapon_classes` tier that declares `bounce` sets its own `max_bounces`, which overrides this default for that weapon. |
 
 ## `modifiers.needle_explosion`
 

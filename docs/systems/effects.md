@@ -7,7 +7,7 @@ Key scripts / scenes
 - Three families, and the split is deliberate rather than historical:
   - **Manager-attached** (`src/Scenes/effects/`, `src/Scenes/particles/particle_effect_manager.gd`) — long-lived nodes that live as children of an *actor*, subscribe to that actor's `EventManager`, and spawn something per event. `HitFlashManager`, `TextureBurstManager`, `ParticleEffectManager`.
   - **One-shot emitters** (`src/Scenes/particles/area_damage_burst.tscn`, `src/Scenes/particles/explosion_burst.tscn`) — stateless scenes spawned *by* the gameplay node that caused the event, parented to it, and self-freeing.
-  - **Attached surfaces** (`src/Systems/PortalVortex.tscn`, `src/Scenes/particles/portal_aura.gd`) — long-lived visuals that belong to one world object rather than to an event: the portal vortex (a shader) and the portal aura (particles + drawn rune rings); see their sections below.
+  - **Attached surfaces** (`src/Systems/PortalVortex.tscn`, `src/Scenes/particles/portal_aura.gd`) — long-lived visuals that belong to one world object rather than to an event: the portal vortex (a shader) and the portal aura (particles + drawn rune rings); see their sections below. The per-projectile enemy rim (`src/Systems/weapon/enemy_projectile_outline.gdshader`) is the same idea on a shorter-lived object.
 - Nothing in any of them contains combat logic. A manager reacts to an event that already happened; it never decides whether something happened.
 
 Data flow
@@ -95,9 +95,17 @@ Tests assert structure, not looks — no suite can tell you a blast reads as fir
 
 The `frames` argument is the third parameter and matters: the shot tool's built-in settle lands on the target's *first* frame, which for a sub-second particle burst is the least representative moment available. `test/tools/explosion_preview.tscn` spawns a fresh row of blasts every few frames at three radii, so any frame count leaves blasts at a spread of ages on screen at once.
 
+## The enemy projectile rim (`enemy_projectile_outline.gdshader`)
+
+- Player and every ranged enemy (the Gunner, the stage boss) fire the same `src/Systems/weapon/Projectile.tscn`, so the sprite alone does not say whose shot it is. `ProjectileWeapon.spawn_projectile` calls `Projectile.set_enemy_outline()` when the shooter is in the `enemies` group, which assigns this `canvas_item` shader to the sprite's material.
+- It is an **alpha-edge rim**: a texel is painted `outline_color` (red) when its own alpha is below `edge_threshold` but a neighbour `outline_width` texels away is above it. `outline_width` is in source-texture pixels because the projectile is drawn at the scene's ~0.2 root scale, which puts 8 texels at roughly 1.5-2 screen pixels of rim. The shot art is a solid ring inside a soft glow, so the 0.4 threshold sits on the ring's visible edge rather than out at the faint end of the glow.
+- **The material is shared, not a `Projectile.tscn` sub-resource.** Every enemy shot points at one lazily-built `ShaderMaterial` cached on `Projectile`. The uniforms never vary per projectile, so rebuilding it per shot would only allocate, and one material lets the 2D renderer batch the shots into a single draw. It is deliberately built in code rather than authored as a sub-resource: a sub-resource is shared by **every** instance of the scene, the player's shots included (the same trap as rule 1 above).
+- The final boss's coins do not get it. `BossBullets.fire` builds its own `Projectile`, sets the coin texture and never calls `set_enemy_outline`, so the unique coin art stays clean.
+- Pinned by `test/Systems/weapon/test_enemy_projectile_outline.gd` (the enemy shot gets the material, the player's does not) and the coin case in `test/Systems/boss/test_final_boss.gd`.
+
 ## The portal vortex (`portal_vortex.gdshader`, `PortalVortex.tscn`)
 
-The portal is one ring sprite with a **transparent hole** in the middle, and the gate surface inside that hole is the project's only shader.
+The portal is one ring sprite with a **transparent hole** in the middle, and the gate surface inside that hole is one of the project's two shaders (the other is the enemy projectile rim above).
 
 - **Why a shader rather than particles.** The effect is coherent rotation: a spiral turning as one surface. A `GPUParticles2D` can only produce many independently moving points, which reads as sparks or fireflies rather than a vortex, and it cannot fill the hole evenly. The shader gets the circular mask for free as well.
 - **Why a child drawn first, and why `COLOR *=`.** `StageChoicePortal` writes `modulate = tint` in `_ready` — red for the final boss, pale blue for one more stage — and a child CanvasItem inherits that multiply. The shader's last line is `COLOR *= vec4(rgb, mask)`, which is what makes the vortex take the portal's colour instead of staying neutral. The vortex is the **first** child so the ring `Sprite2D` draws over it: the quad is square and wider than the gate, and the stone is what crops it.
@@ -147,6 +155,6 @@ Pinned by `test/Systems/test_portal_entry.gd`.
 
 ## Known limitations / TODOs
 - No pooling. `Explosion` holds a five-layer burst for ~0.9s and `AreaDamageBurst` runs per weapon tick, so every spawn is a fresh node plus its materials. Fine at current rates; this is the first thing to pool if effects ever stack up.
-- The explosion's sprites break from the project's art style on purpose (rule 3). A Borderlands-inked explosion needs a shader or a re-think of the art direction, not a different gradient. The portal vortex is the project's only shader so far, so that route is now open.
+- The explosion's sprites break from the project's art style on purpose (rule 3). A Borderlands-inked explosion needs a shader or a re-think of the art direction, not a different gradient. The portal vortex and the enemy projectile rim are the project's only shaders so far, so that route is now open.
 - `HitFlashManager` and `ParticleEffectManager` scale their effect off damage taken; the only camera feedback is the player camera's screen shake (`src/Scripts/camera_2d.gd`: a small kick on the player's `on_attack`, a bigger one on `after_take_damage`, scaled by the options slider, see `docs/systems/options.md`). There is no hit-stop and no impact variety — every hit on a given weapon looks the same.
 - `particle_effect_manager.gd` uses `@onready` to reach its parent's `EventManager`, so it reads as `null` while detached. It is only ever used as a scene child, so this has not been fixed.

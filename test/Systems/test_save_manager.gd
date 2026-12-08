@@ -6,6 +6,9 @@ extends GdUnitTestSuite
 ## each other, a crash cannot truncate the save, and a damaged file is kept.
 
 const SCRATCH_PATH := "res://saves/test_save_manager.json"
+## `default_save_path()` is static, so it is called on the script rather than on
+## the autoload instance, which would warn on every run.
+const SAVE_MANAGER_SCRIPT := preload("res://src/Scripts/autoload/save_manager.gd")
 
 var _saved_save_path := ""
 var _scratch := ""
@@ -34,7 +37,7 @@ func _remove_scratch_files() -> void:
 
 func test_default_save_path_is_inside_the_project() -> void:
     var project_dir := ProjectSettings.globalize_path("res://")
-    assert_bool(SaveManager.default_save_path().begins_with(project_dir)).override_failure_message(
+    assert_bool(SAVE_MANAGER_SCRIPT.default_save_path().begins_with(project_dir)).override_failure_message(
         "the save must live in the project, not in user:// or Documents"
     ).is_true()
 

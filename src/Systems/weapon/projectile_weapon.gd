@@ -38,6 +38,12 @@ func spawn_projectile(from: Vector2, dir: Vector2) -> Projectile:
     if not holder or not projectile_scene: return null
 
     var p: Projectile = projectile_scene.instantiate()
+    # Enemies fire the same Projectile.tscn as the player, so mark a hostile shot
+    # here: a red rim on the sprite tells it apart. The final boss's coins are
+    # built in BossBullets and never pass through this method, so they keep their
+    # unique art.
+    if holder.is_in_group("enemies"):
+        p.set_enemy_outline()
     p.global_position = from
     p.attachEventManager(event_manager)
     var projectile_props = {

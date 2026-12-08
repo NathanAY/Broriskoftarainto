@@ -270,6 +270,17 @@ func test_a_coin_damage_scales_with_the_boss_damage_stat() -> void:
     assert_float(second.damage).is_equal_approx(first.damage * 2.0, 0.0001)
 
 
+func test_a_coin_keeps_its_own_art_and_takes_no_enemy_outline() -> void:
+    var boss: Enemy = _make_boss()["boss"]
+    var coin: Projectile = _track([BossBullets.fire(boss, Vector2.RIGHT)])[0]
+    var sprite := coin.get_node("Sprite2D") as Sprite2D
+
+    assert_object(sprite.texture).override_failure_message(
+        "the coin must keep its unique art").is_same(BossBullets.COIN_TEXTURE)
+    assert_object(sprite.material).override_failure_message(
+        "the final boss's coin must not get the generic enemy outline").is_null()
+
+
 func test_a_coin_hurts_the_player_and_ignores_enemies() -> void:
     var boss: Enemy = _make_boss()["boss"]
     var coin: Projectile = _track([BossBullets.fire(boss, Vector2.RIGHT)])[0]

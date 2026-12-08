@@ -53,11 +53,6 @@ Start here, then follow one system at a time. Every path below is repo-root-rela
 | `ui_shop_portal.md` | Shop, item cards, tooltips, the tone/colour system, the HUD's buff/debuff tiles |
 | `weapons.md` | `BaseWeapon`, weapon scripts, built-in weapon effects, weapon resources |
 
-**Decisions** — `docs/adr/`
-| Doc | What it decided |
-|---|---|
-| `docs/adr/0001-character-means-archetype.md` | *Character* is the archetype, *Player* is the runtime entity; the code class `Character` is the Player and was deliberately left unrenamed |
-
 **Archive** — `docs/archive/`
 Implementation logs for shipped work. Kept for provenance, not current truth, and deliberately not link-checked. See `docs/archive/README.md`.
 

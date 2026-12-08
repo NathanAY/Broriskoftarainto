@@ -48,6 +48,10 @@ project/assembly_name="Test1"
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/godot_mcp/plugin.cfg")
 
+[gdunit4]
+
+ui/inspector/tree_sort_mode=3
+
 [gui]
 
 theme/default_font_antialiasing=0

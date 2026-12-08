@@ -87,9 +87,10 @@ Measured for a purchase in the **stage-1 shop**, against the **income profile** 
 | 2 | 70 | 80 | 8 | 55 |
 | 3 | 62 | 77 | 33 | 93 |
 
-`test/Systems/economy/test_economy_roi_budget.gd` holds this profile and checks every economy stat item and coin modifier against the band, through the real payout code, with the item numbers read from `game_config.json`. Change a `roll` or a modifier number and the suite says whether it is still in budget.
+`test/Systems/economy/test_economy_roi_budget.gd` holds the shop-spend column of this profile and checks the economy items that are in budget against the band, through the real payout code, with the item numbers read from `game_config.json`. Change a `roll` or a modifier number and the suite says whether it is still in budget.
 
 Not checked, and why:
+- `coin_gain` and `interest_rate` items pay back only **1.03×** and **0.65×** at their shipped rolls, under the 2× floor. They are tracked in `docs/systems/balance_audit.md` (rows 23-24) instead of enforced by the suite.
 - `resale_value` and `FireSaleModifier` return coins only when something is sold, and the profile has no sales data.
 - `InsurancePolicyModifier` is a `DEF` item whose value is a death avoided, not coins.
 - The Tycoon's `WB_solo` and EHP are shown in the character table (§5), which no longer enforces a band; his Credit Line and starting stock are an economy kit that table does not see.

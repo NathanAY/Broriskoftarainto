@@ -30,7 +30,7 @@ func test_death_aura_has_attack_sound() -> void:
     _assert_sounds_under_folder(aura.attack_sound, "DeathAura")
 
 
-func _assert_sounds_under_folder(streams: Array, owner: String) -> void:
+func _assert_sounds_under_folder(streams: Array, weapon_path: String) -> void:
     for stream in streams:
-        assert_bool(stream is AudioStream).override_failure_message(owner + ": not an AudioStream").is_true()
-        assert_str((stream as AudioStream).resource_path).override_failure_message(owner + ": wrong folder").starts_with(SOUNDS)
+        assert_bool(stream is AudioStream).override_failure_message(weapon_path + ": not an AudioStream").is_true()
+        assert_str((stream as AudioStream).resource_path).override_failure_message(weapon_path + ": wrong folder").starts_with(SOUNDS)

@@ -72,11 +72,28 @@ func test_it_calms_only_after_the_player_stays_beyond_the_leash() -> void:
 	assert_int(ctx["behaviour"].state).is_equal(TerritorialMovementBehaviour.State.CALM)
 
 
+## The spawner resolves its enemy container with `get_node("../../Nodes/Enemies")`,
+## so it needs the tree its contract describes. The long interval keeps it from
+## spawning: these tests only read its `spawn_active` flag.
 func _spawner(active: bool) -> EnemySpawner:
-	var spawner: EnemySpawner = auto_free(EnemySpawner.new())
+	var root := Node.new()
+	root.name = "SpawnerRoot"
+	var nodes := Node.new()
+	nodes.name = "Nodes"
+	var enemies := Node.new()
+	enemies.name = "Enemies"
+	nodes.add_child(enemies)
+	root.add_child(nodes)
+	var phase := Node.new()
+	phase.name = "StageManager"
+	root.add_child(phase)
+	add_child(root)
+	auto_free(root)
+	var spawner: EnemySpawner = EnemySpawner.new()
 	spawner.spawn_active = active
+	spawner.spawn_interval = 3600.0
 	spawner.add_to_group("enemy_spawner")
-	add_child(spawner)
+	phase.add_child(spawner)
 	return spawner
 
 

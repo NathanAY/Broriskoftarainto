@@ -1,7 +1,7 @@
 # Player
 
 Purpose
-- The **Player** — the runtime combat entity the human controls — and the orchestration of its equipment, stats and visual feedback. The playable archetype is a separate concept (`CharacterData`); see `docs/adr/0001-character-means-archetype.md`.
+- The **Player** — the runtime combat entity the human controls — and the orchestration of its equipment, stats and visual feedback. The playable archetype is a separate concept (`CharacterData`).
 
 Key scripts / scenes
 - `src/Scripts/character.gd` (`class_name Character`) — the Player entity, despite the class name.

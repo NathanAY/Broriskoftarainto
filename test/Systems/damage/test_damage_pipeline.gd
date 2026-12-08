@@ -266,13 +266,15 @@ func _item_effect(scene: String) -> BaseModifier:
 	return auto_free(load(scene).instantiate())
 
 
-## Raises the holder's `critical_chance_increase` just far enough that the effect's
-## chance is at least certain, so the roll cannot miss. Derived from the effect's own
-## base chance, so the test does not pin a balance value.
+## Raises the holder's `critical_chance_increase` so the effect's chance is exactly
+## 1.0, one guaranteed crit stack and no roll to miss. Derived from the effect's own
+## base chance, so the test does not pin a balance value. Rounding the increase up
+## instead would leave a remainder chance of a second stack, which the callers below
+## do not expect.
 func _make_item_crit_certain(entity: Node, effect: BaseModifier) -> void:
 	var base := effect.item_crit_chance_with(null)
 	assert_float(base).is_greater(0.0)
-	_stats(entity).add_modifier({"critical_chance_increase": {"flat": float(ceili(1.0 / base))}})
+	_stats(entity).add_modifier({"critical_chance_increase": {"flat": 1.0 / base - 1.0}})
 
 
 ## The item effect's chance is its own number raised by the holder's increase, the
@@ -318,11 +320,11 @@ func test_reflected_projectile_hit_crits_from_the_modifier_that_fired_it() -> vo
 	projectile.damage = 10.0
 	projectile.attachEventManager(_bus(attacker))
 	projectile.item_effect = effect
-	var before := _health(target).current_health
+	var health_before := _health(target).current_health
 	projectile.do_damage(target)
 
 	assert_array(crits).has_size(1)
-	var dealt := before - _health(target).current_health
+	var dealt := health_before - _health(target).current_health
 	assert_float(dealt).is_equal_approx(10.0 * effect.item_crit_multiplier_with(_stats(attacker)), 0.001)
 
 

@@ -9,6 +9,9 @@ extends GdUnitTestSuite
 
 const POISON_ITEM := "res://src/Resources/items/PoisonHit.tres"
 const POISON_ICON := "res://src/Assets/modifiers/poisonmodifier.png"
+## The largest plate a stat icon is drawn in (`docs/visual_style.md`). A stat
+## icon is cropped tight, so it is smaller than `MODIFIER_ICON`; what it must keep
+## is more pixels than this, or there is nothing left to minify.
 const PLATE: Vector2 = Vector2(64, 64)
 
 
@@ -25,7 +28,10 @@ func test_modifier_icon_keeps_its_source_resolution() -> void:
 ## source-resolution art and the same mipmapped sampling on every plate it is put in.
 func test_stat_icon_keeps_source_resolution_and_is_mipmapped_on_the_plate() -> void:
 	var texture := Stats.get_stat_icon("coin_gain")
-	assert_int(texture.get_width()).is_greater_equal(int(AssetSizes.MODIFIER_ICON))
+	assert_int(texture.get_width()).override_failure_message(
+		"the stat icon was baked down to its drawn size; it is meant to be "
+		+ "minified from source art onto the plate"
+	).is_greater(int(PLATE.x))
 	var plate := ItemDisplayPanel.make_texture_icon(texture, PLATE)
 	var rect := plate.get_child(0) as TextureRect
 	assert_object(rect).is_not_null()

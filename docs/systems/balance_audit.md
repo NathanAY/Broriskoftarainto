@@ -34,6 +34,8 @@ Ordered by how much they break the game.
 | 18 | ~~**Shotgun pellets over-deliver into a single target**~~ — **FIXED, and the old row was wrong about the mechanism.** It previously claimed `p.damage = current_damage / pellet_count * 2` (Σ 200%); that line no longer exists. `shotgun_weapon.gd` sets `p.damage = current_damage`, so every pellet deals the **full** `base_damage` — Σ 500%, not 200%. Per-pellet damage is now the intended design (the cone is what separates it from a single-shot weapon), so the fix was to budget `base_damage` against the sum rather than divide it down. See `balance.md` §4.2. | was Σ 500% at `base_damage 5.0`; now Σ 17.5 at 3.5, in budget | rulebook §4.2 |
 | 19 | **~35% of stat items triple in price** (1 → 3) purely from the curse roll, with identical positive power | `src/Systems/Items/item_price_analyzer.gd:14-24`; `src/Systems/Items/item_factory.gd:206-208` | the price-band-as-budget mapping (rulebook §2.1) breaks for 35% of offers | rulebook §2.1 |
 | 22 | **No player-side scaling at all.** Enemy HP ×5, player power unconstrained | `src/Systems/enemy_spawner.gd:14` | nothing on the item side moves | rulebook §2.3 |
+| 23 | **A `coin_gain` item pays back under the floor.** The stat rolls `+9%` coins, which is below the 2× floor for a coin-returning item | `game_config.json` `items.generation.stat_overrides.coin_gain` | **1.03×** its price by the stage-3 shop (band 2.0–3.0×) | rulebook §1.3 |
+| 24 | **An `interest_rate` item pays back under the floor.** The stat rolls `+5%`, and interest on that rate never reaches `interest_cap` | `game_config.json` `items.generation.stat_overrides.interest_rate` | **0.65×** its price by the stage-3 shop (band 2.0–3.0×) | rulebook §1.3 |
 
 ### 1.1 Fix order
 

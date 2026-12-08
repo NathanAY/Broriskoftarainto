@@ -1,6 +1,16 @@
 extends Area2D
 class_name Projectile
 
+## The red rim that marks a shot as an enemy's, so it cannot be mistaken for the
+## player's own projectile. Assigned by `set_enemy_outline`.
+const ENEMY_OUTLINE_SHADER := preload("res://src/Systems/weapon/enemy_projectile_outline.gdshader")
+
+## One material for every enemy shot. Its uniforms never vary per projectile, so
+## rebuilding it per shot would only allocate, and distinct material resources
+## split the 2D renderer's batches (same texture + same material batches into one
+## draw). Built lazily so the shader is first touched when an enemy fires.
+static var _enemy_rim: ShaderMaterial
+
 var pierce_left: int = 0   # how many enemies it can pass through
 var properties := {}       # scalable dictionary for future (bounce, chain, etc.)
 var base_speed = 1050
@@ -39,6 +49,19 @@ func _ready():
 
 func attachEventManager(em: Node):
     event_manager = em
+
+## Gives the sprite a red rim so a hostile shot reads as hostile at a glance.
+## `ProjectileWeapon.spawn_projectile` calls this when the shooter is in the
+## `enemies` group. The final boss builds its coins by hand and never calls it,
+## so the coin art stays untouched.
+func set_enemy_outline() -> void:
+    var sprite := get_node_or_null("Sprite2D") as Sprite2D
+    if sprite == null:
+        return
+    if _enemy_rim == null:
+        _enemy_rim = ShaderMaterial.new()
+        _enemy_rim.shader = ENEMY_OUTLINE_SHADER
+    sprite.material = _enemy_rim
 
 func set_ignore_groups(groups: Array):
     ignore_groups = groups

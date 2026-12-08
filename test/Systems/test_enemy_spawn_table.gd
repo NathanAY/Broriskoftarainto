@@ -249,7 +249,7 @@ func _restore_scaling(saved: Dictionary) -> void:
 
 
 func test_health_bonus_repeats_the_pattern_and_rises_each_cycle() -> void:
-    var spawner: EnemySpawner = _build_tree()["spawner"]
+    _build_tree()
     var saved := _with_scaling([0.0, 0.5, 1.0, 0.5], 0.25)
 
     # Hard and easy stages alternate inside a cycle, and the next cycle repeats
@@ -326,7 +326,7 @@ func test_the_dealt_multiplier_is_applied_once_alongside_stage_scaling() -> void
 
 ## A missing block keeps the old behaviour of "no scaling" instead of crashing.
 func test_health_bonus_is_zero_without_a_config_block() -> void:
-    var spawner: EnemySpawner = _build_tree()["spawner"]
+    _build_tree()
     var saved := _with_scaling([], 0.5)
 
     assert_float(EnemySpawner.health_bonus(4)).is_equal(0.0)
